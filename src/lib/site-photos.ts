@@ -16,7 +16,7 @@ export const sitePhotos: SitePhoto[] = [
   },
   {
     src: "/images/exterior-side.webp",
-    alt: "Side view of the mobile sauna, with a black shingle roof, cedar siding, and a stainless chimney.",
+    alt: "Side view of the mobile sauna, with a black shingle roof, siding, and a stainless chimney.",
     width: 768,
     height: 1024,
     group: "exterior",
@@ -37,7 +37,7 @@ export const sitePhotos: SitePhoto[] = [
   },
   {
     src: "/images/exterior-doors.webp",
-    alt: "Straight-on view of the sauna doors, the cedar interior, and the entry ramp.",
+    alt: "Straight-on view of the sauna doors, the interior benches, and the entry ramp.",
     width: 768,
     height: 1024,
     group: "exterior",
@@ -51,7 +51,7 @@ export const sitePhotos: SitePhoto[] = [
   },
   {
     src: "/images/interior-heater.webp",
-    alt: "Harvia wood stove topped with stones, next to a cedar bench, bucket, and ladle.",
+    alt: "Harvia wood stove topped with stones, next to a bench, bucket, and ladle.",
     width: 768,
     height: 1024,
     group: "interior",
@@ -65,21 +65,21 @@ export const sitePhotos: SitePhoto[] = [
   },
   {
     src: "/images/interior-benches.webp",
-    alt: "Cedar benches with warm light underneath, a thermometer on the wall, and the heater at the right.",
+    alt: "Sauna benches with warm light underneath, a thermometer on the wall, and the heater at the right.",
     width: 768,
     height: 1024,
     group: "interior",
   },
   {
     src: "/images/interior-corner-light.webp",
-    alt: "L-shaped cedar benches with sunlight coming through the sauna window.",
+    alt: "L-shaped benches with sunlight coming through the sauna window.",
     width: 768,
     height: 1024,
     group: "interior",
   },
   {
     src: "/images/interior-window.webp",
-    alt: "Upper and lower cedar benches beside the curved window.",
+    alt: "Upper and lower benches beside the curved window.",
     width: 768,
     height: 1024,
     group: "interior",
@@ -93,7 +93,7 @@ export const sitePhotos: SitePhoto[] = [
   },
   {
     src: "/images/interior-corner.webp",
-    alt: "Corner benches in the cedar sauna, with sunlight across the slats.",
+    alt: "Corner benches in the sauna, with sunlight across the slats.",
     width: 768,
     height: 1024,
     group: "interior",

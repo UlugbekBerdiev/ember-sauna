@@ -42,6 +42,8 @@ button, a, input, textarea { outline-offset: 4px; }
 .button:hover { background: var(--gold-light); }
 .button-outline { background: transparent; color: var(--gold-light); }
 .button-small { min-height: 42px; padding: 8px 19px; }
+.button-call { border-color: #3d8f5a; background: #3d8f5a; color: #fff; }
+.button-call:hover { background: #4ca86d; border-color: #4ca86d; color: #fff; }
 .button:disabled { cursor: not-allowed; opacity: .5; }
 .eyebrow { color: var(--gold-light); text-transform: uppercase; letter-spacing: .24em; font-size: 12px; font-weight: 700; }
 .display { margin: 0; color: var(--gold-light); font: 400 clamp(42px, 6.2vw, 84px)/.98 Georgia, serif; letter-spacing: .035em; text-transform: uppercase; }

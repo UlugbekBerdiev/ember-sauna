@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { INSTAGRAM, PUBLIC_PHONE, SERVICE_AREA_COPY } from "@/lib/site-contact";
 
 const navigation = [
   ["Sauna", "/sauna"],
@@ -37,6 +38,7 @@ export function Header({ showLogo = true }: { showLogo?: boolean }) {
         </button>
         <nav id="primary-navigation" aria-label="Primary" className={open ? "nav open" : "nav"}>
           {navigation.map(([label, href]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
+          <a className="button button-small button-call" href={PUBLIC_PHONE.href} onClick={() => setOpen(false)}>Call</a>
           <Link className="button button-small" href="/book" onClick={() => setOpen(false)}>Book now</Link>
         </nav>
       </div>
@@ -50,15 +52,18 @@ export function Footer() {
       <div className="container footer-grid">
         <div>
           <Logo />
-          <p>Mobile sauna experiences near Damascus, Maryland.</p>
+          <p>{SERVICE_AREA_COPY}</p>
         </div>
         <nav aria-label="Footer">
           {navigation.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+          <a href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">{INSTAGRAM.handle}</a>
         </nav>
         <div>
           <p className="eyebrow">Flexible check-in</p>
           <p>Hourly from 8:00 AM–10:00 PM</p>
-          <p className="placeholder-note">Private rentals for backyards, retreats, and gatherings.</p>
+          <p>
+            <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>
+          </p>
         </div>
       </div>
     </footer>
