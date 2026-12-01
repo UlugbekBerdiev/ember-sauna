@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FramedPhoto } from "@/components/framed-photo";
 import { PageFrame } from "@/components/page-frame";
+import { SERVICE_AREA_COPY } from "@/lib/site-contact";
 import { photoBySrc } from "@/lib/site-photos";
 
 const faqPhoto = photoBySrc("/images/interior-window.webp");
@@ -8,7 +9,7 @@ const faqPhoto = photoBySrc("/images/interior-window.webp");
 export const metadata = { title: "FAQ" };
 
 const faqs = [
-  ["Where do you deliver?", "The current service-area direction is approximately a 30-minute drive from Damascus, Maryland. Your exact address will be checked when delivery zones are configured."],
+  ["Where do you deliver?", `${SERVICE_AREA_COPY} Enter your ZIP on the booking page to confirm delivery eligibility.`],
   ["How long is a rental day?", "Choose a check-in time from 8:00 AM through 10:00 PM and a check-out time from 7:00 AM through 10:00 PM. A one-day rental checks out the next day. A multi-day rental checks out on the last selected day."],
   ["Can I rent for more than one day?", "Yes. Select consecutive or individual dates in the booking calendar. The current placeholder discount schedule applies 20% for 2 days, 30% for 3 days, and 40% for 4 or more days."],
   ["What is included?", "The final equipment and inclusion list is still awaiting owner confirmation. It will be shown here and during booking before launch."],

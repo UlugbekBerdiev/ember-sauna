@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Footer, Header } from "@/components/site-shell";
+import { INSTAGRAM, SAUNA_CAPACITY, SERVICE_AREA_COPY } from "@/lib/site-contact";
 
 export default function Home() {
   return (
@@ -9,23 +10,27 @@ export default function Home() {
       <main className="home">
         <section className="home-hero">
           <div className="home-hero-copy">
-            <p className="home-kicker">Wood-fired mobile sauna · Damascus, Maryland</p>
+            <p className="home-kicker">Wood-fired mobile sauna · Maryland</p>
             <h1>Private heat.<br /><em>Open air.</em></h1>
-            <p className="home-hero-lead">A cedar sauna delivered to your place—ready for an unhurried ritual under the open sky.</p>
+            <p className="home-hero-lead">A mobile sauna delivered to your place—ready for an unhurried ritual under the open sky.</p>
             <div className="home-hero-actions">
               <Link className="home-button home-button-light" href="/book">Book your sauna</Link>
               <Link className="home-text-link" href="/sauna">Explore the experience <span aria-hidden="true">↗</span></Link>
+              <a className="home-text-link dark" href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">
+                {INSTAGRAM.handle} <span aria-hidden="true">↗</span>
+              </a>
             </div>
             <div className="home-hero-facts" aria-label="Rental details">
               <div><span>From</span><strong>$350 / day</strong></div>
-              <div><span>Serving</span><strong>Damascus + nearby</strong></div>
+              <div><span>Serving</span><strong>Germantown &amp; nearby</strong></div>
+              <div><span>Capacity</span><strong>{SAUNA_CAPACITY}</strong></div>
               <div><span>Stay longer</span><strong>Save up to 40%</strong></div>
             </div>
           </div>
           <figure className="home-hero-visual">
             <Image
               src="/images/hero-clean.webp"
-              alt="Ember's cedar trailer sauna glowing at sunset."
+              alt="Ember's trailer sauna glowing at sunset."
               fill
               preload
               sizes="(max-width: 760px) 100vw, 52vw"
@@ -39,7 +44,7 @@ export default function Home() {
           <div className="home-intro-copy">
             <h2>Step out of the day.<br />Step into the heat.</h2>
             <div>
-              <p>Ember is a private, wood-fired sauna built into a beautifully finished trailer. We bring it to backyards, cabins, retreats, and gatherings around Damascus.</p>
+              <p>Ember is a private, wood-fired sauna built into a beautifully finished trailer. We bring it to backyards, cabins, retreats, and gatherings across Montgomery County and nearby communities.</p>
               <Link className="home-text-link dark" href="/sauna">See what’s inside <span aria-hidden="true">↗</span></Link>
             </div>
           </div>
@@ -51,11 +56,11 @@ export default function Home() {
             <h2 id="gallery-heading">Built for the<br /><em>quiet hours.</em></h2>
           </header>
           <figure className="home-gallery-main">
-            <Image src="/images/interior-benches.webp" alt="Warm cedar benches and wood-fired stove inside Ember." fill sizes="(max-width: 760px) 100vw, 54vw" />
-            <figcaption>Two-tier cedar seating</figcaption>
+            <Image src="/images/interior-benches.webp" alt="Warm benches and wood-fired stove inside Ember." fill sizes="(max-width: 760px) 100vw, 54vw" />
+            <figcaption>Two-tier seating</figcaption>
           </figure>
           <figure className="home-gallery-secondary">
-            <Image src="/images/exterior-front.webp" alt="The rounded cedar and black exterior of the Ember trailer sauna." fill sizes="(max-width: 760px) 58vw, 26vw" />
+            <Image src="/images/exterior-front.webp" alt="The rounded sauna trailer with a black exterior." fill sizes="(max-width: 760px) 58vw, 26vw" />
             <figcaption>Delivered to your setting</figcaption>
           </figure>
           <figure className="home-gallery-detail">
@@ -63,7 +68,7 @@ export default function Home() {
             <figcaption>Real wood-fired heat</figcaption>
           </figure>
           <figure className="home-gallery-fourth">
-            <Image src="/images/interior-window.webp" alt="Curved sauna window beside the cedar upper and lower benches." fill sizes="(max-width: 760px) 100vw, 26vw" />
+            <Image src="/images/interior-window.webp" alt="Curved sauna window beside the upper and lower benches." fill sizes="(max-width: 760px) 100vw, 26vw" />
             <figcaption>Framed by the outdoors</figcaption>
           </figure>
         </section>
@@ -78,7 +83,7 @@ export default function Home() {
             <li><span>We deliver</span><p>We place and prepare Ember at an approved, accessible location.</p></li>
             <li><span>Fire it up</span><p>Settle into deep, dry heat—on your own time and in complete privacy.</p></li>
           </ol>
-          <p className="home-service-note"><span aria-hidden="true">●</span> Mobile service centered near Damascus, MD · roughly 30 minutes from town</p>
+          <p className="home-service-note"><span aria-hidden="true">●</span> {SERVICE_AREA_COPY}</p>
         </section>
 
         <section className="home-rates" aria-labelledby="rates-heading">
@@ -103,7 +108,7 @@ export default function Home() {
           <div className="home-closing-copy">
             <p className="home-kicker">Your place. Your people. Your pace.</p>
             <h2>The fire is<br /><em>waiting.</em></h2>
-            <p>Bring the ritual home to Damascus and the surrounding Maryland countryside.</p>
+            <p>Bring the ritual home to your backyard and the Maryland communities we serve.</p>
             <Link className="home-button home-button-light" href="/book">Book now</Link>
           </div>
         </section>

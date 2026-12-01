@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FramedPhoto } from "@/components/framed-photo";
 import { PageFrame } from "@/components/page-frame";
 import { PhotoGallery } from "@/components/photo-gallery";
+import { SAUNA_CAPACITY } from "@/lib/site-contact";
 import { exteriorPhotos, interiorPhotos, photoBySrc } from "@/lib/site-photos";
 
 const leadPhoto = photoBySrc("/images/exterior-side.webp");
@@ -17,8 +18,8 @@ export default function SaunaPage() {
           <div>
             <p className="eyebrow">Built around the ritual</p>
             <h2 className="title">Heat. Reset. Reconnect.</h2>
-            <p>Warm cedar, a Harvia wood stove, and glass doors. These photos are the trailer we deliver.</p>
-            <p className="placeholder-note">Capacity and overall dimensions are not listed yet. They will be added after they are confirmed.</p>
+            <p>A Harvia wood stove, glass doors, and warm bench seating. These photos are the trailer we deliver.</p>
+            <p>Comfortably fits {SAUNA_CAPACITY.toLowerCase()}.</p>
           </div>
         </div>
         <div className="container gallery-block">

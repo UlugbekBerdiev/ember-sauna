@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FramedPhoto } from "@/components/framed-photo";
 import { PageFrame } from "@/components/page-frame";
+import { SERVICE_AREA_COPY } from "@/lib/site-contact";
 import { photoBySrc } from "@/lib/site-photos";
 
 const pricingPhoto = photoBySrc("/images/exterior-rear.webp");
@@ -39,7 +40,7 @@ export default function PricingPage() {
       <section className="section">
         <div className="container">
           <h2 className="title">Before you book</h2>
-          <p className="lead">Service is planned within roughly 30 minutes of Damascus, Maryland. Delivery fees, taxes, deposits, extras, and final service-zone rules have not been approved and are not included in this phase.</p>
+          <p className="lead">{SERVICE_AREA_COPY} Delivery fees, taxes, deposits, extras, and final service-zone rules have not been approved and are not included in this phase.</p>
           <p>Any applicable amounts will be itemized before payment once configured. No cancellation, deposit, or legal policy is implied here.</p>
           <Link className="button" href="/book">Choose your dates</Link>
         </div>

@@ -6,7 +6,7 @@ import {
   OUTSIDE_DELIVERY_AREA_MESSAGE,
 } from "@/lib/delivery-zip";
 import { useBooking } from "@/lib/booking-store";
-import { PUBLIC_PHONE } from "@/lib/site-contact";
+import { PUBLIC_PHONE, SERVICE_AREA_COPY } from "@/lib/site-contact";
 
 export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
   const { booking, updateBooking } = useBooking();
@@ -46,7 +46,7 @@ export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
         <div>
           <p className="eyebrow">Delivery eligibility</p>
           <h1 id="zip-gate-heading">First, where are we delivering?</h1>
-          <p>Check your ZIP before choosing dates. We currently serve select communities around Damascus, Maryland.</p>
+          <p>Check your ZIP before choosing dates. {SERVICE_AREA_COPY}</p>
         </div>
         <form className="zip-gate-form" onSubmit={submit} noValidate>
           <div className="field">
