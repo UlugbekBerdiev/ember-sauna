@@ -37,6 +37,7 @@ button, a, input, textarea { outline-offset: 4px; }
 .nav { display: flex; align-items: center; gap: 34px; font-size: 14px; }
 .nav > a:not(.button):hover { color: var(--gold-light); }
 .menu-button { display: none; border: 0; color: var(--cream); background: transparent; font-size: 28px; }
+.nav-backdrop { display: none; }
 .button {
   display: inline-flex; min-height: 50px; align-items: center; justify-content: center; padding: 12px 24px;
   border: 1px solid var(--gold); border-radius: var(--button-radius); background: var(--gold); color: #0c0c0a;
@@ -203,14 +204,25 @@ textarea.input { min-height: 120px; resize: vertical; }
 
 @media (max-width: 760px) {
   .container, .narrow { width: min(100% - 28px, 600px); }
-  .header-inner { min-height: 82px; }
+  .header-inner { min-height: 82px; position: relative; }
   .logo-mark { height: 48px; }
   .site-footer .logo-mark { height: 68px; }
   .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
   .header-call { display: inline-flex; min-height: 38px; padding: 6px 14px; font-size: 13px; }
   .menu-button { display: block; }
   .nav .button-call { display: none; }
-  .nav { display: none; position: absolute; inset: 82px 0 auto; padding: 24px; background: #0b0c0b; border-bottom: 1px solid var(--line); flex-direction: column; align-items: stretch; }
+  .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 82px 0 0;
+    z-index: 21;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba(11, 12, 11, 0.55);
+    cursor: pointer;
+  }
+  .nav { display: none; position: absolute; inset: 82px 0 auto; z-index: 22; padding: 24px; background: #0b0c0b; border-bottom: 1px solid var(--line); flex-direction: column; align-items: stretch; }
   .nav.open { display: flex; }
   .hero { min-height: auto; display: block; }
   .hero-bg { position: relative; height: 340px; }
