@@ -3,6 +3,11 @@ export const PUBLIC_PHONE = {
   href: "tel:+14435370266",
 } as const;
 
+/** Public site does not publish a company inbox; owner booking mail uses BOOKING_NOTIFY_EMAIL. */
+export const COMPANY_EMAIL = {
+  note: "Configure BOOKING_NOTIFY_EMAIL (or ADMIN_EMAIL) for owner booking notifications.",
+} as const;
+
 export const COMPANY_ADDRESS = {
   line: "24824 Showbarn Cir",
   city: "Damascus",

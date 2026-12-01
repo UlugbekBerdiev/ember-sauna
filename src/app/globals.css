@@ -323,7 +323,8 @@ textarea.input { min-height: 120px; resize: vertical; }
 .admin-row-link { position: absolute; inset: 0; }
 .admin-phone { position: relative; z-index: 2; color: var(--cream); text-decoration: underline; text-underline-offset: 2px; }
 .admin-status { display: inline-flex; width: fit-content; align-items: center; padding: 3px 7px; border: 1px solid #86663d; border-radius: 999px; color: #d7bc92; font-size: 9px; white-space: nowrap; }
-.status-canceled { border-color: #68423c; color: #d69b91; }
+.status-canceled, .status-rejected { border-color: #68423c; color: #d69b91; }
+.status-pending_review { border-color: #86663d; color: #e0c48f; }
 .status-completed { color: #b5b1a7; border-color: #59564e; }
 .admin-payment { color: var(--gold-light); font-size: 9px; font-weight: 700; }
 .admin-empty, .admin-panel-note { color: var(--muted); font-size: 12px; }

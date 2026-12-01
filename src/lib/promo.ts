@@ -4,7 +4,12 @@ import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
 import { ensureDatabase } from "@/lib/ensure-database";
 import { sendBookingAlert } from "@/lib/booking-alert";
+import {
+  notifyBookingSubmitted,
+  toBookingEmailPayload,
+} from "@/lib/booking-email";
 import { calculateBookingSchedule } from "@/lib/booking-time";
+import { getAdminStatusLabel } from "@/lib/booking-status";
 import { DeliveryZipError, requireEligibleDeliveryZip } from "@/lib/delivery-zip";
 import { listOpenStays, lockOpenStays } from "@/lib/open-stays";
 import { billableDateKeys, calculateRentalPrice, fromDateKey, toDateKey } from "@/lib/pricing";
@@ -177,7 +182,7 @@ export async function redeemFreePromo(input: RedeemInput) {
         throw new PromoError("used", "That code has already been used.");
       }
       await client.query("commit");
-      await alertOwner(reference, guest, schedule);
+      await alertOwner(reference, guest, schedule, 0);
       return { reference, code: row.code };
     } catch (error) {
       await client.query("rollback").catch(() => undefined);
@@ -405,7 +410,7 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
         }
       }
       await client.query("commit");
-      await alertOwner(reference, guest, schedule);
+      await alertOwner(reference, guest, schedule, chargedCents);
       return { reference };
     } catch (error) {
       await client.query("rollback").catch(() => undefined);
@@ -462,7 +467,7 @@ async function insertBooking(
            $1, $2, $3, $4, $5, $6, $7, $8, $9,
            $10, $11::timestamp[], $12, $13, $14,
            $15::jsonb, $16, $17, $18,
-           'PAID', $19, $20, $21, 'CONFIRMED', now()
+           'PAID', $19, $20, $21, 'PENDING_REVIEW', now()
          )`,
         [
           input.id,
@@ -526,15 +531,35 @@ async function alertOwner(
   reference: string,
   guest: ReturnType<typeof readGuest>,
   schedule: { checkInAt: string; checkOutAt: string },
+  totalCents: number,
 ) {
+  const name = `${guest.firstName} ${guest.lastName}`;
+  const address = `${guest.address}, ${guest.city}, ${guest.state} ${guest.zip}`;
   await sendBookingAlert({
     reference,
-    name: `${guest.firstName} ${guest.lastName}`,
+    name,
     phone: guest.phone,
     checkInAt: schedule.checkInAt,
     checkOutAt: schedule.checkOutAt,
-    address: `${guest.address}, ${guest.city}, ${guest.state} ${guest.zip}`,
+    address,
   });
+  await notifyBookingSubmitted(
+    toBookingEmailPayload({
+      reference,
+      customerName: name,
+      email: guest.email,
+      phone: guest.phone,
+      checkInAt: schedule.checkInAt,
+      checkOutAt: schedule.checkOutAt,
+      deliveryAddress: guest.address,
+      city: guest.city,
+      state: guest.state,
+      postalCode: guest.zip,
+      totalCents,
+      paymentStatus: "PAID",
+      statusLabel: getAdminStatusLabel("PENDING_REVIEW"),
+    }),
+  );
 }
 
 function isUniqueViolation(error: unknown) {

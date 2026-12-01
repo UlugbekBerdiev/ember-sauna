@@ -60,7 +60,7 @@ export function AdminMonthCalendar({
         bookedDays.set(get("day"), {
           id: booking.id,
           initials: booking.customerName.split(/\s+/).map((name) => name[0]).slice(0, 2).join("").toUpperCase(),
-          canceled: booking.status === "CANCELED",
+          canceled: booking.status === "CANCELED" || booking.status === "REJECTED",
         });
       }
     });

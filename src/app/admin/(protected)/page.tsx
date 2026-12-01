@@ -19,6 +19,7 @@ export default async function AdminDashboardPage() {
     (booking) =>
       booking.checkOutAt.getTime() >= now.getTime() &&
       booking.status !== "CANCELED" &&
+      booking.status !== "REJECTED" &&
       booking.status !== "COMPLETED",
   );
   const recent = [...bookings].sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
@@ -32,6 +33,7 @@ export default async function AdminDashboardPage() {
 
   const stats = [
     ["Upcoming", upcoming.length],
+    ["Pending review", bookings.filter((booking) => booking.status === "PENDING_REVIEW").length],
     ["Awaiting delivery", bookings.filter((booking) => ["CONFIRMED", "AWAITING_DELIVERY"].includes(booking.status)).length],
     ["Active on site", bookings.filter((booking) => booking.status === "ACTIVE_ON_SITE").length],
     ["Completed", bookings.filter((booking) => booking.status === "COMPLETED").length],

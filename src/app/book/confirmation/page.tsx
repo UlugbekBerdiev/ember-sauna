@@ -58,9 +58,14 @@ function Confirmation() {
   return (
     <BookingShell activeStep={3}>
       <section className="booking-panel" aria-labelledby="confirmation-heading">
-        <p className="eyebrow">Booking confirmation</p>
-        <h1 id="confirmation-heading">{reference ? "Your booking is confirmed" : "Confirming your booking"}</h1>
-        {reference && <p>Reference <strong>{reference}</strong>. Save this reference. Ember does not send an email or a text message for the booking.</p>}
+        <p className="eyebrow">Booking request</p>
+        <h1 id="confirmation-heading">{reference ? "Request received" : "Confirming your booking"}</h1>
+        {reference && (
+          <p>
+            Reference <strong>{reference}</strong>. Payment succeeded and your request is pending Ember review.
+            You will receive an email acknowledgment now, then a confirmation email after approval.
+          </p>
+        )}
         {!reference && <p>{message}</p>}
         <div className="booking-actions">
           <Link className="link-arrow" href="/">Back to Ember</Link>

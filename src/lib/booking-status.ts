@@ -1,8 +1,14 @@
 import type { BookingStatus } from "@/generated/prisma/enums";
 
-export type BookingAction = "MARK_DELIVERED" | "MARK_PICKED_UP" | "CANCEL";
+export type BookingAction = "APPROVE" | "REJECT" | "MARK_DELIVERED" | "MARK_PICKED_UP" | "CANCEL";
 
 const transitions: Record<BookingAction, Partial<Record<BookingStatus, BookingStatus>>> = {
+  APPROVE: {
+    PENDING_REVIEW: "CONFIRMED",
+  },
+  REJECT: {
+    PENDING_REVIEW: "REJECTED",
+  },
   MARK_DELIVERED: {
     CONFIRMED: "ACTIVE_ON_SITE",
     AWAITING_DELIVERY: "ACTIVE_ON_SITE",
@@ -11,6 +17,7 @@ const transitions: Record<BookingAction, Partial<Record<BookingStatus, BookingSt
     ACTIVE_ON_SITE: "COMPLETED",
   },
   CANCEL: {
+    PENDING_REVIEW: "CANCELED",
     CONFIRMED: "CANCELED",
     AWAITING_DELIVERY: "CANCELED",
     ACTIVE_ON_SITE: "CANCELED",
@@ -30,11 +37,21 @@ export function transitionBookingStatus(
 
 export function getAdminStatusLabel(status: BookingStatus) {
   const labels: Record<BookingStatus, string> = {
+    PENDING_REVIEW: "Pending review",
     CONFIRMED: "Awaiting delivery",
     AWAITING_DELIVERY: "Awaiting delivery",
     ACTIVE_ON_SITE: "Active on site",
     COMPLETED: "Picked up / Completed",
     CANCELED: "Canceled",
+    REJECTED: "Rejected",
   };
   return labels[status];
+}
+
+export function isClosedBookingStatus(status: BookingStatus) {
+  return status === "CANCELED" || status === "REJECTED" || status === "COMPLETED";
+}
+
+export function holdsAvailability(status: BookingStatus) {
+  return status !== "CANCELED" && status !== "REJECTED";
 }

@@ -1,0 +1,401 @@
+import { Resend } from "resend";
+import { COMPANY_ADDRESS, PUBLIC_PHONE } from "@/lib/site-contact";
+import { formatCurrency } from "@/lib/pricing";
+
+export type BookingEmailKind =
+  | "owner_new_booking"
+  | "customer_acknowledgment"
+  | "customer_confirmation"
+  | "customer_rejection"
+  | "customer_cancellation"
+  | "owner_cancellation";
+
+export type BookingEmailPayload = {
+  reference: string;
+  customerName: string;
+  customerEmail: string;
+  phone: string;
+  checkInAt: string;
+  checkOutAt: string;
+  address: string;
+  totalCents: number;
+  paymentStatus: string;
+  statusLabel: string;
+};
+
+type EmailEnv = Record<string, string | undefined>;
+
+export type EmailSendResult = {
+  kind: BookingEmailKind;
+  sent: boolean;
+  skipped?: "unconfigured" | "missing_recipient";
+  error?: string;
+};
+
+export type ResendMailer = {
+  emails: {
+    send: (
+      payload: {
+        from: string;
+        to: string | string[];
+        subject: string;
+        html: string;
+        text: string;
+        headers?: Record<string, string>;
+      },
+      options?: { idempotencyKey?: string },
+    ) => Promise<{ data: { id: string } | null; error: { message: string } | null }>;
+  };
+};
+
+const BRAND = {
+  charcoal: "#141512",
+  panel: "#1c1d19",
+  gold: "#c4a16d",
+  muted: "#b5b1a7",
+  rule: "#86663d",
+  cream: "#f3eee4",
+} as const;
+
+export function bookingEmailSubjects(payload: BookingEmailPayload): Record<BookingEmailKind, string> {
+  return {
+    owner_new_booking: `New booking request ${payload.reference}`,
+    customer_acknowledgment: `We received your Ember booking request ${payload.reference}`,
+    customer_confirmation: `Your Ember booking ${payload.reference} is confirmed`,
+    customer_rejection: `Update on Ember booking request ${payload.reference}`,
+    customer_cancellation: `Ember booking ${payload.reference} was canceled`,
+    owner_cancellation: `Booking canceled ${payload.reference}`,
+  };
+}
+
+export function formatEmailWallTime(value: string) {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!match) {
+    try {
+      return new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(value));
+    } catch {
+      return value;
+    }
+  }
+  const [, year, month, day, hourText, minute] = match;
+  const hour = Number(hourText);
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const hour12 = hour % 12 || 12;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const weekday = date.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+  const monthName = date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+  return `${weekday}, ${monthName} ${Number(day)}, ${year}, ${hour12}:${minute} ${suffix}`;
+}
+
+export function bookingEmailText(kind: BookingEmailKind, payload: BookingEmailPayload) {
+  const checkIn = formatEmailWallTime(payload.checkInAt);
+  const checkOut = formatEmailWallTime(payload.checkOutAt);
+  const amount = formatCurrency(payload.totalCents);
+  const essentials = [
+    `Reference: ${payload.reference}`,
+    `Guest: ${payload.customerName}`,
+    `Phone: ${payload.phone}`,
+    `Email: ${payload.customerEmail}`,
+    `Check-in: ${checkIn}`,
+    `Check-out: ${checkOut}`,
+    `Delivery: ${payload.address}`,
+    `Amount: ${amount}`,
+    `Payment: ${payload.paymentStatus}`,
+    `Status: ${payload.statusLabel}`,
+  ];
+
+  switch (kind) {
+    case "owner_new_booking":
+      return ["New Ember Sauna booking request.", ...essentials, "", "Review and approve or reject in admin."].join("\n");
+    case "customer_acknowledgment":
+      return [
+        `Hi ${payload.customerName},`,
+        "",
+        "Thanks for booking Ember Sauna Co. We received your request and it is pending review.",
+        "",
+        ...essentials,
+        "",
+        `Questions? Call ${PUBLIC_PHONE.display}.`,
+        "",
+        "— Ember Sauna Co.",
+      ].join("\n");
+    case "customer_confirmation":
+      return [
+        `Hi ${payload.customerName},`,
+        "",
+        "Your Ember booking is confirmed. Payment was received and your rental is on the schedule.",
+        "",
+        ...essentials,
+        "",
+        `We will deliver to your site as scheduled. Call ${PUBLIC_PHONE.display} with any changes.`,
+        "",
+        "— Ember Sauna Co.",
+      ].join("\n");
+    case "customer_rejection":
+      return [
+        `Hi ${payload.customerName},`,
+        "",
+        "We reviewed your Ember booking request and are unable to accept it as submitted.",
+        "",
+        ...essentials,
+        "",
+        `If you already paid, we will follow up about a refund. Call ${PUBLIC_PHONE.display} with questions.`,
+        "",
+        "— Ember Sauna Co.",
+      ].join("\n");
+    case "customer_cancellation":
+      return [
+        `Hi ${payload.customerName},`,
+        "",
+        "Your Ember booking has been canceled.",
+        "",
+        ...essentials,
+        "",
+        `Call ${PUBLIC_PHONE.display} if you need help rebooking.`,
+        "",
+        "— Ember Sauna Co.",
+      ].join("\n");
+    case "owner_cancellation":
+      return ["An Ember booking was canceled.", ...essentials].join("\n");
+  }
+}
+
+export function bookingEmailHtml(kind: BookingEmailKind, payload: BookingEmailPayload) {
+  const subjects = bookingEmailSubjects(payload);
+  const intro = introCopy(kind, payload);
+  const rows = [
+    ["Reference", payload.reference],
+    ["Guest", payload.customerName],
+    ["Phone", payload.phone],
+    ["Email", payload.customerEmail],
+    ["Check-in", formatEmailWallTime(payload.checkInAt)],
+    ["Check-out", formatEmailWallTime(payload.checkOutAt)],
+    ["Delivery", payload.address],
+    ["Amount", formatCurrency(payload.totalCents)],
+    ["Payment", payload.paymentStatus],
+    ["Status", payload.statusLabel],
+  ];
+
+  const detailRows = rows
+    .map(
+      ([label, value]) => `
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #2a2b26;color:${BRAND.muted};font-size:13px;width:120px;vertical-align:top;">${escapeHtml(label)}</td>
+        <td style="padding:10px 0;border-bottom:1px solid #2a2b26;color:${BRAND.cream};font-size:14px;vertical-align:top;">${escapeHtml(value)}</td>
+      </tr>`,
+    )
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escapeHtml(subjects[kind])}</title></head>
+<body style="margin:0;padding:0;background:${BRAND.charcoal};color:${BRAND.cream};font-family:Georgia,'Times New Roman',serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${BRAND.charcoal};padding:28px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:${BRAND.panel};border:1px solid ${BRAND.rule};">
+        <tr><td style="padding:28px 28px 12px;">
+          <p style="margin:0 0 8px;color:${BRAND.gold};letter-spacing:0.14em;text-transform:uppercase;font-size:11px;font-family:Helvetica,Arial,sans-serif;">Ember Sauna Co.</p>
+          <h1 style="margin:0;font-size:26px;line-height:1.25;font-weight:normal;color:${BRAND.cream};">${escapeHtml(headline(kind))}</h1>
+          <p style="margin:14px 0 0;color:${BRAND.muted};font-size:15px;line-height:1.55;font-family:Helvetica,Arial,sans-serif;">${escapeHtml(intro)}</p>
+        </td></tr>
+        <tr><td style="padding:8px 28px 0;"><div style="height:1px;background:${BRAND.rule};opacity:0.7;"></div></td></tr>
+        <tr><td style="padding:8px 28px 20px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-family:Helvetica,Arial,sans-serif;">
+            ${detailRows}
+          </table>
+        </td></tr>
+        <tr><td style="padding:0 28px 28px;font-family:Helvetica,Arial,sans-serif;color:${BRAND.muted};font-size:13px;line-height:1.5;">
+          <p style="margin:0;">${escapeHtml(COMPANY_ADDRESS.formatted)}</p>
+          <p style="margin:8px 0 0;"><a href="${PUBLIC_PHONE.href}" style="color:${BRAND.gold};text-decoration:none;">${escapeHtml(PUBLIC_PHONE.display)}</a> · www.mobilesaunarent.com</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function resolveOwnerNotifyEmail(env: EmailEnv = process.env as EmailEnv) {
+  return (env.BOOKING_NOTIFY_EMAIL ?? env.ADMIN_EMAIL ?? "").trim().toLowerCase() || null;
+}
+
+export function resolveFromEmail(env: EmailEnv = process.env as EmailEnv) {
+  const from = (env.RESEND_FROM_EMAIL ?? "").trim();
+  return from || null;
+}
+
+export function isBookingEmailConfigured(env: EmailEnv = process.env as EmailEnv) {
+  return Boolean(env.RESEND_API_KEY?.trim() && resolveFromEmail(env));
+}
+
+export async function sendBookingEmail(
+  kind: BookingEmailKind,
+  payload: BookingEmailPayload,
+  options: {
+    env?: EmailEnv;
+    mailer?: ResendMailer;
+    to?: string | null;
+  } = {},
+): Promise<EmailSendResult> {
+  const env = options.env ?? (process.env as EmailEnv);
+  const apiKey = env.RESEND_API_KEY?.trim() ?? "";
+  const from = resolveFromEmail(env);
+  const to = (options.to ?? defaultRecipient(kind, payload, env))?.trim().toLowerCase() || null;
+
+  if (!apiKey || !from) {
+    console.info(`[booking-email] skip ${kind} for ${payload.reference}: Resend is not configured`);
+    return { kind, sent: false, skipped: "unconfigured" };
+  }
+  if (!to) {
+    console.info(`[booking-email] skip ${kind} for ${payload.reference}: missing recipient`);
+    return { kind, sent: false, skipped: "missing_recipient" };
+  }
+
+  const mailer = options.mailer ?? new Resend(apiKey);
+  const subjects = bookingEmailSubjects(payload);
+
+  try {
+    const response = await mailer.emails.send(
+      {
+        from,
+        to,
+        subject: subjects[kind],
+        html: bookingEmailHtml(kind, payload),
+        text: bookingEmailText(kind, payload),
+        headers: {
+          "X-Entity-Ref-ID": `${payload.reference}:${kind}`,
+        },
+      },
+      { idempotencyKey: `ember-${payload.reference}-${kind}`.slice(0, 256) },
+    );
+    if (response.error) {
+      console.error(`[booking-email] ${kind} failed for ${payload.reference}: ${response.error.message}`);
+      return { kind, sent: false, error: response.error.message };
+    }
+    return { kind, sent: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown email error";
+    console.error(`[booking-email] ${kind} failed for ${payload.reference}: ${message}`);
+    return { kind, sent: false, error: message };
+  }
+}
+
+export async function notifyBookingSubmitted(
+  payload: BookingEmailPayload,
+  options: { env?: EmailEnv; mailer?: ResendMailer } = {},
+) {
+  return Promise.all([
+    sendBookingEmail("owner_new_booking", payload, options),
+    sendBookingEmail("customer_acknowledgment", payload, options),
+  ]);
+}
+
+export async function notifyBookingConfirmed(
+  payload: BookingEmailPayload,
+  options: { env?: EmailEnv; mailer?: ResendMailer } = {},
+) {
+  return sendBookingEmail("customer_confirmation", payload, options);
+}
+
+export async function notifyBookingRejected(
+  payload: BookingEmailPayload,
+  options: { env?: EmailEnv; mailer?: ResendMailer } = {},
+) {
+  return sendBookingEmail("customer_rejection", payload, options);
+}
+
+export async function notifyBookingCanceled(
+  payload: BookingEmailPayload,
+  options: { env?: EmailEnv; mailer?: ResendMailer } = {},
+) {
+  return Promise.all([
+    sendBookingEmail("customer_cancellation", payload, options),
+    sendBookingEmail("owner_cancellation", payload, options),
+  ]);
+}
+
+export function toBookingEmailPayload(input: {
+  reference: string;
+  customerName: string;
+  email: string;
+  phone: string;
+  checkInAt: Date | string;
+  checkOutAt: Date | string;
+  deliveryAddress: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  totalCents: number;
+  paymentStatus: string;
+  statusLabel: string;
+}): BookingEmailPayload {
+  return {
+    reference: input.reference,
+    customerName: input.customerName,
+    customerEmail: input.email,
+    phone: input.phone,
+    checkInAt: typeof input.checkInAt === "string" ? input.checkInAt : input.checkInAt.toISOString(),
+    checkOutAt: typeof input.checkOutAt === "string" ? input.checkOutAt : input.checkOutAt.toISOString(),
+    address: `${input.deliveryAddress}, ${input.city}, ${input.state} ${input.postalCode}`,
+    totalCents: input.totalCents,
+    paymentStatus: input.paymentStatus,
+    statusLabel: input.statusLabel,
+  };
+}
+
+function defaultRecipient(kind: BookingEmailKind, payload: BookingEmailPayload, env: EmailEnv) {
+  if (kind === "owner_new_booking" || kind === "owner_cancellation") {
+    return resolveOwnerNotifyEmail(env);
+  }
+  return payload.customerEmail;
+}
+
+function headline(kind: BookingEmailKind) {
+  switch (kind) {
+    case "owner_new_booking":
+      return "New booking request";
+    case "customer_acknowledgment":
+      return "Request received";
+    case "customer_confirmation":
+      return "Booking confirmed";
+    case "customer_rejection":
+      return "Request not accepted";
+    case "customer_cancellation":
+    case "owner_cancellation":
+      return "Booking canceled";
+  }
+}
+
+function introCopy(kind: BookingEmailKind, payload: BookingEmailPayload) {
+  switch (kind) {
+    case "owner_new_booking":
+      return "A customer submitted a paid booking request. Review it in admin to approve or reject.";
+    case "customer_acknowledgment":
+      return `Hi ${payload.customerName}, thanks for choosing Ember. Your request is pending review.`;
+    case "customer_confirmation":
+      return `Hi ${payload.customerName}, your rental is confirmed and payment was received.`;
+    case "customer_rejection":
+      return `Hi ${payload.customerName}, we reviewed your request and cannot accept it as submitted.`;
+    case "customer_cancellation":
+      return `Hi ${payload.customerName}, your Ember booking has been canceled.`;
+    case "owner_cancellation":
+      return "This booking was canceled and the rental window is free again.";
+  }
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
