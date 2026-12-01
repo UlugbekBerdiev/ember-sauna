@@ -2,6 +2,12 @@
 
 import { FormEvent, useState } from "react";
 import { PageFrame } from "@/components/page-frame";
+import {
+  COMPANY_ADDRESS,
+  INSTAGRAM,
+  PUBLIC_PHONE,
+  SERVICE_AREA_COPY,
+} from "@/lib/site-contact";
 
 export default function ContactPage() {
   const [status, setStatus] = useState("");
@@ -23,11 +29,23 @@ export default function ContactPage() {
             {status && <p className="status" role="status">{status}</p>}
           </form>
           <aside>
-            <p className="eyebrow">Service area</p>
-            <h2 className="title">Damascus, Maryland</h2>
-            <p>Planned delivery within approximately 30 minutes. Exact address eligibility will depend on the configured service zone and site access.</p>
+            <p className="eyebrow">Ember Sauna Co.</p>
+            <address style={{ fontStyle: "normal" }}>
+              {COMPANY_ADDRESS.line}
+              <br />
+              {COMPANY_ADDRESS.city}, {COMPANY_ADDRESS.state} {COMPANY_ADDRESS.zip}
+            </address>
+            <p>
+              <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>
+            </p>
+            <p>
+              <a href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">
+                {INSTAGRAM.handle}
+              </a>
+            </p>
             <hr className="gold-rule" />
-            <p className="placeholder-note">Business email, phone number, hours, and final service-area details are awaiting owner confirmation.</p>
+            <p className="eyebrow">Service area</p>
+            <p>{SERVICE_AREA_COPY}</p>
           </aside>
         </div>
       </section>

@@ -3,6 +3,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Header } from "./site-shell";
 
+vi.mock("@/lib/site-contact", () => ({
+  INSTAGRAM: { href: "https://instagram.com/test", handle: "@test" },
+  PUBLIC_PHONE: { href: "tel:+10000000000", display: "(000) 000-0000" },
+  SERVICE_AREA_COPY: "Test area",
+}));
+
 vi.mock("next/image", () => ({
   default: (props: { alt: string }) => <img alt={props.alt} />,
 }));

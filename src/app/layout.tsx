@@ -5,10 +5,10 @@ import { BookingProvider } from "@/lib/booking-store";
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.mobilesaunarent.com"),
   title: { default: "Ember Sauna Co.", template: "%s | Ember Sauna Co." },
-  description: "A premium mobile sauna experience near Damascus, Maryland.",
+  description: "Wood-fired mobile sauna rentals serving Germantown, Gaithersburg, and nearby Maryland communities.",
   openGraph: {
     title: "Ember Sauna Co.",
-    description: "A premium mobile sauna experience near Damascus, Maryland.",
+    description: "Wood-fired mobile sauna rentals serving Germantown, Gaithersburg, and nearby Maryland communities.",
     siteName: "Ember Sauna Co.",
     type: "website",
   },
