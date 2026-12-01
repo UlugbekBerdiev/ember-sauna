@@ -118,6 +118,30 @@ describe("booking emails", () => {
     );
   });
 
+  it("keeps BOOKING_NOTIFY_EMAIL as owner To and booking email as customer To", async () => {
+    const send = vi.fn(async () => ({ data: { id: "email_123" }, error: null }));
+    const mailer: ResendMailer = { emails: { send } };
+    const env = {
+      RESEND_API_KEY: "re_test",
+      RESEND_FROM_EMAIL: "Ember Sauna Co. <bookings@mobilesaunarent.com>",
+      BOOKING_NOTIFY_EMAIL: "owner@ember.test",
+    };
+
+    await sendBookingEmail("owner_new_booking", payload, { env, mailer });
+    await sendBookingEmail("customer_acknowledgment", payload, { env, mailer });
+    await sendBookingEmail("customer_confirmation", payload, { env, mailer });
+    await sendBookingEmail("customer_rejection", payload, { env, mailer });
+    await sendBookingEmail("customer_cancellation", payload, { env, mailer });
+    await sendBookingEmail("owner_cancellation", payload, { env, mailer });
+
+    expect(send).toHaveBeenNthCalledWith(1, expect.objectContaining({ to: "owner@ember.test" }), expect.anything());
+    expect(send).toHaveBeenNthCalledWith(2, expect.objectContaining({ to: "ada@example.com" }), expect.anything());
+    expect(send).toHaveBeenNthCalledWith(3, expect.objectContaining({ to: "ada@example.com" }), expect.anything());
+    expect(send).toHaveBeenNthCalledWith(4, expect.objectContaining({ to: "ada@example.com" }), expect.anything());
+    expect(send).toHaveBeenNthCalledWith(5, expect.objectContaining({ to: "ada@example.com" }), expect.anything());
+    expect(send).toHaveBeenNthCalledWith(6, expect.objectContaining({ to: "owner@ember.test" }), expect.anything());
+  });
+
   it("logs a send failure without throwing", async () => {
     const send = vi.fn(async () => ({ data: null, error: { message: "rate limited" } }));
     const mailer: ResendMailer = { emails: { send } };

@@ -223,6 +223,7 @@ export function bookingEmailHtml(kind: BookingEmailKind, payload: BookingEmailPa
 </html>`;
 }
 
+/** Business-owner inbox from env. Never the customer's booking-form email. */
 export function resolveOwnerNotifyEmail(env: EmailEnv = process.env as EmailEnv) {
   return (env.BOOKING_NOTIFY_EMAIL ?? env.ADMIN_EMAIL ?? "").trim().toLowerCase() || null;
 }
@@ -352,6 +353,8 @@ export function toBookingEmailPayload(input: {
 }
 
 function defaultRecipient(kind: BookingEmailKind, payload: BookingEmailPayload, env: EmailEnv) {
+  // Owner notices → BOOKING_NOTIFY_EMAIL / ADMIN_EMAIL.
+  // Customer ack / confirmation / rejection / cancellation → Booking.email (payload.customerEmail).
   if (kind === "owner_new_booking" || kind === "owner_cancellation") {
     return resolveOwnerNotifyEmail(env);
   }
