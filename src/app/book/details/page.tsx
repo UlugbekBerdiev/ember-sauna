@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent } from "react";
+import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BookingShell } from "@/components/booking-shell";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
 import { useBooking } from "@/lib/booking-store";
+import { checkDeliveryZip } from "@/lib/delivery-zip";
 
 export default function DetailsPage() {
   const router = useRouter();
   const { booking, updateBooking } = useBooking();
+  const [zipError, setZipError] = useState("");
   const field = (name: keyof typeof booking, label: string, options: { type?: string; autoComplete?: string; required?: boolean } = {}) => (
     <div className="field">
       <label htmlFor={name}>{label}</label>
@@ -23,6 +25,12 @@ export default function DetailsPage() {
       router.push("/book");
       return;
     }
+    const zipResult = checkDeliveryZip(booking.zip);
+    if (zipResult.status !== "eligible") {
+      setZipError(zipResult.message);
+      return;
+    }
+    setZipError("");
     router.push("/book/payment");
   }
 
@@ -31,7 +39,7 @@ export default function DetailsPage() {
       <section className="booking-panel" aria-labelledby="details-heading">
         <p className="eyebrow">Delivery and contact</p>
         <h1 id="details-heading">Where should we bring the heat?</h1>
-        <p>Enter your contact and delivery details. Eligibility and site-access review will be server-validated in a later phase.</p>
+        <p>Enter your contact and delivery details. Your delivery ZIP was verified before date selection and is checked again when booking.</p>
         <BookingScheduleSummary checkInAt={booking.checkInAt} checkOutAt={booking.checkOutAt} />
         <hr className="gold-rule" />
         <form className="form-grid" onSubmit={submit}>
@@ -42,7 +50,12 @@ export default function DetailsPage() {
           <div className="full">{field("address", "Delivery address", { autoComplete: "street-address" })}</div>
           {field("city", "City", { autoComplete: "address-level2" })}
           {field("state", "State", { autoComplete: "address-level1" })}
-          {field("zip", "ZIP code", { autoComplete: "postal-code" })}
+          <div className="field">
+            <label htmlFor="zip">Verified delivery ZIP</label>
+            <input className="input" id="zip" name="zip" type="text" autoComplete="postal-code" value={booking.zip} readOnly required />
+            <p className="placeholder-note">To use a different ZIP, <Link className="link-arrow" href="/book">check eligibility again</Link>.</p>
+            {zipError && <p className="field-error" role="alert">{zipError}</p>}
+          </div>
           <div className="field">
             <label htmlFor="notes">Delivery or access notes (optional)</label>
             <textarea className="input" id="notes" value={booking.notes} onChange={(event) => updateBooking({ notes: event.target.value })} />

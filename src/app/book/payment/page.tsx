@@ -9,9 +9,11 @@ import { PromoCheckout, type PromoQuote } from "@/components/promo-checkout";
 import { useBooking } from "@/lib/booking-store";
 import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, stayLengthNote } from "@/lib/pricing";
 import { defaultStaySchedule } from "@/lib/booking-time";
+import { checkDeliveryZip } from "@/lib/delivery-zip";
 
 export default function PaymentPage() {
   const { booking } = useBooking();
+  const zipResult = checkDeliveryZip(booking.zip);
   const pricedSchedule = booking.checkInAt && booking.checkOutAt
     ? { checkInAt: booking.checkInAt, checkOutAt: booking.checkOutAt }
     : defaultStaySchedule(booking.dates, booking.checkInTime);
@@ -31,11 +33,20 @@ export default function PaymentPage() {
         <section className="booking-panel" style={{margin: 0}} aria-labelledby="payment-heading">
           <p className="eyebrow">Secure card payment</p>
           <h1 id="payment-heading">Complete your booking</h1>
-          <PromoCheckout key={datesKey} booking={booking} onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)} />
-          {total > 0 && (
-            <CardCheckout booking={booking} code={activePromo?.code ?? ""} amountCents={total} />
+          {zipResult.status === "eligible" ? (
+            <>
+              <PromoCheckout key={datesKey} booking={booking} onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)} />
+              {total > 0 && (
+                <CardCheckout booking={booking} code={activePromo?.code ?? ""} amountCents={total} />
+              )}
+              <div className="booking-actions"><Link className="link-arrow" href="/book/details">← Back to details</Link></div>
+            </>
+          ) : (
+            <div className="checkout-placeholder">
+              <p className="field-error">{zipResult.message}</p>
+              <Link className="link-arrow" href="/book">Check delivery eligibility →</Link>
+            </div>
           )}
-          <div className="booking-actions"><Link className="link-arrow" href="/book/details">← Back to details</Link></div>
         </section>
         <aside className="summary-card">
           <div className="summary-content">

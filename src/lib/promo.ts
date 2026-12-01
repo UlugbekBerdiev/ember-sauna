@@ -5,6 +5,7 @@ import pg from "pg";
 import { ensureDatabase } from "@/lib/ensure-database";
 import { sendBookingAlert } from "@/lib/booking-alert";
 import { calculateBookingSchedule } from "@/lib/booking-time";
+import { DeliveryZipError, requireEligibleDeliveryZip } from "@/lib/delivery-zip";
 import { listOpenStays, lockOpenStays } from "@/lib/open-stays";
 import { billableDateKeys, calculateRentalPrice, fromDateKey, toDateKey } from "@/lib/pricing";
 import { applyPercentDiscount, generatePromoCode, normalizePromoCode } from "@/lib/promo-code";
@@ -224,7 +225,15 @@ function readGuest(input: RedeemInput) {
   const address = text(input.address ?? "", 120);
   const city = text(input.city ?? "", 60);
   const state = text(input.state ?? "", 2).toUpperCase();
-  const zip = text(input.zip ?? "", 10);
+  let zip: string;
+  try {
+    zip = requireEligibleDeliveryZip(input.zip);
+  } catch (error) {
+    if (error instanceof DeliveryZipError) {
+      throw new PromoError(error.code, error.message);
+    }
+    throw error;
+  }
   const notes = text(input.notes ?? "", 500);
   const checkInTime = text(input.checkInTime ?? "", 5);
   const checkOutTime = text(input.checkOutTime ?? "", 5);
@@ -236,7 +245,6 @@ function readGuest(input: RedeemInput) {
     || address.length < 4
     || city.length < 2
     || !/^[A-Z]{2}$/.test(state)
-    || !/^\d{5}(-\d{4})?$/.test(zip)
   ) {
     throw new PromoError("details", "Check the contact and delivery details, then try the code again.");
   }

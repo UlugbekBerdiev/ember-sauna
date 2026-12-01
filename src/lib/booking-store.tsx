@@ -46,6 +46,7 @@ const BookingContext = createContext<BookingContextValue | null>(null);
 
 export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [booking, setBooking] = useState(initialDetails);
+  const [storageReady, setStorageReady] = useState(false);
 
   useEffect(() => {
     let stored: Partial<BookingDetails> | null = null;
@@ -55,18 +56,21 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     } catch {
       sessionStorage.removeItem("ember-booking");
     }
-    if (!stored) return;
     const timer = window.setTimeout(() => {
-      setBooking({ ...initialDetails, ...stored });
+      if (stored) setBooking({ ...initialDetails, ...stored });
+      setStorageReady(true);
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    if (booking.dates.length || booking.email) {
+    if (!storageReady) return;
+    if (booking.zip || booking.dates.length || booking.email) {
       sessionStorage.setItem("ember-booking", JSON.stringify(booking));
+    } else {
+      sessionStorage.removeItem("ember-booking");
     }
-  }, [booking]);
+  }, [booking, storageReady]);
 
   const value = useMemo(
     () => ({
