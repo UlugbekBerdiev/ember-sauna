@@ -26,16 +26,21 @@ export function Header({ showLogo = true }: { showLogo?: boolean }) {
     <header className="site-header">
       <div className="container header-inner">
         {showLogo ? <Logo /> : <Link className="logo" href="/" aria-label="Ember Sauna Co. home" />}
-        <button
-          className="menu-button"
-          type="button"
-          aria-expanded={open}
-          aria-controls="primary-navigation"
-          onClick={() => setOpen(!open)}
-        >
-          <span className="sr-only">Toggle navigation</span>
-          <span aria-hidden="true">☰</span>
-        </button>
+        <div className="header-actions">
+          <a className="button button-small button-call header-call" href={PUBLIC_PHONE.href}>
+            Call
+          </a>
+          <button
+            className="menu-button"
+            type="button"
+            aria-expanded={open}
+            aria-controls="primary-navigation"
+            onClick={() => setOpen(!open)}
+          >
+            <span className="sr-only">Toggle navigation</span>
+            <span aria-hidden="true">☰</span>
+          </button>
+        </div>
         <nav id="primary-navigation" aria-label="Primary" className={open ? "nav open" : "nav"}>
           {navigation.map(([label, href]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
           <a className="button button-small button-call" href={PUBLIC_PHONE.href} onClick={() => setOpen(false)}>Call</a>
