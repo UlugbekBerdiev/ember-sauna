@@ -33,7 +33,17 @@ export default function PaymentPage() {
         <section className="booking-panel" style={{margin: 0}} aria-labelledby="payment-heading">
           <p className="eyebrow">Secure card payment</p>
           <h1 id="payment-heading">Complete your booking</h1>
-          {zipResult.status === "eligible" ? (
+          {zipResult.status !== "eligible" ? (
+            <div className="checkout-placeholder">
+              <p className="field-error">{zipResult.message}</p>
+              <Link className="link-arrow" href="/book">Check delivery eligibility →</Link>
+            </div>
+          ) : !booking.placeId || !booking.address ? (
+            <div className="checkout-placeholder">
+              <p className="field-error">Choose a delivery address from the suggestions before paying.</p>
+              <Link className="link-arrow" href="/book/details">← Back to details</Link>
+            </div>
+          ) : (
             <>
               <PromoCheckout key={datesKey} booking={booking} onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)} />
               {total > 0 && (
@@ -41,11 +51,6 @@ export default function PaymentPage() {
               )}
               <div className="booking-actions"><Link className="link-arrow" href="/book/details">← Back to details</Link></div>
             </>
-          ) : (
-            <div className="checkout-placeholder">
-              <p className="field-error">{zipResult.message}</p>
-              <Link className="link-arrow" href="/book">Check delivery eligibility →</Link>
-            </div>
           )}
         </section>
         <aside className="summary-card">
@@ -61,7 +66,16 @@ export default function PaymentPage() {
             {pricing.discount > 0 && <div className="summary-line"><p>{pricing.discountRate * 100}% multi-day discount</p><p>−{formatCurrency(pricing.discount)}</p></div>}
             {activePromo && <div className="summary-line"><p>Promo {activePromo.code} · {activePromo.percentOff}% off</p><p>−{formatCurrency(activePromo.discountCents)}</p></div>}
             <div className="summary-line summary-total"><p>Total</p><p>{formatCurrency(total)}</p></div>
-            {booking.address && <><hr className="gold-rule" /><p>{booking.address}<br />{booking.city}, {booking.state} {booking.zip}</p></>}
+            {booking.address && (
+              <>
+                <hr className="gold-rule" />
+                <p>
+                  {booking.address}{booking.unit ? `, ${booking.unit}` : ""}
+                  <br />
+                  {booking.city}, {booking.state} {booking.zip}
+                </p>
+              </>
+            )}
             <p className="placeholder-note">Final production checkout must add configured delivery fees, taxes, deposit, legal agreement, server-side availability recheck, and a price snapshot before creating payment.</p>
           </div>
         </aside>

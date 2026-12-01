@@ -13,9 +13,12 @@ export type BookingDetails = {
   email: string;
   phone: string;
   address: string;
+  addressLabel: string;
+  unit: string;
   city: string;
   state: string;
   zip: string;
+  placeId: string;
   notes: string;
 };
 
@@ -30,9 +33,12 @@ const initialDetails: BookingDetails = {
   email: "",
   phone: "",
   address: "",
+  addressLabel: "",
+  unit: "",
   city: "",
   state: "",
   zip: "",
+  placeId: "",
   notes: "",
 };
 

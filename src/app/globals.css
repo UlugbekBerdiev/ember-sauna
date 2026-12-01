@@ -120,6 +120,30 @@ textarea.input { min-height: 120px; resize: vertical; }
 .field-error { color: var(--error); font-size: 13px; }
 .status { grid-column: 1/-1; margin: 0; color: var(--gold-light); }
 
+.address-autocomplete-control { position: relative; }
+.address-autocomplete-status {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  color: #969189; font-size: 12px; pointer-events: none;
+}
+.address-autocomplete-selected { color: #c9dcae; }
+.address-autocomplete-list {
+  position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px);
+  margin: 0; padding: 6px; list-style: none;
+  max-height: min(280px, 45vh); overflow: auto;
+  border: 1px solid #504433; background: #151614;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .45);
+}
+.address-autocomplete-list button {
+  display: block; width: 100%; padding: 12px 14px; text-align: left;
+  color: var(--cream); background: transparent; border: 0; cursor: pointer;
+  font-size: 14px; line-height: 1.35;
+}
+.address-autocomplete-list button:hover,
+.address-autocomplete-list button.active,
+.address-autocomplete-list button[aria-selected="true"] {
+  background: #2a2116; color: var(--gold-light);
+}
+
 .steps-grid, .feature-grid, .price-grid, .footer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
 .number { color: var(--gold-light); font: 400 42px Georgia, serif; }
 .feature { border-top: 1px solid var(--gold); padding-top: 22px; }
