@@ -58,7 +58,7 @@ export function Footer() {
         <div>
           <p className="eyebrow">Flexible check-in</p>
           <p>Hourly from 8:00 AM–10:00 PM</p>
-          <p className="placeholder-note">Policies and legal terms will be added after owner and legal approval.</p>
+          <p className="placeholder-note">Private rentals for backyards, retreats, and gatherings.</p>
         </div>
       </div>
     </footer>
