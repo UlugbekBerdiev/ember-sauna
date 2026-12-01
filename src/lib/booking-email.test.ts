@@ -4,6 +4,7 @@ import {
   bookingEmailSubjects,
   bookingEmailText,
   formatEmailWallTime,
+  notifyBookingCreated,
   notifyBookingSubmitted,
   resolveFromEmail,
   resolveOwnerNotifyEmail,
@@ -114,6 +115,48 @@ describe("booking emails", () => {
     expect(send).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ to: "ada@example.com" }),
+      expect.anything(),
+    );
+  });
+
+  it("sends owner notify plus customer confirmation for fully discounted bookings", async () => {
+    const send = vi.fn(async () => ({ data: { id: "email_123" }, error: null }));
+    const mailer: ResendMailer = { emails: { send } };
+    const freePayload = {
+      ...payload,
+      totalCents: 0,
+      statusLabel: "Awaiting delivery",
+    };
+
+    const results = await notifyBookingCreated(freePayload, {
+      env: {
+        RESEND_API_KEY: "re_test",
+        RESEND_FROM_EMAIL: "Ember Sauna Co. <bookings@mobilesaunarent.com>",
+        BOOKING_NOTIFY_EMAIL: "owner@ember.test",
+      },
+      mailer,
+      customerEmail: "confirmation",
+    });
+
+    expect(results).toEqual([
+      { kind: "owner_new_booking", sent: true },
+      { kind: "customer_confirmation", sent: true },
+    ]);
+    expect(send).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        to: "owner@ember.test",
+        text: expect.stringContaining("already confirmed"),
+      }),
+      expect.anything(),
+    );
+    expect(send).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        to: "ada@example.com",
+        subject: expect.stringContaining("confirmed"),
+        text: expect.stringContaining("promo covered"),
+      }),
       expect.anything(),
     );
   });

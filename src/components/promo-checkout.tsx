@@ -70,7 +70,10 @@ export function PromoCheckout({
     return (
       <div className="checkout-placeholder">
         <p className="eyebrow">Booking confirmed</p>
-        <p>Reference <strong>{reference}</strong>. The promo code can only be used once.</p>
+        <p>
+          Reference <strong>{reference}</strong>. The promo code can only be used once.
+          A confirmation email is on the way to {booking.email || "your inbox"}.
+        </p>
       </div>
     );
   }
