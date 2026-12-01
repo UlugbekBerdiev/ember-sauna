@@ -41,6 +41,7 @@ export type ResendMailer = {
         subject: string;
         html: string;
         text: string;
+        replyTo?: string | string[];
         headers?: Record<string, string>;
       },
       options?: { idempotencyKey?: string },
