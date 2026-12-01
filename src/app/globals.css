@@ -31,7 +31,8 @@ button, a, input, textarea { outline-offset: 4px; }
 .site-header { position: sticky; top: 0; z-index: 20; background: rgba(11,12,11,.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(10px); }
 .header-inner { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .header-actions { display: contents; }
-.header-call { display: none; }
+/* Beat .button { display: inline-flex } so the logo-adjacent Call stays desktop-hidden */
+.button.header-call { display: none; }
 .logo { display: inline-flex; align-items: center; }
 .logo-mark { display: block; height: 56px; width: auto; }
 .nav { display: flex; align-items: center; gap: 34px; font-size: 14px; }
@@ -209,7 +210,7 @@ textarea.input { min-height: 120px; resize: vertical; }
   .logo-mark { height: 48px; }
   .site-footer .logo-mark { height: 68px; }
   .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-  .header-call { display: inline-flex; min-height: 38px; padding: 6px 14px; font-size: 13px; }
+  .button.header-call { display: inline-flex; min-height: 38px; padding: 6px 14px; font-size: 13px; }
   .menu-button { display: block; }
   .nav .button-call { display: none; }
   .nav-backdrop {
