@@ -49,7 +49,7 @@ describe("Header mobile menu", () => {
     openMenu();
     const backdrop = document.querySelector(".nav-backdrop");
     expect(backdrop).not.toBeNull();
-    fireEvent.click(backdrop!);
+    fireEvent.click(backdrop! as Element);
     expect(getNav().className).not.toContain("open");
     expect(document.querySelector(".nav-backdrop")).toBeNull();
   });
