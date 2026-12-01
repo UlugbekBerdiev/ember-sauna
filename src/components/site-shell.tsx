@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -13,8 +14,7 @@ const navigation = [
 export function Logo() {
   return (
     <Link className="logo" href="/" aria-label="Ember Sauna Co. home">
-      <span aria-hidden="true" className="flame">♨</span>
-      <span><strong>EMBER</strong><small>SAUNA CO.</small></span>
+      <Image className="logo-mark" src="/images/logo.webp" alt="" width={638} height={640} />
     </Link>
   );
 }
@@ -65,11 +65,3 @@ export function Footer() {
   );
 }
 
-export function PhotoPlaceholder({ label, className = "" }: { label: string; className?: string }) {
-  return (
-    <div className={`photo-placeholder ${className}`} role="img" aria-label={`${label}. Local placeholder image.`}>
-      <span>EMBER</span>
-      <small>Local photography placeholder · {label}</small>
-    </div>
-  );
-}

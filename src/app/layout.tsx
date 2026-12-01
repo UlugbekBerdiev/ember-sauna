@@ -3,8 +3,15 @@ import "./globals.css";
 import { BookingProvider } from "@/lib/booking-store";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.mobilesaunarent.com"),
   title: { default: "Ember Sauna Co.", template: "%s | Ember Sauna Co." },
   description: "A premium mobile sauna experience near Damascus, Maryland.",
+  openGraph: {
+    title: "Ember Sauna Co.",
+    description: "A premium mobile sauna experience near Damascus, Maryland.",
+    siteName: "Ember Sauna Co.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

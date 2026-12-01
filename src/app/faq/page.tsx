@@ -1,5 +1,9 @@
 import Link from "next/link";
+import { FramedPhoto } from "@/components/framed-photo";
 import { PageFrame } from "@/components/page-frame";
+import { photoBySrc } from "@/lib/site-photos";
+
+const faqPhoto = photoBySrc("/images/interior-window.webp");
 
 export const metadata = { title: "FAQ" };
 
@@ -17,6 +21,7 @@ export default function FAQPage() {
     <PageFrame eyebrow="Good to know" title="Frequently asked" intro="Straightforward answers about the current Ember booking experience.">
       <section className="section">
         <div className="narrow">
+          <FramedPhoto className="wide" photo={faqPhoto} sizes="(max-width: 760px) 100vw, 760px" />
           {faqs.map(([question, answer]) => <details className="faq-item" key={question}><summary>{question}</summary><p>{answer}</p></details>)}
           <div style={{marginTop: "42px"}}><p className="eyebrow">Still curious?</p><Link className="button button-outline" href="/contact">Contact us</Link></div>
         </div>

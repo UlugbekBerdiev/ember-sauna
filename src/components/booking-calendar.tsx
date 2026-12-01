@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PhotoPlaceholder } from "@/components/site-shell";
+import { FramedPhoto } from "@/components/framed-photo";
+import { photoBySrc } from "@/lib/site-photos";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
 import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, getDailyRate, toDateKey } from "@/lib/pricing";
 import { useBooking } from "@/lib/booking-store";
@@ -19,6 +20,7 @@ import {
 } from "@/lib/booking-time";
 
 const weekdays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const summaryPhoto = photoBySrc("/images/exterior-entry.webp");
 
 function buildMonth(year: number, month: number) {
   const count = new Date(year, month + 1, 0).getDate();
@@ -238,7 +240,7 @@ export function BookingCalendar() {
       </section>
 
       <aside className="summary-card" aria-live="polite">
-        <PhotoPlaceholder className="summary-image" label="Ember sauna trailer" />
+        <FramedPhoto className="summary-image" photo={summaryPhoto} sizes="(max-width: 760px) 100vw, 380px" />
         <div className="summary-content">
           {selected.length > 0 && (
             <>
