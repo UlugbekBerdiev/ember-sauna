@@ -10,24 +10,23 @@ const experiencePhoto = photoBySrc("/images/interior-benches.webp");
 export default function Home() {
   return (
     <>
-      <Header />
+      <Header showLogo={false} />
       <main>
-        <section className="hero">
-          <div className="hero-bg">
-            <Image
-              className="hero-photo"
-              src="/images/hero-sunset.webp"
-              alt="The Ember trailer sauna at sunset, with the cedar interior glowing through the glass doors."
-              fill
-              preload
-              sizes="100vw"
-            />
-          </div>
-          <div className="container hero-content">
+        <section className="hero hero-poster">
+          <Image
+            className="hero-poster-img"
+            src="/images/hero-poster.webp"
+            alt="The Ember trailer sauna at sunset, with the cedar interior glowing through the glass doors."
+            width={1086}
+            height={1448}
+            preload
+            sizes="(max-width: 760px) 100vw, 720px"
+          />
+          <div className="hero-poster-copy">
             <p className="eyebrow">Mobile sauna experience</p>
             <h1 className="display">Fire within.<br />Peace around.</h1>
             <p className="lead">Bringing the ancient ritual of heat and steam to modern life, wherever you unwind.</p>
-            <div className="cta-row">
+            <div className="cta-row hero-poster-cta">
               <Link className="button" href="/book">Book now</Link>
               <Link className="button button-outline" href="/sauna">Explore the sauna</Link>
             </div>

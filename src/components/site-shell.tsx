@@ -19,12 +19,12 @@ export function Logo() {
   );
 }
 
-export function Header() {
+export function Header({ showLogo = true }: { showLogo?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Logo />
+        {showLogo ? <Logo /> : <Link className="logo" href="/" aria-label="Ember Sauna Co. home" />}
         <button
           className="menu-button"
           type="button"
