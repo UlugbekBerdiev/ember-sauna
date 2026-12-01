@@ -115,7 +115,16 @@ export function bookingEmailText(kind: BookingEmailKind, payload: BookingEmailPa
 
   switch (kind) {
     case "owner_new_booking":
-      return ["New Ember Sauna booking request.", ...essentials, "", "Review and approve or reject in admin."].join("\n");
+      return [
+        isConfirmedStatus(payload.statusLabel)
+          ? "New Ember Sauna booking (confirmed)."
+          : "New Ember Sauna booking request.",
+        ...essentials,
+        "",
+        isConfirmedStatus(payload.statusLabel)
+          ? "No admin approval is required — the booking is already confirmed."
+          : "Review and approve or reject in admin.",
+      ].join("\n");
     case "customer_acknowledgment":
       return [
         `Hi ${payload.customerName},`,
@@ -132,7 +141,9 @@ export function bookingEmailText(kind: BookingEmailKind, payload: BookingEmailPa
       return [
         `Hi ${payload.customerName},`,
         "",
-        "Your Ember booking is confirmed. Payment was received and your rental is on the schedule.",
+        payload.totalCents === 0
+          ? "Your Ember booking is confirmed. Your promo covered the rental — no card charge."
+          : "Your Ember booking is confirmed. Payment was received and your rental is on the schedule.",
         "",
         ...essentials,
         "",
@@ -294,9 +305,24 @@ export async function notifyBookingSubmitted(
   payload: BookingEmailPayload,
   options: { env?: EmailEnv; mailer?: ResendMailer } = {},
 ) {
+  return notifyBookingCreated(payload, { ...options, customerEmail: "acknowledgment" });
+}
+
+/** Owner notify plus the customer email matching create outcome (pending ack vs confirmed). */
+export async function notifyBookingCreated(
+  payload: BookingEmailPayload,
+  options: {
+    env?: EmailEnv;
+    mailer?: ResendMailer;
+    customerEmail?: "acknowledgment" | "confirmation";
+  } = {},
+) {
+  const customerKind = options.customerEmail === "confirmation"
+    ? "customer_confirmation"
+    : "customer_acknowledgment";
   return Promise.all([
     sendBookingEmail("owner_new_booking", payload, options),
-    sendBookingEmail("customer_acknowledgment", payload, options),
+    sendBookingEmail(customerKind, payload, options),
   ]);
 }
 
@@ -381,11 +407,15 @@ function headline(kind: BookingEmailKind) {
 function introCopy(kind: BookingEmailKind, payload: BookingEmailPayload) {
   switch (kind) {
     case "owner_new_booking":
-      return "A customer submitted a paid booking request. Review it in admin to approve or reject.";
+      return isConfirmedStatus(payload.statusLabel)
+        ? "A customer completed a booking. It is confirmed and on the schedule."
+        : "A customer submitted a paid booking request. Review it in admin to approve or reject.";
     case "customer_acknowledgment":
       return `Hi ${payload.customerName}, thanks for choosing Ember. Your request is pending review.`;
     case "customer_confirmation":
-      return `Hi ${payload.customerName}, your rental is confirmed and payment was received.`;
+      return payload.totalCents === 0
+        ? `Hi ${payload.customerName}, your rental is confirmed. Your promo covered the total.`
+        : `Hi ${payload.customerName}, your rental is confirmed and payment was received.`;
     case "customer_rejection":
       return `Hi ${payload.customerName}, we reviewed your request and cannot accept it as submitted.`;
     case "customer_cancellation":
@@ -393,6 +423,11 @@ function introCopy(kind: BookingEmailKind, payload: BookingEmailPayload) {
     case "owner_cancellation":
       return "This booking was canceled and the rental window is free again.";
   }
+}
+
+function isConfirmedStatus(statusLabel: string) {
+  const normalized = statusLabel.trim().toLowerCase();
+  return normalized === "awaiting delivery" || normalized === "confirmed";
 }
 
 function escapeHtml(value: string) {

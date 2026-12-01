@@ -5,11 +5,12 @@ import pg from "pg";
 import { ensureDatabase } from "@/lib/ensure-database";
 import { sendBookingAlert } from "@/lib/booking-alert";
 import {
-  notifyBookingSubmitted,
+  notifyBookingCreated,
   toBookingEmailPayload,
 } from "@/lib/booking-email";
 import { calculateBookingSchedule } from "@/lib/booking-time";
 import { getAdminStatusLabel } from "@/lib/booking-status";
+import type { BookingStatus } from "@/generated/prisma/enums";
 import { DeliveryZipError, requireEligibleDeliveryZip } from "@/lib/delivery-zip";
 import { listOpenStays, lockOpenStays } from "@/lib/open-stays";
 import { billableDateKeys, calculateRentalPrice, fromDateKey, toDateKey } from "@/lib/pricing";
@@ -131,7 +132,7 @@ export async function redeemFreePromo(input: RedeemInput) {
   if (!code) throw new PromoError("invalid", "That code is not valid.");
   const guest = readGuest(input);
 
-  return withClient(async (client) => {
+  const created = await withClient(async (client) => {
     await client.query("begin");
     try {
       const stays = await lockOpenStays(client);
@@ -162,6 +163,7 @@ export async function redeemFreePromo(input: RedeemInput) {
       }
 
       const bookingId = randomUUID();
+      // Fully discounted bookings skip Stripe and are confirmed immediately (UI says confirmed).
       const reference = await insertBooking(client, {
         id: bookingId,
         guest,
@@ -171,6 +173,7 @@ export async function redeemFreePromo(input: RedeemInput) {
         stripeReference: null,
         promoCode: row.code,
         promoDiscountCents: discount.discountCents,
+        status: "CONFIRMED",
       });
       const redeemed = await client.query(
         `update "PromoCode"
@@ -182,13 +185,16 @@ export async function redeemFreePromo(input: RedeemInput) {
         throw new PromoError("used", "That code has already been used.");
       }
       await client.query("commit");
-      await alertOwner(reference, guest, schedule, 0);
-      return { reference, code: row.code };
+      return { reference, code: row.code, schedule };
     } catch (error) {
       await client.query("rollback").catch(() => undefined);
       throw error;
     }
   });
+
+  // Email after commit so Resend failures never roll back a saved $0 booking.
+  await notifyBookingCreatedEmails(created.reference, guest, created.schedule, 0, "CONFIRMED");
+  return { reference: created.reference, code: created.code };
 }
 
 export class PromoError extends Error {
@@ -321,7 +327,7 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
     throw new PromoError("balance", "The amount charged does not match this booking.");
   }
 
-  return withClient(async (client) => {
+const created = await withClient(async (client) => {
     await client.query("begin");
     try {
       const existing = await client.query<{ reference: string }>(
@@ -330,7 +336,7 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
       );
       if (existing.rows[0]) {
         await client.query("commit");
-        return { reference: existing.rows[0].reference };
+        return { kind: "existing" as const, reference: existing.rows[0].reference };
       }
 
       const draft = await client.query<{
@@ -397,6 +403,7 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
         stripeReference: paymentIntentId,
         promoCode,
         promoDiscountCents,
+        status: "PENDING_REVIEW",
       });
       if (promoId) {
         const redeemed = await client.query(
@@ -410,8 +417,13 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
         }
       }
       await client.query("commit");
-      await alertOwner(reference, guest, schedule, chargedCents);
-      return { reference };
+      return {
+        kind: "created" as const,
+        reference,
+        guest,
+        schedule,
+        totalCents: chargedCents,
+      };
     } catch (error) {
       await client.query("rollback").catch(() => undefined);
       if (isUniqueViolation(error)) {
@@ -419,11 +431,22 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
           `select reference from "Booking" where "stripeReference" = $1`,
           [paymentIntentId],
         );
-        if (saved.rows[0]) return { reference: saved.rows[0].reference };
+        if (saved.rows[0]) return { kind: "existing" as const, reference: saved.rows[0].reference };
       }
       throw error;
     }
   });
+
+  if (created.kind === "created") {
+    await notifyBookingCreatedEmails(
+      created.reference,
+      created.guest,
+      created.schedule,
+      created.totalCents,
+      "PENDING_REVIEW",
+    );
+  }
+  return { reference: created.reference };
 }
 
 async function findAvailableCode(client: pg.Client, code: string) {
@@ -448,6 +471,7 @@ async function insertBooking(
     stripeReference: string | null;
     promoCode: string | null;
     promoDiscountCents: number;
+    status: Extract<BookingStatus, "PENDING_REVIEW" | "CONFIRMED">;
   },
 ) {
   const snapshot = input.pricing.lineItems.map((item) => ({
@@ -467,7 +491,7 @@ async function insertBooking(
            $1, $2, $3, $4, $5, $6, $7, $8, $9,
            $10, $11::timestamp[], $12, $13, $14,
            $15::jsonb, $16, $17, $18,
-           'PAID', $19, $20, $21, 'PENDING_REVIEW', now()
+           'PAID', $19, $20, $21, $22, now()
          )`,
         [
           input.id,
@@ -492,6 +516,7 @@ async function insertBooking(
           input.stripeReference,
           input.promoCode,
           input.promoDiscountCents,
+          input.status,
         ],
       );
       return reference;
@@ -527,39 +552,54 @@ function scheduleError(guest: { checkInTime: string; checkOutTime: string }) {
   return "Choose dates that are still available.";
 }
 
-async function alertOwner(
+async function notifyBookingCreatedEmails(
   reference: string,
   guest: ReturnType<typeof readGuest>,
   schedule: { checkInAt: string; checkOutAt: string },
   totalCents: number,
+  status: Extract<BookingStatus, "PENDING_REVIEW" | "CONFIRMED">,
 ) {
   const name = `${guest.firstName} ${guest.lastName}`;
   const address = `${guest.address}, ${guest.city}, ${guest.state} ${guest.zip}`;
-  await sendBookingAlert({
-    reference,
-    name,
-    phone: guest.phone,
-    checkInAt: schedule.checkInAt,
-    checkOutAt: schedule.checkOutAt,
-    address,
-  });
-  await notifyBookingSubmitted(
-    toBookingEmailPayload({
+  try {
+    await sendBookingAlert({
       reference,
-      customerName: name,
-      email: guest.email,
+      name,
       phone: guest.phone,
       checkInAt: schedule.checkInAt,
       checkOutAt: schedule.checkOutAt,
-      deliveryAddress: guest.address,
-      city: guest.city,
-      state: guest.state,
-      postalCode: guest.zip,
-      totalCents,
-      paymentStatus: "PAID",
-      statusLabel: getAdminStatusLabel("PENDING_REVIEW"),
-    }),
-  );
+      address,
+    });
+  } catch (error) {
+    console.error("[booking-alert] failed after booking create", error);
+  }
+
+  try {
+    await notifyBookingCreated(
+      toBookingEmailPayload({
+        reference,
+        customerName: name,
+        email: guest.email,
+        phone: guest.phone,
+        checkInAt: schedule.checkInAt,
+        checkOutAt: schedule.checkOutAt,
+        deliveryAddress: guest.address,
+        city: guest.city,
+        state: guest.state,
+        postalCode: guest.zip,
+        totalCents,
+        paymentStatus: "PAID",
+        statusLabel: getAdminStatusLabel(status),
+      }),
+      {
+        // $0 / fully-discounted promo bookings are confirmed immediately → confirmation email.
+        // Card-paid bookings stay pending review → acknowledgment email.
+        customerEmail: status === "CONFIRMED" ? "confirmation" : "acknowledgment",
+      },
+    );
+  } catch (error) {
+    console.error("[booking-email] failed after booking create", error);
+  }
 }
 
 function isUniqueViolation(error: unknown) {
