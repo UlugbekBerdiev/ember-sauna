@@ -10,6 +10,7 @@
   --gold-light: #dda968;
   --line: #3c3023;
   --error: #ef9c8d;
+  --button-radius: 999px;
 }
 
 * { box-sizing: border-box; }
@@ -38,8 +39,8 @@ button, a, input, textarea { outline-offset: 4px; }
 .menu-button { display: none; border: 0; color: var(--cream); background: transparent; font-size: 28px; }
 .button {
   display: inline-flex; min-height: 50px; align-items: center; justify-content: center; padding: 12px 24px;
-  border: 1px solid var(--gold); background: var(--gold); color: #0c0c0a; font-weight: 700; letter-spacing: .02em;
-  cursor: pointer; transition: background .2s;
+  border: 1px solid var(--gold); border-radius: var(--button-radius); background: var(--gold); color: #0c0c0a;
+  font-weight: 700; letter-spacing: .02em; cursor: pointer; transition: background .2s, border-color .2s;
 }
 .button:hover { background: var(--gold-light); }
 .button-outline { background: transparent; color: var(--gold-light); }
@@ -359,7 +360,11 @@ textarea.input { min-height: 120px; resize: vertical; }
 }
 .home-hero-lead { max-width: 480px; margin: 28px 0 0; color: #d2cec5; font-size: clamp(16px, 1.5vw, 20px); line-height: 1.6; }
 .home-hero-actions { display: flex; align-items: center; gap: 28px; margin-top: 34px; }
-.home-button { min-height: 52px; display: inline-flex; align-items: center; justify-content: center; padding: 12px 26px; border: 1px solid currentColor; font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; transition: color .25s, background .25s; }
+.home-button {
+  min-height: 52px; display: inline-flex; align-items: center; justify-content: center; padding: 12px 26px;
+  border: 1px solid currentColor; border-radius: var(--button-radius); font-size: 11px; font-weight: 700;
+  letter-spacing: .18em; text-transform: uppercase; transition: color .25s, background .25s;
+}
 .home-button-light { color: #161713; background: var(--home-ivory); border-color: var(--home-ivory); }
 .home-button-light:hover { color: var(--home-ivory); background: transparent; }
 .home-button-dark { color: var(--home-ivory); background: var(--home-charcoal); border-color: var(--home-charcoal); }
