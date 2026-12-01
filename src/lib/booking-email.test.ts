@@ -54,10 +54,13 @@ describe("booking emails", () => {
 
   it("resolves owner and from addresses from env", () => {
     expect(resolveOwnerNotifyEmail({ BOOKING_NOTIFY_EMAIL: " Owner@Ember.test " })).toBe("owner@ember.test");
+    expect(resolveOwnerNotifyEmail({ BOOKING_NOTIFY_EMAIL: "Owner <Owner@Ember.test>" })).toBe("owner@ember.test");
+    expect(resolveOwnerNotifyEmail({ BOOKING_NOTIFY_EMAIL: "not-an-email" })).toBeNull();
     expect(resolveOwnerNotifyEmail({ ADMIN_EMAIL: "admin@ember.test" })).toBe("admin@ember.test");
     expect(resolveFromEmail({ RESEND_FROM_EMAIL: "Ember <bookings@mobilesaunarent.com>" })).toBe(
       "Ember <bookings@mobilesaunarent.com>",
     );
+    expect(resolveFromEmail({ RESEND_FROM_EMAIL: "bad-from" })).toBeNull();
   });
 
   it("skips sending when Resend is not configured", async () => {

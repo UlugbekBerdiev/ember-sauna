@@ -52,6 +52,29 @@ npm run build
 
 Rates and photography are clearly labeled local placeholders. The checkout does not create a PaymentIntent, accept cards, or simulate payment success.
 
+## Resend email (bookings + Contact)
+
+Contact (`POST /api/contact`) and booking lifecycle emails both use Resend.
+
+Set these on **Vercel → Project → Settings → Environment Variables → Production** (Preview too if you test there):
+
+| Variable | Required | Notes |
+|---|---|---|
+| `RESEND_API_KEY` | yes | From [Resend API keys](https://resend.com/api-keys) |
+| `RESEND_FROM_EMAIL` | yes | Must use a **verified** domain, e.g. `Ember Sauna Co. <bookings@mobilesaunarent.com>` |
+| `BOOKING_NOTIFY_EMAIL` | yes (or `ADMIN_EMAIL`) | Owner inbox for booking notices and Contact form **To**. Contact sets **Reply-To** to the customer. |
+
+### Domain requirements
+
+1. In [Resend Domains](https://resend.com/domains), add `mobilesaunarent.com` (or your sending domain).
+2. Publish the SPF/DKIM DNS records Resend shows; wait until status is **Verified**.
+3. Set `RESEND_FROM_EMAIL` to an address on that verified domain (the mailbox does not need to exist elsewhere).
+4. Redeploy or restart so Vercel picks up env changes.
+
+`onboarding@resend.dev` is test-only and can only send to the Resend account owner's email. Using it (or an unverified `from` domain) makes Contact return HTTP **502** with `error: "send"`. Missing env vars return **503** `error: "unavailable"`.
+
+Failed sends log a stable `reason` (`domain_not_verified`, `testing_recipient_only`, `invalid_api_key`, …) and return the same `reason` in the JSON body for operators inspecting Network/logs. User-facing copy stays generic.
+
 ## Stripe follow-up
 
 Production payment support still requires Stripe account configuration, environment variables, a server-side PaymentIntent endpoint, idempotent booking/price snapshot creation, webhook signature verification, and Payment Element mounting. Live availability, delivery zones, taxes, deposits, legal agreements, and final policies also remain intentionally unimplemented until approved.
