@@ -6,10 +6,12 @@ import { formatCurrency } from "@/lib/pricing";
 
 const filters: Array<{ label: string; value: BookingStatus | "ALL" }> = [
   { label: "All", value: "ALL" },
+  { label: "Pending review", value: "PENDING_REVIEW" },
   { label: "Awaiting delivery", value: "AWAITING_DELIVERY" },
   { label: "Active on site", value: "ACTIVE_ON_SITE" },
   { label: "Completed", value: "COMPLETED" },
   { label: "Canceled", value: "CANCELED" },
+  { label: "Rejected", value: "REJECTED" },
 ];
 
 export const metadata = { title: "Bookings" };

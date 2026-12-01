@@ -64,6 +64,17 @@ async function applyMigrations() {
     if (!draft.rows[0]?.name) {
       await applyMigrationFile(client, "20261120140000_add_checkout_draft");
     }
+
+    const bookingStatuses = await client.query<{ typname: string | null }>(
+      `select t.typname
+       from pg_type t
+       join pg_enum e on e.enumtypid = t.oid
+       where t.typname = 'BookingStatus' and e.enumlabel = 'PENDING_REVIEW'
+       limit 1`,
+    );
+    if (!bookingStatuses.rows[0]?.typname) {
+      await applyMigrationFile(client, "20261201160000_booking_review_status");
+    }
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
     await client.end().catch(() => undefined);

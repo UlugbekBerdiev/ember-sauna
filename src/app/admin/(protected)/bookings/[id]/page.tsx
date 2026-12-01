@@ -37,9 +37,12 @@ export default async function AdminBookingDetailPage({
   const mapsQuery = encodeURIComponent(
     `${booking.deliveryAddress}, ${booking.city}, ${booking.state} ${booking.postalCode}`,
   );
+  const approve = updateBookingStatusAction.bind(null, booking.id, "APPROVE");
+  const reject = updateBookingStatusAction.bind(null, booking.id, "REJECT");
   const markDelivered = updateBookingStatusAction.bind(null, booking.id, "MARK_DELIVERED");
   const markPickedUp = updateBookingStatusAction.bind(null, booking.id, "MARK_PICKED_UP");
   const cancel = updateBookingStatusAction.bind(null, booking.id, "CANCEL");
+  const closed = booking.status === "COMPLETED" || booking.status === "CANCELED" || booking.status === "REJECTED";
 
   return (
     <>
@@ -82,16 +85,18 @@ export default async function AdminBookingDetailPage({
       <section className="admin-panel admin-status-panel">
         <h2>Status &amp; actions</h2>
         <ol className="admin-status-path">
-          <li className={booking.status !== "CANCELED" ? "done" : ""}>Confirmed</li>
-          <li className={["ACTIVE_ON_SITE", "COMPLETED"].includes(booking.status) ? "done" : ""}>Mark delivered</li>
+          <li className={booking.status === "PENDING_REVIEW" ? "current" : booking.status !== "REJECTED" && booking.status !== "CANCELED" ? "done" : ""}>Pending review</li>
+          <li className={["CONFIRMED", "AWAITING_DELIVERY"].includes(booking.status) ? "current" : ["ACTIVE_ON_SITE", "COMPLETED"].includes(booking.status) ? "done" : ""}>Confirmed</li>
           <li className={booking.status === "ACTIVE_ON_SITE" ? "current" : booking.status === "COMPLETED" ? "done" : ""}>Active on site</li>
           <li className={booking.status === "COMPLETED" ? "current" : ""}>Mark picked up</li>
         </ol>
         <div className="admin-action-row">
           <a className="button" href={`mailto:${booking.email}`}>Message customer</a>
+          {booking.status === "PENDING_REVIEW" && <StatusActionForm action={approve} label="Approve" />}
+          {booking.status === "PENDING_REVIEW" && <StatusActionForm action={reject} label="Reject" destructive confirmMessage="Reject this booking request? The customer will be emailed." />}
           {["CONFIRMED", "AWAITING_DELIVERY"].includes(booking.status) && <StatusActionForm action={markDelivered} label="Mark delivered" />}
           {booking.status === "ACTIVE_ON_SITE" && <StatusActionForm action={markPickedUp} label="Mark picked up" />}
-          {!["COMPLETED", "CANCELED"].includes(booking.status) && <StatusActionForm action={cancel} label="Cancel" destructive />}
+          {!closed && <StatusActionForm action={cancel} label="Cancel" destructive />}
         </div>
       </section>
 

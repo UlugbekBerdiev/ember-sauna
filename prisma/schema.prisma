@@ -8,11 +8,13 @@ datasource db {
 }
 
 enum BookingStatus {
+  PENDING_REVIEW
   CONFIRMED
   AWAITING_DELIVERY
   ACTIVE_ON_SITE
   COMPLETED
   CANCELED
+  REJECTED
 }
 
 enum PaymentStatus {
@@ -58,7 +60,7 @@ model Booking {
   stripeReference     String?       @unique
   promoCode           String?
   promoDiscountCents  Int           @default(0)
-  status              BookingStatus @default(CONFIRMED)
+  status              BookingStatus @default(PENDING_REVIEW)
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
   auditLogs           AuditLog[]

@@ -3,7 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import type { BookingAction } from "@/lib/booking-status";
-import { transitionBookingStatus } from "@/lib/booking-status";
+import {
+  getAdminStatusLabel,
+  transitionBookingStatus,
+} from "@/lib/booking-status";
+import {
+  notifyBookingCanceled,
+  notifyBookingConfirmed,
+  notifyBookingRejected,
+  toBookingEmailPayload,
+} from "@/lib/booking-email";
 import { requireAdmin } from "@/lib/admin-session";
 import { prisma } from "@/lib/db";
 
@@ -12,10 +21,9 @@ export async function updateBookingStatusAction(
   action: BookingAction,
 ) {
   const admin = await requireAdmin();
-  await prisma.$transaction(async (transaction) => {
+  const notified = await prisma.$transaction(async (transaction) => {
     const booking = await transaction.booking.findUnique({
       where: { id: bookingId },
-      select: { status: true },
     });
     if (!booking) notFound();
     const nextStatus = transitionBookingStatus(booking.status, action);
@@ -34,7 +42,42 @@ export async function updateBookingStatusAction(
         newStatus: nextStatus,
       },
     });
+    return {
+      action,
+      booking: {
+        ...booking,
+        status: nextStatus,
+      },
+    };
   });
+
+  const payload = toBookingEmailPayload({
+    reference: notified.booking.reference,
+    customerName: notified.booking.customerName,
+    email: notified.booking.email,
+    phone: notified.booking.phone,
+    checkInAt: notified.booking.checkInAt,
+    checkOutAt: notified.booking.checkOutAt,
+    deliveryAddress: notified.booking.deliveryAddress,
+    city: notified.booking.city,
+    state: notified.booking.state,
+    postalCode: notified.booking.postalCode,
+    totalCents: notified.booking.totalCents,
+    paymentStatus: notified.booking.paymentStatus,
+    statusLabel: getAdminStatusLabel(notified.booking.status),
+  });
+
+  try {
+    if (notified.action === "APPROVE") {
+      await notifyBookingConfirmed(payload);
+    } else if (notified.action === "REJECT") {
+      await notifyBookingRejected(payload);
+    } else if (notified.action === "CANCEL") {
+      await notifyBookingCanceled(payload);
+    }
+  } catch (error) {
+    console.error("[booking-email] post-status notification failed", error);
+  }
 
   revalidatePath("/admin");
   revalidatePath("/admin/bookings");
