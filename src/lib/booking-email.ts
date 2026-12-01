@@ -45,7 +45,10 @@ export type ResendMailer = {
         headers?: Record<string, string>;
       },
       options?: { idempotencyKey?: string },
-    ) => Promise<{ data: { id: string } | null; error: { message: string } | null }>;
+    ) => Promise<{
+      data: { id: string } | null;
+      error: { message: string; name?: string; statusCode?: number | null } | null;
+    }>;
   };
 };
 
@@ -224,14 +227,39 @@ export function bookingEmailHtml(kind: BookingEmailKind, payload: BookingEmailPa
 </html>`;
 }
 
+const PLAIN_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Extract a bare address from `owner@x.com` or `Name <owner@x.com>`. */
+export function extractEmailAddress(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const angled = trimmed.match(/<([^<>@\s]+@[^<>@\s]+\.[^<>@\s]+)>/);
+  const candidate = (angled?.[1] ?? trimmed).trim().toLowerCase();
+  return PLAIN_EMAIL_RE.test(candidate) ? candidate : null;
+}
+
 /** Business-owner inbox from env. Never the customer's booking-form email. */
 export function resolveOwnerNotifyEmail(env: EmailEnv = process.env as EmailEnv) {
-  return (env.BOOKING_NOTIFY_EMAIL ?? env.ADMIN_EMAIL ?? "").trim().toLowerCase() || null;
+  return extractEmailAddress(env.BOOKING_NOTIFY_EMAIL ?? "")
+    || extractEmailAddress(env.ADMIN_EMAIL ?? "");
 }
 
 export function resolveFromEmail(env: EmailEnv = process.env as EmailEnv) {
   const from = (env.RESEND_FROM_EMAIL ?? "").trim();
-  return from || null;
+  if (!from) return null;
+  // Allow "Name <addr@domain>" (Resend-supported) or a bare address.
+  if (PLAIN_EMAIL_RE.test(from.toLowerCase())) return from;
+  if (extractEmailAddress(from)) return from;
+  return null;
+}
+
+/** Domain portion of RESEND_FROM_EMAIL for ops logs (never logs the API key). */
+export function resolveFromDomain(env: EmailEnv = process.env as EmailEnv) {
+  const from = resolveFromEmail(env);
+  if (!from) return null;
+  const address = extractEmailAddress(from);
+  const domain = address?.split("@")[1] ?? null;
+  return domain || null;
 }
 
 export function isBookingEmailConfigured(env: EmailEnv = process.env as EmailEnv) {

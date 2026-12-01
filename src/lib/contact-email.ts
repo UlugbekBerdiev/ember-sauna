@@ -1,10 +1,12 @@
 import { Resend } from "resend";
 import {
   isBookingEmailConfigured,
+  resolveFromDomain,
   resolveFromEmail,
   resolveOwnerNotifyEmail,
   type ResendMailer,
 } from "@/lib/booking-email";
+import { classifyResendFailure, formatResendFailureLog, type ResendFailureReason } from "@/lib/resend-failure";
 import { COMPANY_ADDRESS, PUBLIC_PHONE } from "@/lib/site-contact";
 
 export type ContactMessageInput = {
@@ -18,6 +20,7 @@ export type ContactEmailResult = {
   sent: boolean;
   skipped?: "unconfigured" | "missing_recipient" | "invalid";
   error?: string;
+  reason?: ResendFailureReason;
 };
 
 type EmailEnv = Record<string, string | undefined>;
@@ -132,6 +135,7 @@ export async function sendContactMessage(
 
   const apiKey = env.RESEND_API_KEY?.trim() ?? "";
   const mailer = options.mailer ?? new Resend(apiKey);
+  const fromDomain = resolveFromDomain(env);
 
   try {
     const response = await mailer.emails.send({
@@ -146,14 +150,26 @@ export async function sendContactMessage(
       },
     });
     if (response.error) {
-      console.error(`[contact-email] failed: ${response.error.message}`);
-      return { sent: false, error: response.error.message };
+      const reason = classifyResendFailure(response.error);
+      console.error(
+        formatResendFailureLog("contact-email", response.error, {
+          fromDomain,
+          toHost: to.split("@")[1] ?? null,
+        }),
+      );
+      return { sent: false, error: response.error.message, reason };
     }
     return { sent: true };
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown email error";
-    console.error(`[contact-email] failed: ${message}`);
-    return { sent: false, error: message };
+    const reason = classifyResendFailure({ message });
+    console.error(
+      formatResendFailureLog("contact-email", { message }, {
+        fromDomain,
+        toHost: to.split("@")[1] ?? null,
+      }),
+    );
+    return { sent: false, error: message, reason };
   }
 }
 

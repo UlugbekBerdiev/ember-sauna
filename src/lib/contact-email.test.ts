@@ -78,4 +78,59 @@ describe("contact emails", () => {
     );
     expect(result).toEqual({ sent: false, skipped: "unconfigured" });
   });
+
+  it("skips when owner notify email is missing or invalid", async () => {
+    const result = await sendContactMessage(
+      {
+        name: "Ada Ember",
+        email: "ada@example.com",
+        message: "Hello",
+      },
+      {
+        env: {
+          RESEND_API_KEY: "re_test",
+          RESEND_FROM_EMAIL: "Ember Sauna Co. <bookings@mobilesaunarent.com>",
+          BOOKING_NOTIFY_EMAIL: "not-an-email",
+        },
+      },
+    );
+    expect(result).toEqual({ sent: false, skipped: "missing_recipient" });
+  });
+
+  it("classifies Resend domain verification failures", async () => {
+    const send = vi.fn(async () => ({
+      data: null,
+      error: {
+        name: "validation_error",
+        statusCode: 403,
+        message: "The mobilesaunarent.com domain is not verified. Please, add and verify your domain.",
+      },
+    }));
+    const mailer: ResendMailer = { emails: { send } };
+
+    const result = await sendContactMessage(
+      {
+        name: "Ada Ember",
+        email: "ada@example.com",
+        message: "Hello",
+      },
+      {
+        env: {
+          RESEND_API_KEY: "re_test",
+          RESEND_FROM_EMAIL: "Ember Sauna Co. <bookings@mobilesaunarent.com>",
+          BOOKING_NOTIFY_EMAIL: "Owner <owner@ember.test>",
+        },
+        mailer,
+      },
+    );
+
+    expect(result.sent).toBe(false);
+    expect(result.reason).toBe("domain_not_verified");
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "owner@ember.test",
+        replyTo: "ada@example.com",
+      }),
+    );
+  });
 });

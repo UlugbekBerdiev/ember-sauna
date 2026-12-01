@@ -30,15 +30,25 @@ export async function POST(request: Request) {
     );
   }
   if (result.skipped === "unconfigured" || result.skipped === "missing_recipient") {
-    console.error("[contact] Resend is not configured for contact form delivery");
+    const reason = result.skipped === "unconfigured" ? "unconfigured" : "missing_recipient";
+    console.error(`[contact] Resend is not ready for contact form delivery (${reason}). Set RESEND_API_KEY, RESEND_FROM_EMAIL on a verified domain, and BOOKING_NOTIFY_EMAIL on Vercel Production.`);
     return NextResponse.json(
-      { error: "unavailable", message: "Messaging is temporarily unavailable. Please call us." },
+      {
+        error: "unavailable",
+        reason,
+        message: "Messaging is temporarily unavailable. Please call us.",
+      },
       { status: 503 },
     );
   }
   if (!result.sent) {
+    console.error(`[contact] Resend send failed reason=${result.reason ?? "send_failed"}`);
     return NextResponse.json(
-      { error: "send", message: "Your message could not be sent. Please try again or call us." },
+      {
+        error: "send",
+        reason: result.reason ?? "send_failed",
+        message: "Your message could not be sent. Please try again or call us.",
+      },
       { status: 502 },
     );
   }
