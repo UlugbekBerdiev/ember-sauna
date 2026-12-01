@@ -64,7 +64,7 @@ export default async function PromoCodesPage({
             {!promo.redeemedAt && (
               <form action="/admin/promo/retire" method="post">
                 <input type="hidden" name="id" value={promo.id} />
-                <button type="submit">Retire</button>
+                <button className="button button-small button-outline" type="submit">Retire</button>
               </form>
             )}
           </div>
