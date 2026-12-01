@@ -53,6 +53,11 @@ button, a, input, textarea { outline-offset: 4px; }
 .gold-rule { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
 
 .hero { position: relative; min-height: 650px; display: grid; align-items: center; overflow: hidden; }
+.hero.hero-poster { min-height: 0; display: flex; flex-direction: column; align-items: center; overflow: visible; padding: 18px 16px 36px; }
+.hero-poster-img { width: min(100%, 720px); height: auto; }
+.hero-poster-copy { text-align: center; padding-top: 28px; }
+.hero-poster-copy .lead { margin-inline: auto; }
+.hero-poster-cta { justify-content: center; width: min(100%, 440px); margin-inline: auto; }
 .hero-bg { position: absolute; inset: 0; }
 .hero-bg::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(8,9,8,.95) 0%, rgba(8,9,8,.72) 42%, rgba(8,9,8,.18) 100%); }
 .hero-photo { object-fit: cover; object-position: 58% center; }
