@@ -1,30 +1,158 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { FramedPhoto } from "@/components/framed-photo";
 import { PageFrame } from "@/components/page-frame";
-import { SERVICE_AREA_COPY } from "@/lib/site-contact";
+import { OUTSIDE_DELIVERY_AREA_MESSAGE } from "@/lib/delivery-zip";
+import {
+  COMPANY_ADDRESS,
+  INSTAGRAM,
+  PUBLIC_PHONE,
+  SAUNA_CAPACITY,
+  SERVICE_AREA_COPY,
+} from "@/lib/site-contact";
 import { photoBySrc } from "@/lib/site-photos";
 
 const faqPhoto = photoBySrc("/images/interior-window.webp");
 
-export const metadata = { title: "FAQ" };
+export const metadata = {
+  title: "FAQ",
+  description:
+    "Answers about Ember Sauna Co. pricing, delivery, booking times, capacity, and how to reach us in Maryland.",
+};
 
-const faqs = [
-  ["Where do you deliver?", `${SERVICE_AREA_COPY} Enter your ZIP on the booking page to confirm delivery eligibility.`],
-  ["How long is a rental day?", "Choose a check-in time from 8:00 AM through 10:00 PM and a check-out time from 7:00 AM through 10:00 PM. A one-day rental checks out the next day. A multi-day rental checks out on the last selected day."],
-  ["Can I rent for more than one day?", "Yes. Select consecutive or individual dates in the booking calendar. The current placeholder discount schedule applies 20% for 2 days, 30% for 3 days, and 40% for 4 or more days."],
-  ["What is included?", "The final equipment and inclusion list is still awaiting owner confirmation. It will be shown here and during booking before launch."],
-  ["How do I pay?", "Card payments are collected through Stripe's secure Payment Element. A one-time promo code can be applied on the payment step, including a code that covers the full total. A partial code stays unused until the card payment succeeds."],
-  ["What is the cancellation policy?", "Cancellation and rescheduling terms are not yet approved. We will publish them only after owner and legal review, and before accepting a booking."],
+type FaqItem = {
+  question: string;
+  answer: ReactNode;
+};
+
+const faqs: FaqItem[] = [
+  {
+    question: "Where do you deliver?",
+    answer: (
+      <>
+        {SERVICE_AREA_COPY} Enter your delivery ZIP when you{" "}
+        <Link href="/book">book online</Link> — eligible ZIPs unlock the calendar instantly.{" "}
+        {OUTSIDE_DELIVERY_AREA_MESSAGE}{" "}
+        <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>.
+      </>
+    ),
+  },
+  {
+    question: "How much does a rental cost?",
+    answer: (
+      <>
+        Weekdays (Monday–Thursday) are $350 per day, Friday is $400, and weekends are $450. Multi-day
+        stays save automatically: 20% off for 2 days, 30% for 3 days, and 40% for 4 or more. See the{" "}
+        <Link href="/pricing">pricing page</Link> for the full breakdown.
+      </>
+    ),
+  },
+  {
+    question: "How long counts as one rental day?",
+    answer: (
+      <>
+        Rental days follow elapsed time from check-in to check-out: 24 hours or less is billed as one
+        day. Check in any time from 8:00 AM to 10:00 PM. Check-out is available from 7:00 AM to 10:00 PM
+        on your final day. By default, checkout is set to one hour before your check-in time on that
+        last day — you can adjust it within the allowed window when you book.
+      </>
+    ),
+  },
+  {
+    question: "Can I rent for more than one day?",
+    answer: (
+      <>
+        Yes. Choose consecutive dates on the booking calendar and your multi-day discount applies
+        automatically to the combined daily-rate total.
+      </>
+    ),
+  },
+  {
+    question: "How many people can use the sauna?",
+    answer: (
+      <>
+        {SAUNA_CAPACITY}. For larger gatherings,{" "}
+        <Link href="/contact">contact us</Link> — we are happy to help you plan.
+      </>
+    ),
+  },
+  {
+    question: "What is included in the rental?",
+    answer: (
+      <>
+        Your daily rental includes the mobile sauna trailer, delivery to an approved site, and setup so
+        you can step into dry, wood-fired heat on your schedule. Fuel and operation details are covered
+        at handoff.
+      </>
+    ),
+  },
+  {
+    question: "How do I book and pay?",
+    answer: (
+      <>
+        Start on the <Link href="/book">booking page</Link>: confirm your ZIP, choose dates and
+        check-in/check-out times, then enter delivery and contact details. Pay securely by card through
+        Stripe. You can apply a one-time promo code at checkout; if a code does not cover the full
+        balance, the remainder is charged to your card.
+      </>
+    ),
+  },
+  {
+    question: "What about cancellations or changes?",
+    answer: (
+      <>
+        For rescheduling or cancellation details, call{" "}
+        <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a> or{" "}
+        <Link href="/contact">reach out through contact</Link> before your rental date.
+      </>
+    ),
+  },
+  {
+    question: "How do I reach Ember Sauna Co.?",
+    answer: (
+      <>
+        {COMPANY_ADDRESS.formatted}
+        <br />
+        <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>
+        <br />
+        <a href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">
+          {INSTAGRAM.handle}
+        </a>{" "}
+        on Instagram
+      </>
+    ),
+  },
 ];
 
 export default function FAQPage() {
   return (
-    <PageFrame eyebrow="Good to know" title="Frequently asked" intro="Straightforward answers about the current Ember booking experience.">
+    <PageFrame
+      eyebrow="Good to know"
+      title="Frequently asked"
+      intro="Clear answers on pricing, delivery, booking, and what to expect when Ember comes to you."
+    >
       <section className="section">
         <div className="narrow">
           <FramedPhoto className="wide" photo={faqPhoto} sizes="(max-width: 760px) 100vw, 760px" />
-          {faqs.map(([question, answer]) => <details className="faq-item" key={question}><summary>{question}</summary><p>{answer}</p></details>)}
-          <div style={{marginTop: "42px"}}><p className="eyebrow">Still curious?</p><Link className="button button-outline" href="/contact">Contact us</Link></div>
+          <div className="faq-list">
+            {faqs.map(({ question, answer }) => (
+              <details className="faq-item" key={question}>
+                <summary>{question}</summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+          <div className="faq-cta">
+            <p className="eyebrow">Still curious?</p>
+            <div className="faq-cta-actions">
+              <Link className="button button-outline" href="/contact">
+                Contact us
+              </Link>
+              <Link className="button" href="/book">
+                Check availability
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
     </PageFrame>
