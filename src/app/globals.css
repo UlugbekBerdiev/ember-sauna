@@ -215,9 +215,9 @@ textarea.input { min-height: 120px; resize: vertical; }
     display: block;
     position: fixed;
     top: 82px;
-    right: 0;
-    bottom: 0;
     left: 0;
+    width: 100%;
+    height: calc(100dvh - 82px);
     z-index: 21;
     margin: 0;
     padding: 0;

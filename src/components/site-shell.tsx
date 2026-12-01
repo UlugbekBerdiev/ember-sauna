@@ -62,11 +62,9 @@ export function Header({ showLogo = true }: { showLogo?: boolean }) {
           </button>
         </div>
         {open ? (
-          <button
-            type="button"
+          <div
             className="nav-backdrop"
             aria-hidden="true"
-            tabIndex={-1}
             onClick={closeMenu}
           />
         ) : null}
