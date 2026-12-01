@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { FramedPhoto } from "@/components/framed-photo";
 import { PageFrame } from "@/components/page-frame";
-import { PhotoPlaceholder } from "@/components/site-shell";
+import { PhotoGallery } from "@/components/photo-gallery";
+import { exteriorPhotos, interiorPhotos, photoBySrc } from "@/lib/site-photos";
+
+const leadPhoto = photoBySrc("/images/exterior-side.webp");
 
 export const metadata = { title: "The Sauna" };
 
@@ -9,13 +13,17 @@ export default function SaunaPage() {
     <PageFrame eyebrow="The experience" title="The Sauna" intro="A private mobile ritual designed to bring authentic heat into the open air.">
       <section className="section">
         <div className="container split">
-          <PhotoPlaceholder label="black mobile sauna exterior" />
+          <FramedPhoto photo={leadPhoto} sizes="(max-width: 760px) 100vw, 520px" />
           <div>
             <p className="eyebrow">Built around the ritual</p>
             <h2 className="title">Heat. Reset. Reconnect.</h2>
-            <p>Warm wood, deep heat, and a simple setup create a calm retreat wherever the day takes you.</p>
-            <p className="placeholder-note">Final capacity, dimensions, heater details, and included equipment are awaiting owner confirmation. We have intentionally not invented them.</p>
+            <p>Warm cedar, a Harvia wood stove, and glass doors. These photos are the trailer we deliver.</p>
+            <p className="placeholder-note">Capacity and overall dimensions are not listed yet. They will be added after they are confirmed.</p>
           </div>
+        </div>
+        <div className="container gallery-block">
+          <PhotoGallery title="Exterior" photos={exteriorPhotos} />
+          <PhotoGallery title="Interior" photos={interiorPhotos} />
         </div>
       </section>
       <section className="section section-dark">

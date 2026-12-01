@@ -1,5 +1,9 @@
 import Link from "next/link";
+import { FramedPhoto } from "@/components/framed-photo";
 import { PageFrame } from "@/components/page-frame";
+import { photoBySrc } from "@/lib/site-photos";
+
+const pricingPhoto = photoBySrc("/images/exterior-rear.webp");
 
 export const metadata = { title: "Pricing" };
 
@@ -20,6 +24,7 @@ export default function PricingPage() {
     <PageFrame eyebrow="Simple daily rentals" title="Rates" intro="Choose one day or stay in the heat longer. The calendar shows each day's rate before you continue.">
       <section className="section">
         <div className="container">
+          <FramedPhoto className="wide" photo={pricingPhoto} sizes="(max-width: 760px) 100vw, 1120px" />
           <p className="placeholder-note">Local development pricing — approved as placeholders, not final published business rates.</p>
           <div className="price-grid">{rates.map(([label, price, unit]) => <div className="price-block" key={label}><p>{label}</p><p className="price">{price}</p><p>{unit}</p></div>)}</div>
           <p>Choose a check-in time from 8:00 AM through 10:00 PM and a check-out time from 7:00 AM through 10:00 PM. A one-day rental checks out the next day. A longer rental checks out on the last selected day.</p>

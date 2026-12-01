@@ -1,5 +1,11 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Footer, Header, PhotoPlaceholder } from "@/components/site-shell";
+import { FramedPhoto } from "@/components/framed-photo";
+import { Footer, Header } from "@/components/site-shell";
+import { photoBySrc } from "@/lib/site-photos";
+
+const heroPhoto = photoBySrc("/images/exterior-front.webp");
+const experiencePhoto = photoBySrc("/images/interior-benches.webp");
 
 export default function Home() {
   return (
@@ -7,7 +13,9 @@ export default function Home() {
       <Header />
       <main>
         <section className="hero">
-          <div className="hero-bg"><PhotoPlaceholder className="hero-photo" label="mobile sauna at a lakeside campsite" /></div>
+          <div className="hero-bg">
+            <Image className="hero-photo" src={heroPhoto.src} alt={heroPhoto.alt} fill preload sizes="100vw" />
+          </div>
           <div className="container hero-content">
             <p className="eyebrow">Mobile sauna experience</p>
             <h1 className="display">Fire within.<br />Peace around.</h1>
@@ -35,7 +43,7 @@ export default function Home() {
 
         <section className="section section-dark">
           <div className="container split">
-            <PhotoPlaceholder label="warm sauna interior" />
+            <FramedPhoto photo={experiencePhoto} sizes="(max-width: 760px) 100vw, 520px" />
             <div>
               <p className="eyebrow">The Ember experience</p>
               <h2 className="title">Real heat. Anywhere you go.</h2>

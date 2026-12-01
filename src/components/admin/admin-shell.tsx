@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -28,7 +29,7 @@ export function AdminShell({
   return (
     <div className="admin-shell">
       <aside className={open ? "admin-sidebar open" : "admin-sidebar"}>
-        <div className="admin-brand"><span>♦</span><strong>EMBER</strong><small>SAUNA CO.</small></div>
+        <div className="admin-brand"><Image src="/images/logo.webp" alt="" width={40} height={40} /><strong>EMBER</strong><small>SAUNA CO.</small></div>
         <nav aria-label="Admin">
           {navigation.map(([label, href]) => {
             const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
