@@ -2,7 +2,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, BookingStatus, PaymentStatus } from "../src/generated/prisma/client";
 import { calculateBookingSchedule } from "../src/lib/booking-time";
-import { calculateRentalPrice, fromDateKey } from "../src/lib/pricing";
+import { billableDateKeys, calculateRentalPrice, fromDateKey } from "../src/lib/pricing";
 import { hashAdminPassword } from "../src/lib/admin-auth";
 
 const connectionString = process.env.DATABASE_URL;
@@ -93,7 +93,9 @@ async function main() {
       new Date("2026-11-01T12:00:00Z"),
     );
     if (!schedule) throw new Error(`Invalid fake schedule for ${sample.reference}.`);
-    const pricing = calculateRentalPrice(sample.dateKeys.map(fromDateKey));
+    const pricing = calculateRentalPrice(
+      billableDateKeys(sample.dateKeys, schedule.checkInAt, schedule.checkOutAt).map(fromDateKey),
+    );
     const perDayPriceSnapshot = pricing.lineItems.map((item) => ({
       date: item.date.toISOString().slice(0, 10),
       amountCents: item.amount,
@@ -114,7 +116,7 @@ async function main() {
         selectedDates: sample.dateKeys.map((date) => new Date(`${date}T12:00:00-05:00`)),
         checkInAt: new Date(`${schedule.checkInAt}-05:00`),
         checkOutAt: new Date(`${schedule.checkOutAt}-05:00`),
-        durationDays: sample.dateKeys.length,
+        durationDays: pricing.lineItems.length,
         perDayPriceSnapshot,
         subtotalCents: pricing.subtotal,
         discountCents: pricing.discount,

@@ -5,6 +5,8 @@ import {
   CHECK_OUT_OPTIONS,
   checkInOptionsForSelection,
   checkOutOptionsForSelection,
+  defaultCheckOutTime,
+  defaultStaySchedule,
   getAvailableCheckInOptions,
   isBookingDateSelectable,
   isDateOccupied,
@@ -34,6 +36,19 @@ describe("booking schedule", () => {
     expect(calculateBookingSchedule(["2026-11-15", "2026-11-16"], "17:00", "11:00", beforeExamples)).toEqual({
       checkInAt: "2026-11-15T17:00:00",
       checkOutAt: "2026-11-16T11:00:00",
+    });
+  });
+
+  it("defaults checkout to one hour before check-in on the checkout date", () => {
+    expect(defaultCheckOutTime("08:00")).toBe("07:00");
+    expect(defaultCheckOutTime("17:00")).toBe("16:00");
+    expect(defaultStaySchedule(["2026-12-04", "2026-12-05"])).toEqual({
+      checkInAt: "2026-12-04T08:00:00",
+      checkOutAt: "2026-12-05T07:00:00",
+    });
+    expect(defaultStaySchedule(["2026-11-20", "2026-11-21", "2026-11-22"], "17:00")).toEqual({
+      checkInAt: "2026-11-20T17:00:00",
+      checkOutAt: "2026-11-22T16:00:00",
     });
   });
 
