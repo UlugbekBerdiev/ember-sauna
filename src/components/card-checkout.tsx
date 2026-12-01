@@ -50,8 +50,8 @@ export function CardCheckout({
 
   if (!clientSecret) {
     return (
-      <div>
-        <button className="button" type="button" disabled={pending || booking.dates.length === 0} onClick={start}>
+      <div className="checkout-pay">
+        <button className="button button-call" type="button" disabled={pending || booking.dates.length === 0} onClick={start}>
           {pending ? "Starting payment" : `Pay ${formatCurrency(amountCents)}`}
         </button>
         {message && <p className="placeholder-note">{message}</p>}
@@ -107,10 +107,10 @@ function PayForm() {
   }
 
   return (
-    <form onSubmit={pay}>
+    <form className="checkout-pay" onSubmit={pay}>
       <PaymentElement />
       <div className="booking-actions">
-        <button className="button" type="submit" disabled={pending || !stripe || !elements}>
+        <button className="button button-call" type="submit" disabled={pending || !stripe || !elements}>
           {pending ? "Confirming payment" : "Pay and confirm booking"}
         </button>
       </div>
