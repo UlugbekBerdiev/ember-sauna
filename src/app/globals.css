@@ -152,7 +152,6 @@ textarea.input { min-height: 120px; resize: vertical; }
 .zip-result-success { color: #c9dcae; font-weight: 700; }
 .zip-result .field-error { font-size: 14px; }
 .zip-result a { color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; }
-.contact-placeholder { display: block; margin-top: 7px; color: #bdb8af; font-size: 13px; }
 .zip-gate-locked {
   display: grid; min-height: 220px; place-items: center; padding: 30px;
   border: 1px dashed #4d4031; color: var(--muted); text-align: center;
