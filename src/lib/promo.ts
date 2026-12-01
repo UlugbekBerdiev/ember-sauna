@@ -7,6 +7,7 @@ import { sendBookingAlert } from "@/lib/booking-alert";
 import { calculateBookingSchedule } from "@/lib/booking-time";
 import { DeliveryZipError, requireEligibleDeliveryZip } from "@/lib/delivery-zip";
 import { listOpenStays, lockOpenStays } from "@/lib/open-stays";
+import { composeDeliveryAddress, PlacesError, resolvePlaceAddress } from "@/lib/places";
 import { billableDateKeys, calculateRentalPrice, fromDateKey, toDateKey } from "@/lib/pricing";
 import { applyPercentDiscount, generatePromoCode, normalizePromoCode } from "@/lib/promo-code";
 
@@ -115,16 +116,18 @@ export type RedeemInput = {
   email: string;
   phone: string;
   address: string;
+  unit?: string;
   city: string;
   state: string;
   zip: string;
+  placeId: string;
   notes: string;
 };
 
 export async function redeemFreePromo(input: RedeemInput) {
   const code = normalizePromoCode(input.code);
   if (!code) throw new PromoError("invalid", "That code is not valid.");
-  const guest = readGuest(input);
+  const guest = await resolveGuest(input);
 
   return withClient(async (client) => {
     await client.query("begin");
@@ -216,15 +219,18 @@ function priceDates(dateKeys: string[]) {
   return pricing;
 }
 
-function readGuest(input: RedeemInput) {
+async function resolveGuest(input: RedeemInput) {
   const text = (value: string, max: number) => value.trim().slice(0, max);
   const firstName = text(input.firstName ?? "", 40);
   const lastName = text(input.lastName ?? "", 40);
   const email = text(input.email ?? "", 120).toLowerCase();
   const phone = text(input.phone ?? "", 20);
-  const address = text(input.address ?? "", 120);
-  const city = text(input.city ?? "", 60);
-  const state = text(input.state ?? "", 2).toUpperCase();
+  const unit = text(input.unit ?? "", 40);
+  const placeId = text(input.placeId ?? "", 200);
+  const notes = text(input.notes ?? "", 500);
+  const checkInTime = text(input.checkInTime ?? "", 5);
+  const checkOutTime = text(input.checkOutTime ?? "", 5);
+
   let zip: string;
   try {
     zip = requireEligibleDeliveryZip(input.zip);
@@ -234,20 +240,32 @@ function readGuest(input: RedeemInput) {
     }
     throw error;
   }
-  const notes = text(input.notes ?? "", 500);
-  const checkInTime = text(input.checkInTime ?? "", 5);
-  const checkOutTime = text(input.checkOutTime ?? "", 5);
+
   if (
     firstName.length < 1
     || lastName.length < 1
     || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     || phone.length < 7
-    || address.length < 4
-    || city.length < 2
-    || !/^[A-Z]{2}$/.test(state)
+    || !placeId
   ) {
     throw new PromoError("details", "Check the contact and delivery details, then try the code again.");
   }
+
+  let resolved;
+  try {
+    resolved = await resolvePlaceAddress(placeId, { expectedZip: zip });
+  } catch (error) {
+    if (error instanceof PlacesError) {
+      if (error.code === "delivery-area") throw new PromoError("delivery-area", error.message);
+      if (error.code === "zip") throw new PromoError("zip", error.message);
+      if (error.code === "config" || error.code === "upstream") {
+        throw new PromoError("details", error.message);
+      }
+      throw new PromoError("details", "Choose a delivery address from the suggestions.");
+    }
+    throw error;
+  }
+
   return {
     dates: input.dates,
     checkInTime,
@@ -256,10 +274,12 @@ function readGuest(input: RedeemInput) {
     lastName,
     email,
     phone,
-    address,
-    city,
-    state,
-    zip,
+    address: composeDeliveryAddress(resolved.address, unit),
+    city: resolved.city,
+    state: resolved.state,
+    zip: resolved.zip,
+    placeId: resolved.placeId,
+    unit,
     notes,
   };
 }
@@ -267,7 +287,7 @@ function readGuest(input: RedeemInput) {
 export async function previewCheckout(input: RedeemInput) {
   const code = input.code?.trim() ? normalizePromoCode(input.code) : "";
   if (input.code?.trim() && !code) throw new PromoError("invalid", "That code is not valid.");
-  const guest = readGuest({ ...input, code });
+  const guest = await resolveGuest({ ...input, code });
   const stays = await listOpenStays();
   const schedule = calculateBookingSchedule(guest.dates, guest.checkInTime, guest.checkOutTime, new Date(), stays);
   if (!schedule) throw new PromoError("dates", scheduleError(guest));
@@ -345,7 +365,7 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
         throw new PromoError("balance", "The amount charged does not match this booking.");
       }
 
-      const guest = readGuest(saved.payload);
+      const guest = await resolveGuest(saved.payload);
       const stays = await lockOpenStays(client);
       const schedule = calculateBookingSchedule(guest.dates, guest.checkInTime, guest.checkOutTime, new Date(), stays);
       if (!schedule) throw new PromoError("dates", scheduleError(guest));
@@ -436,7 +456,7 @@ async function insertBooking(
   client: pg.Client,
   input: {
     id: string;
-    guest: ReturnType<typeof readGuest>;
+    guest: Awaited<ReturnType<typeof resolveGuest>>;
     schedule: { checkInAt: string; checkOutAt: string };
     pricing: ReturnType<typeof calculateRentalPrice>;
     totalCents: number;
@@ -524,7 +544,7 @@ function scheduleError(guest: { checkInTime: string; checkOutTime: string }) {
 
 async function alertOwner(
   reference: string,
-  guest: ReturnType<typeof readGuest>,
+  guest: Awaited<ReturnType<typeof resolveGuest>>,
   schedule: { checkInAt: string; checkOutAt: string },
 ) {
   await sendBookingAlert({

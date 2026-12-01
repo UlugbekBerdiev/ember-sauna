@@ -20,8 +20,11 @@ The admin area uses PostgreSQL and Prisma. Copy `.env.example` to `.env` and pro
 - `ADMIN_SETUP_CODE`, a private setup code; 32 or more characters is recommended
 - optionally `ADMIN_USERNAME` and `ADMIN_PASSWORD` for seed-time admin creation
 - optionally `ADMIN_EMAIL`
+- optionally `GOOGLE_PLACES_API_KEY` for delivery address autocomplete (Places Autocomplete + Place Details; server-only)
 
 Never commit `.env` or share its values. For local-only development, choose your own throwaway password of at least 12 characters. No default password is included in this repository.
+
+Address autocomplete calls Google Places through `/api/address/autocomplete` and `/api/address/details`. Set `GOOGLE_PLACES_API_KEY` in Vercel (or Cursor app secrets) for www.mobilesaunarent.com. Do not use a `NEXT_PUBLIC_` Maps key; checkout re-resolves the selected `placeId` on the server.
 
 Prepare the database and fake sample bookings:
 

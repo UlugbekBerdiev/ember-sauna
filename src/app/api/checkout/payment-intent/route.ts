@@ -51,9 +51,11 @@ function readCheckout(body: Record<string, unknown>): RedeemInput {
     email: String(body.email ?? ""),
     phone: String(body.phone ?? ""),
     address: String(body.address ?? ""),
+    unit: String(body.unit ?? ""),
     city: String(body.city ?? ""),
     state: String(body.state ?? ""),
     zip: String(body.zip ?? ""),
+    placeId: String(body.placeId ?? ""),
     notes: String(body.notes ?? ""),
   };
 }

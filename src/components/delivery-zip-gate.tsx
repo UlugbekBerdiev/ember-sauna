@@ -34,10 +34,20 @@ export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
     setCheckedInput(result.zip);
     setHasChecked(true);
     if (result.status === "eligible") {
-      updateBooking({ zip: result.zip });
+      const addressReset = booking.zip !== result.zip
+        ? { placeId: "", addressLabel: "", address: "", city: "", state: "" }
+        : {};
+      updateBooking({ zip: result.zip, ...addressReset });
       return;
     }
-    updateBooking({ zip: "" });
+    updateBooking({
+      zip: "",
+      placeId: "",
+      addressLabel: "",
+      address: "",
+      city: "",
+      state: "",
+    });
   }
 
   return (
