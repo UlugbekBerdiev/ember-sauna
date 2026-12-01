@@ -6,7 +6,7 @@ import {
   OUTSIDE_DELIVERY_AREA_MESSAGE,
 } from "@/lib/delivery-zip";
 import { useBooking } from "@/lib/booking-store";
-import { PUBLIC_PHONE, PUBLIC_PHONE_PLACEHOLDER } from "@/lib/site-contact";
+import { PUBLIC_PHONE } from "@/lib/site-contact";
 
 export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
   const { booking, updateBooking } = useBooking();
@@ -78,9 +78,7 @@ export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
           {checked?.status === "outside" && (
             <p className="field-error">
               {OUTSIDE_DELIVERY_AREA_MESSAGE}{" "}
-              {PUBLIC_PHONE
-                ? <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>
-                : <span className="contact-placeholder">{PUBLIC_PHONE_PLACEHOLDER}</span>}
+              <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>
             </p>
           )}
         </div>
