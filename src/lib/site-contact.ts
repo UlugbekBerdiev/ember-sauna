@@ -3,8 +3,6 @@ export const PUBLIC_PHONE = {
   href: "tel:+14435370266",
 } as const;
 
-export const COMPANY_NAME = "BekaSolutions LLC";
-
 export const COMPANY_ADDRESS = {
   line: "24824 Showbarn Cir",
   city: "Damascus",

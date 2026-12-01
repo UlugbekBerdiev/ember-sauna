@@ -4,7 +4,6 @@ import { FormEvent, useState } from "react";
 import { PageFrame } from "@/components/page-frame";
 import {
   COMPANY_ADDRESS,
-  COMPANY_NAME,
   INSTAGRAM,
   PUBLIC_PHONE,
   SERVICE_AREA_COPY,
@@ -31,7 +30,6 @@ export default function ContactPage() {
           </form>
           <aside>
             <p className="eyebrow">Ember Sauna Co.</p>
-            <h2 className="title">{COMPANY_NAME}</h2>
             <address style={{ fontStyle: "normal" }}>
               {COMPANY_ADDRESS.line}
               <br />
