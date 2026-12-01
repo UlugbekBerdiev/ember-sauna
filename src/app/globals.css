@@ -134,7 +134,11 @@ textarea.input { min-height: 120px; resize: vertical; }
 .faq-item summary { cursor: pointer; list-style: none; padding: 24px 0; display: flex; justify-content: space-between; font: 400 22px Georgia, serif; }
 .faq-item summary::after { content: "+"; color: var(--gold-light); }
 .faq-item[open] summary::after { content: "−"; }
-.faq-item p { margin: -5px 0 25px; color: var(--muted); max-width: 680px; }
+.faq-item p { margin: -5px 0 25px; color: var(--muted); max-width: 680px; line-height: 1.65; }
+.faq-item p a { color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; }
+.faq-list { margin-top: 28px; }
+.faq-cta { margin-top: 42px; }
+.faq-cta-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 .contact-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 70px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .full { grid-column: 1/-1; }
