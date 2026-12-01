@@ -79,18 +79,37 @@ export function rentalDayCount(checkInAt: string, checkOutAt: string) {
 }
 
 export function billableDateKeys(selectedDateKeys: string[], checkInAt: string, checkOutAt: string) {
-  const selected = [...new Set(selectedDateKeys)]
-    .filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key) && toDateKey(fromDateKey(key)) === key)
-    .sort();
-  const count = Math.max(selected.length, rentalDayCount(checkInAt, checkOutAt));
-  if (!selected.length || count <= selected.length) return selected;
-  const cursor = fromDateKey(selected[selected.length - 1]);
-  const keys = [...selected];
+  const count = rentalDayCount(checkInAt, checkOutAt);
+  const startKey = dateKeyFromDateTime(checkInAt) ?? firstValidDateKey(selectedDateKeys);
+  if (!startKey || count < 1) return [];
+  const keys: string[] = [];
+  const cursor = fromDateKey(startKey);
   while (keys.length < count) {
-    cursor.setDate(cursor.getDate() + 1);
     keys.push(toDateKey(cursor));
+    cursor.setDate(cursor.getDate() + 1);
   }
   return keys;
+}
+
+export function stayLengthNote(selectedCount: number, billedCount: number) {
+  if (!selectedCount || !billedCount || selectedCount === billedCount) return "";
+  if (billedCount < selectedCount) {
+    return `This stay is priced as a ${billedCount}-day rental based on check-in to check-out time, not the ${selectedCount} highlighted dates.`;
+  }
+  return `This stay runs past ${selectedCount * 24} hours, so it is priced as a ${billedCount}-day rental.`;
+}
+
+function dateKeyFromDateTime(value: string) {
+  const match = /^(\d{4}-\d{2}-\d{2})T/.exec(value);
+  if (!match) return null;
+  const key = match[1];
+  return toDateKey(fromDateKey(key)) === key ? key : null;
+}
+
+function firstValidDateKey(dateKeys: string[]) {
+  return [...new Set(dateKeys)]
+    .filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key) && toDateKey(fromDateKey(key)) === key)
+    .sort()[0] ?? null;
 }
 
 function wallUtc(value: string) {

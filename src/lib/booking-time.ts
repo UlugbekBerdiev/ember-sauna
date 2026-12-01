@@ -55,6 +55,40 @@ export function checkoutDateKey(dateKeys: string[]) {
   return toDateKey(lastDate);
 }
 
+export function defaultCheckOutTime(checkInTime: string) {
+  const hour = Number(checkInTime.slice(0, 2));
+  if (!Number.isInteger(hour) || hour < 1) return "";
+  return `${String(hour - 1).padStart(2, "0")}:00`;
+}
+
+export function defaultStaySchedule(dateKeys: string[], checkInTime = ""): BookingSchedule | null {
+  const sortedDates = [...new Set(dateKeys)].filter(isValidDateKey).sort();
+  if (!sortedDates.length) return null;
+  const inTime = CHECK_IN_OPTIONS.includes(checkInTime) ? checkInTime : CHECK_IN_OPTIONS[0];
+  const outTime = defaultCheckOutTime(inTime);
+  const checkoutKey = checkoutDateKey(sortedDates);
+  if (!outTime || !checkoutKey) return null;
+  const firstDate = fromDateKey(sortedDates[0]);
+  const checkoutDate = fromDateKey(checkoutKey);
+  const checkIn = new Date(
+    firstDate.getFullYear(),
+    firstDate.getMonth(),
+    firstDate.getDate(),
+    Number(inTime.slice(0, 2)),
+  );
+  const checkOut = new Date(
+    checkoutDate.getFullYear(),
+    checkoutDate.getMonth(),
+    checkoutDate.getDate(),
+    Number(outTime.slice(0, 2)),
+  );
+  if (checkOut.getTime() <= checkIn.getTime()) return null;
+  return {
+    checkInAt: toLocalDateTime(checkIn),
+    checkOutAt: toLocalDateTime(checkOut),
+  };
+}
+
 export function calculateBookingSchedule(
   dateKeys: string[],
   checkInTime: string,

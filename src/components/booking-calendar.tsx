@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FramedPhoto } from "@/components/framed-photo";
 import { photoBySrc } from "@/lib/site-photos";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
-import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, getDailyRate, toDateKey } from "@/lib/pricing";
+import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, getDailyRate, stayLengthNote, toDateKey } from "@/lib/pricing";
 import { useBooking } from "@/lib/booking-store";
 import {
   businessDateKey,
@@ -13,6 +13,7 @@ import {
   checkoutDateKey,
   checkInOptionsForSelection,
   checkOutOptionsForSelection,
+  defaultStaySchedule,
   formatClock,
   isBookingDateSelectable,
   isDateOccupied,
@@ -128,10 +129,12 @@ export function BookingCalendar() {
   const schedule = checkInTime && checkOutTime
     ? calculateBookingSchedule(selectedDateKeys, checkInTime, checkOutTime, now, stays)
     : null;
-  const billedKeys = schedule
-    ? billableDateKeys(selectedDateKeys, schedule.checkInAt, schedule.checkOutAt)
-    : selectedDateKeys;
+  const pricedSchedule = schedule ?? defaultStaySchedule(selectedDateKeys, checkInTime);
+  const billedKeys = pricedSchedule
+    ? billableDateKeys(selectedDateKeys, pricedSchedule.checkInAt, pricedSchedule.checkOutAt)
+    : [];
   const pricing = calculateRentalPrice(billedKeys.map(fromDateKey));
+  const lengthNote = stayLengthNote(selected.length, billedKeys.length);
   const checkoutKey = checkoutDateKey(selectedDateKeys);
   const checkoutLabel = checkoutKey
     ? fromDateKey(checkoutKey).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
@@ -276,9 +279,7 @@ export function BookingCalendar() {
               <p>{formatCurrency(amount)}</p>
             </div>
           )) : <p>Select your rental date{selected.length === 0 ? "s" : ""} to see a total.</p>}
-          {billedKeys.length > selected.length && (
-            <p className="placeholder-note">This stay runs past {selected.length * 24} hours, so it is priced as a {billedKeys.length}-day rental.</p>
-          )}
+          {lengthNote && <p className="placeholder-note">{lengthNote}</p>}
           <hr className="gold-rule" />
           <div className="summary-line"><p>Subtotal</p><p>{formatCurrency(pricing.subtotal)}</p></div>
           {pricing.discount > 0 && <div className="summary-line"><p>{pricing.lineItems.length}-day {pricing.discountRate * 100}% off</p><p>−{formatCurrency(pricing.discount)}</p></div>}
