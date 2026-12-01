@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FramedPhoto } from "@/components/framed-photo";
+import { HomeCarousel } from "@/components/home-carousel";
 import { Footer, Header } from "@/components/site-shell";
-import { photoBySrc } from "@/lib/site-photos";
+import { photoBySrc, sitePhotos } from "@/lib/site-photos";
 
-const heroPhoto = photoBySrc("/images/exterior-front.webp");
 const experiencePhoto = photoBySrc("/images/interior-benches.webp");
 
 export default function Home() {
@@ -14,7 +14,14 @@ export default function Home() {
       <main>
         <section className="hero">
           <div className="hero-bg">
-            <Image className="hero-photo" src={heroPhoto.src} alt={heroPhoto.alt} fill preload sizes="100vw" />
+            <Image
+              className="hero-photo"
+              src="/images/hero-sunset.webp"
+              alt="The Ember trailer sauna at sunset, with the cedar interior glowing through the glass doors."
+              fill
+              preload
+              sizes="100vw"
+            />
           </div>
           <div className="container hero-content">
             <p className="eyebrow">Mobile sauna experience</p>
@@ -42,6 +49,16 @@ export default function Home() {
         </section>
 
         <section className="section section-dark">
+          <div className="container">
+            <div className="section-header">
+              <p className="eyebrow">The trailer</p>
+              <h2 className="title">Look inside.</h2>
+            </div>
+            <HomeCarousel photos={sitePhotos} />
+          </div>
+        </section>
+
+        <section className="section">
           <div className="container split">
             <FramedPhoto photo={experiencePhoto} sizes="(max-width: 760px) 100vw, 520px" />
             <div>

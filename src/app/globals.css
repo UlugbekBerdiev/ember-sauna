@@ -55,7 +55,22 @@ button, a, input, textarea { outline-offset: 4px; }
 .hero { position: relative; min-height: 650px; display: grid; align-items: center; overflow: hidden; }
 .hero-bg { position: absolute; inset: 0; }
 .hero-bg::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(8,9,8,.95) 0%, rgba(8,9,8,.72) 42%, rgba(8,9,8,.18) 100%); }
-.hero-photo { object-fit: cover; object-position: center 36%; }
+.hero-photo { object-fit: cover; object-position: 58% center; }
+.home-carousel { position: relative; }
+.carousel-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.carousel-track::-webkit-scrollbar { display: none; }
+.carousel-slide { position: relative; flex: 0 0 100%; aspect-ratio: 16 / 10; scroll-snap-align: start; scroll-snap-stop: always; background: #121310; }
+.carousel-slide img { object-fit: cover; }
+.carousel-arrow {
+  position: absolute; top: calc(50% - 28px); z-index: 1; width: 44px; height: 44px;
+  border: 1px solid var(--line); background: rgba(11,12,11,.82); color: var(--gold-light);
+  font-size: 28px; line-height: 1; cursor: pointer;
+}
+.carousel-arrow.prev { left: 12px; }
+.carousel-arrow.next { right: 12px; }
+.carousel-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.carousel-dots button { width: 12px; height: 12px; padding: 0; border: 0; border-radius: 50%; background: #4a4338; cursor: pointer; }
+.carousel-dots button[aria-current="true"] { background: var(--gold-light); }
 .hero-content { position: relative; z-index: 2; padding: 82px 0 72px; }
 .hero-content p { max-width: 500px; }
 .cta-row { display: flex; gap: 14px; margin-top: 30px; }
@@ -167,7 +182,7 @@ textarea.input { min-height: 120px; resize: vertical; }
   .hero { min-height: auto; display: block; }
   .hero-bg { position: relative; height: 340px; }
   .hero-bg::after { background: linear-gradient(180deg, transparent 45%, var(--ink)); }
-  .hero-photo { object-position: center 30%; }
+  .hero-photo { object-position: center center; }
   .hero-content { margin-top: -36px; padding: 0 0 48px; text-align: center; }
   .hero-content .display { font-size: 45px; }
   .hero-content p { margin-inline: auto; }
