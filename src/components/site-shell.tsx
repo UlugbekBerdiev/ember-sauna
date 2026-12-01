@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const navigation = [
   ["Sauna", "/sauna"],
@@ -21,23 +21,52 @@ export function Logo() {
 
 export function Header({ showLogo = true }: { showLogo?: boolean }) {
   const [open, setOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, closeMenu]);
+
   return (
     <header className="site-header">
       <div className="container header-inner">
         {showLogo ? <Logo /> : <Link className="logo" href="/" aria-label="Ember Sauna Co. home" />}
         <button
+          ref={menuButtonRef}
           className="menu-button"
           type="button"
           aria-expanded={open}
           aria-controls="primary-navigation"
-          onClick={() => setOpen(!open)}
+          onClick={() => setOpen((prev) => !prev)}
         >
           <span className="sr-only">Toggle navigation</span>
           <span aria-hidden="true">☰</span>
         </button>
+        {open ? (
+          <button
+            type="button"
+            className="nav-backdrop"
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={closeMenu}
+          />
+        ) : null}
         <nav id="primary-navigation" aria-label="Primary" className={open ? "nav open" : "nav"}>
-          {navigation.map(([label, href]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
-          <Link className="button button-small" href="/book" onClick={() => setOpen(false)}>Book now</Link>
+          {navigation.map(([label, href]) => <Link key={href} href={href} onClick={closeMenu}>{label}</Link>)}
+          <Link className="button button-small" href="/book" onClick={closeMenu}>Book now</Link>
         </nav>
       </div>
     </header>
