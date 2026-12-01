@@ -64,8 +64,11 @@ export function HomeCarousel({ photos }: { photos: SitePhoto[] }) {
           </div>
         ))}
       </div>
-      <button className="carousel-arrow prev" type="button" aria-label="Previous photo" onClick={() => show(index - 1)}>‹</button>
-      <button className="carousel-arrow next" type="button" aria-label="Next photo" onClick={() => show(index + 1)}>›</button>
+      <div className="carousel-meta">
+        <button className="carousel-arrow prev" type="button" aria-label="Previous photo" onClick={() => show(index - 1)}>Prev</button>
+        <p className="carousel-count">{String(index + 1).padStart(2, "0")} <span>/ {String(photos.length).padStart(2, "0")}</span></p>
+        <button className="carousel-arrow next" type="button" aria-label="Next photo" onClick={() => show(index + 1)}>Next</button>
+      </div>
       <div className="carousel-dots">
         {photos.map((photo, photoIndex) => (
           <button
