@@ -5,7 +5,8 @@ import { Header } from "./site-shell";
 
 vi.mock("@/lib/site-contact", () => ({
   INSTAGRAM: { href: "https://instagram.com/test", handle: "@test" },
-  PUBLIC_PHONE: { href: "tel:+10000000000", display: "(000) 000-0000" },
+  PUBLIC_PHONE: { href: "tel:+10000000000", display: "(000) 000-0000", digits: "0000000000" },
+  PUBLIC_SMS: { href: "sms:0000000000" },
   SERVICE_AREA_COPY: "Test area",
 }));
 

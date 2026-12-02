@@ -1,8 +1,15 @@
 import Link from "next/link";
 import { FramedPhoto } from "@/components/framed-photo";
 import { PageFrame } from "@/components/page-frame";
+import { SpecialPackageRequestCtas } from "@/components/special-package-request-ctas";
 import { SERVICE_AREA_COPY } from "@/lib/site-contact";
 import { photoBySrc } from "@/lib/site-photos";
+import {
+  SPECIAL_ADD_ONS,
+  SPECIAL_PACKAGE_INSTRUCTIONS,
+  SPECIAL_PACKAGES,
+  formatPackageRate,
+} from "@/lib/special-packages";
 
 const pricingPhoto = photoBySrc("/images/exterior-rear.webp");
 
@@ -43,6 +50,60 @@ export default function PricingPage() {
           <p className="lead">{SERVICE_AREA_COPY} Delivery fees, taxes, deposits, extras, and final service-zone rules have not been approved and are not included in this phase.</p>
           <p>Any applicable amounts will be itemized before payment once configured. No cancellation, deposit, or legal policy is implied here.</p>
           <Link className="button" href="/book">Choose your dates</Link>
+        </div>
+      </section>
+
+      <section className="section section-dark" id="special-packages">
+        <div className="container">
+          <div className="section-header">
+            <p className="eyebrow">By request</p>
+            <h2 className="title">Special packages &amp; events</h2>
+            <p className="lead">{SPECIAL_PACKAGE_INSTRUCTIONS}</p>
+          </div>
+
+          <div className="package-list">
+            {SPECIAL_PACKAGES.map((pkg) => (
+              <article className="package-block" key={pkg.id} id={pkg.id}>
+                <div className="package-copy">
+                  <h3 className="package-title">{pkg.title}</h3>
+                  <p>{pkg.blurb}</p>
+                  {pkg.prominentNote ? <p className="package-note package-note-strong">{pkg.prominentNote}</p> : null}
+                  {pkg.notes.map((note) => (
+                    <p className="package-note" key={note}>{note}</p>
+                  ))}
+                </div>
+                <div className="package-rates">
+                  {pkg.rates.map((rate) => (
+                    <div className="summary-line price-block" key={rate.label}>
+                      <strong>{rate.label}</strong>
+                      <span className="price package-price">{formatPackageRate(rate)}</span>
+                    </div>
+                  ))}
+                </div>
+                <SpecialPackageRequestCtas />
+              </article>
+            ))}
+
+            <article className="package-block" id="add-ons">
+              <div className="package-copy">
+                <h3 className="package-title">Add-ons</h3>
+                <p>Optional extras for any special package or event session.</p>
+              </div>
+              <div className="package-rates">
+                {SPECIAL_ADD_ONS.map((rate) => (
+                  <div className="summary-line price-block" key={rate.label}>
+                    <strong>{rate.label}</strong>
+                    <span className="price package-price">{formatPackageRate(rate)}</span>
+                  </div>
+                ))}
+              </div>
+              <SpecialPackageRequestCtas />
+            </article>
+          </div>
+
+          <div className="package-footer-cta">
+            <SpecialPackageRequestCtas heading="Ready to request a special package?" />
+          </div>
         </div>
       </section>
     </PageFrame>

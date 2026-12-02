@@ -142,6 +142,48 @@ textarea.input { min-height: 120px; resize: vertical; }
 .faq-list { margin-top: 28px; }
 .faq-cta { margin-top: 42px; }
 .faq-cta-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+
+.package-list { display: grid; gap: 48px; }
+.package-block {
+  display: grid;
+  gap: 22px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.package-title {
+  margin: 0 0 8px;
+  color: var(--cream);
+  font: 400 clamp(26px, 3.4vw, 36px)/1.1 Georgia, serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.package-note { color: var(--muted); max-width: 640px; }
+.package-note-strong {
+  color: var(--gold-light);
+  font-weight: 700;
+  max-width: 720px;
+}
+.package-price { font-size: clamp(26px, 3vw, 34px); }
+.package-request { margin-top: 4px; }
+.package-request-heading {
+  margin: 0 0 12px;
+  color: var(--gold-light);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.package-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.package-footer-cta {
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 760px) {
+  .package-request-actions .button { width: 100%; }
+}
 .contact-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 70px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .full { grid-column: 1/-1; }
