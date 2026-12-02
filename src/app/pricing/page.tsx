@@ -41,7 +41,7 @@ export default function PricingPage() {
       <section className="section section-dark">
         <div className="container split">
           <div><p className="eyebrow">Stay longer</p><h2 className="title">Multi-day savings</h2><p>Discounts apply automatically to the combined daily-rate subtotal.</p></div>
-          <div>{discounts.map(([days, discount]) => <div className="summary-line price-block" key={days}><strong>{days}</strong><span className="price" style={{fontSize: "30px"}}>{discount}</span></div>)}</div>
+          <div>{discounts.map(([days, discount]) => <div className="summary-line price-block" key={days}><strong>{days}</strong><span className="price price-secondary">{discount}</span></div>)}</div>
         </div>
       </section>
       <section className="section">

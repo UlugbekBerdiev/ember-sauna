@@ -127,7 +127,8 @@ textarea.input { min-height: 120px; resize: vertical; }
 .feature h3, .step h3 { font: 400 25px Georgia, serif; color: var(--cream); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; }
 .price-block { border-top: 1px solid var(--gold); padding: 26px 0; }
-.price { color: var(--gold-light); font: 400 45px Georgia, serif; }
+.price { color: var(--gold-light); font: 400 clamp(28px, 3vw, 34px)/1.15 Georgia, serif; }
+.price-secondary { font-size: clamp(20px, 2.2vw, 24px); }
 .placeholder-note { color: #969189; font-size: 13px; }
 .link-arrow { color: var(--gold-light); font-weight: 700; }
 
@@ -163,7 +164,13 @@ textarea.input { min-height: 120px; resize: vertical; }
   font-weight: 700;
   max-width: 720px;
 }
-.package-price { font-size: clamp(26px, 3vw, 34px); }
+.package-rates .price-block { padding: 14px 0; }
+.package-price {
+  font-size: clamp(18px, 2vw, 22px);
+  letter-spacing: .02em;
+  line-height: 1.2;
+  text-align: right;
+}
 .package-request { margin-top: 4px; }
 .package-request-heading {
   margin: 0 0 12px;
