@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasAcceptedPolicy, POLICY_REQUIRED_MESSAGE } from "@/lib/policy-acceptance";
 import { PromoError } from "@/lib/promo";
 
 export function promoResponse(error: unknown) {
@@ -25,4 +26,16 @@ export async function readBody(request: Request) {
 export function readDates(value: unknown) {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string").slice(0, 14);
+}
+
+/** Reject booking/payment starts that skip the rental-policy checkbox. */
+export function policyAcceptanceResponse(body: Record<string, unknown>) {
+  if (hasAcceptedPolicy(body)) return null;
+  return NextResponse.json(
+    {
+      error: "policy",
+      message: POLICY_REQUIRED_MESSAGE,
+    },
+    { status: 400 },
+  );
 }

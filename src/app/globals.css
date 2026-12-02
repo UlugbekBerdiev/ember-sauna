@@ -288,6 +288,51 @@ textarea.input { min-height: 120px; resize: vertical; }
 .booking-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; }
 .checkout-pay { margin-top: 28px; }
 .checkout-placeholder { padding: 22px; border: 1px dashed #685339; background: #14130f; }
+.policy-agreement { margin-top: 28px; display: grid; gap: 8px; }
+.policy-agreement-label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+  color: #d5d0c6;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.policy-agreement-label input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.policy-agreement-label a {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.policy-doc { display: grid; gap: 8px; }
+.policy-section {
+  border-top: 1px solid var(--line);
+  padding: 28px 0 8px;
+}
+.policy-section:last-of-type { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.policy-section h2 {
+  margin: 0 0 12px;
+  color: var(--gold-light);
+  font: 400 26px Georgia, serif;
+}
+.policy-section p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 680px;
+  line-height: 1.65;
+}
+.policy-section a {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .sauna-loading-overlay {
   position: fixed;
   inset: 0;

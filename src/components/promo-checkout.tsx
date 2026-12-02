@@ -13,9 +13,13 @@ export type PromoQuote = {
 export function PromoCheckout({
   booking,
   onQuote,
+  policyAccepted,
+  onPolicyBlocked,
 }: {
   booking: BookingDetails;
   onQuote: (quote: PromoQuote | null) => void;
+  policyAccepted: boolean;
+  onPolicyBlocked?: () => void;
 }) {
   const [code, setCode] = useState("");
   const [quote, setQuote] = useState<PromoQuote | null>(null);
@@ -53,10 +57,18 @@ export function PromoCheckout({
 
   async function confirm() {
     if (!quote || quote.totalCents !== 0) return;
+    if (!policyAccepted) {
+      onPolicyBlocked?.();
+      return;
+    }
     setPending(true);
     setMessage("");
     try {
-      const result = await postJson("/api/checkout/redeem", { ...booking, code: quote.code });
+      const result = await postJson("/api/checkout/redeem", {
+        ...booking,
+        code: quote.code,
+        policyAccepted: true,
+      });
       setReference(String(result.reference ?? ""));
       setMessage(`${quote.code} is used. Your booking is confirmed.`);
     } catch (error) {
@@ -99,8 +111,18 @@ export function PromoCheckout({
       </div>
       {message && <p className="full placeholder-note">{message}</p>}
       {quote && quote.totalCents === 0 && (
-        <div className="full">
-          <button className="button" type="button" disabled={pending} onClick={confirm}>
+        <div
+          className="full"
+          onClickCapture={() => {
+            if (!policyAccepted) onPolicyBlocked?.();
+          }}
+        >
+          <button
+            className="button"
+            type="button"
+            disabled={pending || !policyAccepted}
+            onClick={confirm}
+          >
             Confirm free booking
           </button>
         </div>

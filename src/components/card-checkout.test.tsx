@@ -69,11 +69,52 @@ beforeEach(() => {
   );
 });
 
-async function renderCheckout() {
+async function renderCheckout(policyAccepted = true) {
   vi.resetModules();
   const { CardCheckout } = await import("./card-checkout");
-  return render(<CardCheckout booking={booking} code="" amountCents={35000} />);
+  return render(
+    <CardCheckout
+      booking={booking}
+      code=""
+      amountCents={35000}
+      policyAccepted={policyAccepted}
+    />,
+  );
 }
+
+describe("CardCheckout policy gate", () => {
+  it("disables pay until the rental policy is accepted", async () => {
+    const onPolicyBlocked = vi.fn();
+    vi.resetModules();
+    const { CardCheckout } = await import("./card-checkout");
+    render(
+      <CardCheckout
+        booking={booking}
+        code=""
+        amountCents={35000}
+        policyAccepted={false}
+        onPolicyBlocked={onPolicyBlocked}
+      />,
+    );
+
+    const pay = screen.getByRole("button", { name: /pay \$350/i });
+    expect(pay).toHaveProperty("disabled", true);
+    fireEvent.click(pay.parentElement!);
+    expect(onPolicyBlocked).toHaveBeenCalled();
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+  });
+
+  it("sends policyAccepted when starting payment", async () => {
+    await renderCheckout(true);
+    fireEvent.click(screen.getByRole("button", { name: /pay \$350/i }));
+
+    await waitFor(() => {
+      expect(vi.mocked(fetch)).toHaveBeenCalled();
+    });
+    const [, init] = vi.mocked(fetch).mock.calls[0]!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({ policyAccepted: true });
+  });
+});
 
 describe("CardCheckout pay loader", () => {
   it("keeps the sauna loader up for at least 3s then opens confirmation", async () => {

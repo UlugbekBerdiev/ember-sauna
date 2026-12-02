@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { rejectsCrossSitePost } from "@/lib/form-post";
 import { redeemFreePromo } from "@/lib/promo";
-import { promoResponse, readBody, readDates } from "@/lib/checkout-body";
+import { policyAcceptanceResponse, promoResponse, readBody, readDates } from "@/lib/checkout-body";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +11,8 @@ export async function POST(request: Request) {
   }
   const body = await readBody(request);
   if (!body) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  const policyError = policyAcceptanceResponse(body);
+  if (policyError) return policyError;
   try {
     const booking = await redeemFreePromo({
       code: String(body.code ?? ""),

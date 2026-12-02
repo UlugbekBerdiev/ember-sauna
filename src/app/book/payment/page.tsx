@@ -5,11 +5,13 @@ import Link from "next/link";
 import { BookingShell } from "@/components/booking-shell";
 import { CardCheckout } from "@/components/card-checkout";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
+import { PolicyAgreement } from "@/components/policy-agreement";
 import { PromoCheckout, type PromoQuote } from "@/components/promo-checkout";
 import { useBooking } from "@/lib/booking-store";
 import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, stayLengthNote } from "@/lib/pricing";
 import { defaultStaySchedule } from "@/lib/booking-time";
 import { checkDeliveryZip } from "@/lib/delivery-zip";
+import { POLICY_REQUIRED_MESSAGE } from "@/lib/policy-acceptance";
 
 export default function PaymentPage() {
   const { booking } = useBooking();
@@ -24,8 +26,14 @@ export default function PaymentPage() {
   const lengthNote = stayLengthNote(booking.dates.length, billedKeys.length);
   const datesKey = `${billedKeys.join(",")}|${booking.checkInAt}|${booking.checkOutAt}`;
   const [promo, setPromo] = useState<{ datesKey: string; quote: PromoQuote } | null>(null);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [policyError, setPolicyError] = useState("");
   const activePromo = promo?.datesKey === datesKey ? promo.quote : null;
   const total = activePromo ? activePromo.totalCents : pricing.total;
+
+  function markPolicyBlocked() {
+    setPolicyError(POLICY_REQUIRED_MESSAGE);
+  }
 
   return (
     <BookingShell activeStep={3}>
@@ -35,9 +43,29 @@ export default function PaymentPage() {
           <h1 id="payment-heading">Complete your booking</h1>
           {zipResult.status === "eligible" ? (
             <>
-              <PromoCheckout key={datesKey} booking={booking} onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)} />
+              <PromoCheckout
+                key={datesKey}
+                booking={booking}
+                policyAccepted={policyAccepted}
+                onPolicyBlocked={markPolicyBlocked}
+                onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)}
+              />
+              <PolicyAgreement
+                checked={policyAccepted}
+                error={policyError}
+                onChange={(checked) => {
+                  setPolicyAccepted(checked);
+                  if (checked) setPolicyError("");
+                }}
+              />
               {total > 0 && (
-                <CardCheckout booking={booking} code={activePromo?.code ?? ""} amountCents={total} />
+                <CardCheckout
+                  booking={booking}
+                  code={activePromo?.code ?? ""}
+                  amountCents={total}
+                  policyAccepted={policyAccepted}
+                  onPolicyBlocked={markPolicyBlocked}
+                />
               )}
               <div className="booking-actions"><Link className="link-arrow" href="/book/details">← Back to details</Link></div>
             </>
