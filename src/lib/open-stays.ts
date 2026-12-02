@@ -1,10 +1,12 @@
 import "server-only";
 
 import pg from "pg";
+import { CLOSED_BOOKING_STATUSES } from "@/lib/booking-status";
 import { ensureDatabase } from "@/lib/ensure-database";
 import type { StayWindow } from "@/lib/booking-time";
 
-const openStaySql = `select "checkInAt", "checkOutAt" from "Booking" where status not in ('CANCELED', 'REJECTED')`;
+const closedStatusSql = CLOSED_BOOKING_STATUSES.map((status) => `'${status}'`).join(", ");
+const openStaySql = `select "checkInAt", "checkOutAt" from "Booking" where status not in (${closedStatusSql})`;
 
 export async function listOpenStays() {
   await ensureDatabase();

@@ -37,10 +37,13 @@ describe("booking status transitions", () => {
     expect(getAdminStatusLabel("ACTIVE_ON_SITE")).toBe("Active on site");
   });
 
-  it("frees availability after cancel or reject", () => {
+  it("frees availability after cancel, reject, or completed pickup", () => {
     expect(holdsAvailability("PENDING_REVIEW")).toBe(true);
     expect(holdsAvailability("CONFIRMED")).toBe(true);
+    expect(holdsAvailability("AWAITING_DELIVERY")).toBe(true);
+    expect(holdsAvailability("ACTIVE_ON_SITE")).toBe(true);
     expect(holdsAvailability("CANCELED")).toBe(false);
     expect(holdsAvailability("REJECTED")).toBe(false);
+    expect(holdsAvailability("COMPLETED")).toBe(false);
   });
 });
