@@ -1,6 +1,7 @@
 import "server-only";
 
 import pg from "pg";
+import { lockCalendarBlockStays, listCalendarBlockStays } from "@/lib/calendar-blocks";
 import { CLOSED_BOOKING_STATUSES } from "@/lib/booking-status";
 import { ensureDatabase } from "@/lib/ensure-database";
 import type { StayWindow } from "@/lib/booking-time";
@@ -16,14 +17,20 @@ export async function listOpenStays() {
   client.on("error", () => undefined);
   await client.connect();
   try {
-    const result = await client.query<StayWindow>(openStaySql);
-    return result.rows;
+    const [bookings, blocks] = await Promise.all([
+      client.query<StayWindow>(openStaySql),
+      listCalendarBlockStays(client),
+    ]);
+    return [...bookings.rows, ...blocks];
   } finally {
     await client.end().catch(() => undefined);
   }
 }
 
 export async function lockOpenStays(client: pg.Client) {
-  const result = await client.query<StayWindow>(`${openStaySql} for update`);
-  return result.rows;
+  const [bookings, blocks] = await Promise.all([
+    client.query<StayWindow>(`${openStaySql} for update`),
+    lockCalendarBlockStays(client),
+  ]);
+  return [...bookings.rows, ...blocks];
 }

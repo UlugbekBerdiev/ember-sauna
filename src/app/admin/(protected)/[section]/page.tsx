@@ -1,10 +1,6 @@
 import { notFound } from "next/navigation";
 
 const sections: Record<string, { title: string; description: string }> = {
-  calendar: {
-    title: "Calendar",
-    description: "The full availability and maintenance calendar will be added in a later operations phase.",
-  },
   customers: {
     title: "Customers",
     description: "Customer search and booking history will be added in a later CRM phase.",
