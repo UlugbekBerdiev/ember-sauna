@@ -75,6 +75,13 @@ async function applyMigrations() {
     if (!bookingStatuses.rows[0]?.typname) {
       await applyMigrationFile(client, "20261201160000_booking_review_status");
     }
+
+    const calendarBlock = await client.query<{ name: string | null }>(
+      `select to_regclass('public."CalendarBlock"') as name`,
+    );
+    if (!calendarBlock.rows[0]?.name) {
+      await applyMigrationFile(client, "20261202020000_add_calendar_block");
+    }
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
     await client.end().catch(() => undefined);

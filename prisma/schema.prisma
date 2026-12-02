@@ -78,6 +78,16 @@ model PromoCode {
   bookingId  String?   @unique
 }
 
+model CalendarBlock {
+  id        String   @id @default(cuid())
+  startDate String
+  endDate   String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([startDate, endDate])
+}
+
 model AuditLog {
   id           String         @id @default(cuid())
   bookingId    String
