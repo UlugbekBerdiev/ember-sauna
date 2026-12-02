@@ -182,7 +182,6 @@ textarea.input { min-height: 120px; resize: vertical; }
 .day-number { font-size: clamp(16px, 2.2vw, 26px); line-height: 1; }
 .day-price { font-size: clamp(10px, 1.2vw, 13px); }
 .summary-card { position: sticky; top: 104px; border: 1px solid #2e2d29; background: #0e0f0e; }
-.summary-card .frame-photo.summary-image { aspect-ratio: auto; height: 210px; }
 .summary-content { padding: 22px; }
 .summary-line { display: flex; justify-content: space-between; gap: 18px; }
 .summary-line p { margin: 4px 0; }
