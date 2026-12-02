@@ -288,7 +288,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 .booking-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; }
 .checkout-pay { margin-top: 28px; }
 .checkout-placeholder { padding: 22px; border: 1px dashed #685339; background: #14130f; }
-.pay-loading-overlay {
+.sauna-loading-overlay {
   position: fixed;
   inset: 0;
   z-index: 80;
@@ -297,20 +297,20 @@ textarea.input { min-height: 120px; resize: vertical; }
   padding: 24px;
   background: rgba(11, 12, 11, 0.92);
 }
-.pay-loading-panel {
+.sauna-loading-panel {
   display: grid;
   justify-items: center;
   gap: 18px;
   width: min(100%, 420px);
   text-align: center;
 }
-.pay-loading-gif {
+.sauna-loading-gif {
   display: block;
   width: min(100%, 320px);
   height: auto;
   border-radius: 8px;
 }
-.pay-loading-copy {
+.sauna-loading-copy {
   margin: 0;
   color: var(--gold-light);
   font: 400 18px Georgia, serif;

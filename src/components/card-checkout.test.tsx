@@ -95,6 +95,7 @@ describe("CardCheckout pay loader", () => {
 
     expect(screen.getByRole("status")).toBeTruthy();
     expect(screen.getByText(/confirming your payment/i)).toBeTruthy();
+    expect(screen.getByRole("status").querySelector("img")?.getAttribute("src")).toBe("/pay-loading-sauna.gif");
     expect(push).not.toHaveBeenCalled();
 
     await act(async () => {

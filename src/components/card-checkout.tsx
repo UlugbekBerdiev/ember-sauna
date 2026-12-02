@@ -6,19 +6,11 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { loadStripe } from "@stripe/stripe-js";
 import type { BookingDetails } from "@/lib/booking-store";
 import { formatCurrency } from "@/lib/pricing";
-import { PayLoadingOverlay } from "@/components/pay-loading-overlay";
-
-const PAY_LOADER_MS = 3000;
+import { SAUNA_LOADER_MS, SaunaLoadingOverlay, waitForMs } from "@/components/sauna-loading-overlay";
 
 function getStripePromise() {
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
   return publishableKey.startsWith("pk_") ? loadStripe(publishableKey) : null;
-}
-
-function wait(ms: number) {
-  return new Promise<void>((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
 }
 
 export function CardCheckout({
@@ -92,7 +84,7 @@ function PayForm() {
     setPending(true);
     setMessage("");
     setShowLoader(true);
-    const minLoader = wait(PAY_LOADER_MS);
+    const minLoader = waitForMs(SAUNA_LOADER_MS);
 
     const result = await stripe.confirmPayment({
       elements,
@@ -127,7 +119,7 @@ function PayForm() {
 
   return (
     <>
-      <PayLoadingOverlay open={showLoader} />
+      <SaunaLoadingOverlay open={showLoader} message="Confirming your payment" />
       <form className="checkout-pay" onSubmit={pay}>
         <PaymentElement />
         <div className="booking-actions">
