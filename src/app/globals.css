@@ -144,6 +144,24 @@ textarea.input { min-height: 120px; resize: vertical; }
 .faq-cta { margin-top: 42px; }
 .faq-cta-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 
+/* Pricing: keep rates + special packages more centered with stronger side inset */
+.pricing-page .container {
+  width: min(880px, calc(100% - 96px));
+}
+.pricing-page .lead {
+  max-width: 52ch;
+}
+.pricing-page #special-packages .package-list,
+.pricing-page #special-packages .package-footer-cta {
+  max-width: 760px;
+  margin-inline: auto;
+}
+.pricing-page #special-packages .section-header {
+  max-width: 760px;
+  margin-inline: auto;
+  margin-bottom: 50px;
+}
+
 .package-list { display: grid; gap: 48px; }
 .package-block {
   display: grid;
@@ -189,6 +207,9 @@ textarea.input { min-height: 120px; resize: vertical; }
   border-top: 1px solid var(--line);
 }
 @media (max-width: 760px) {
+  .pricing-page .container {
+    width: min(100% - 64px, 600px);
+  }
   .package-request-actions .button { width: 100%; }
 }
 .contact-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 70px; }
