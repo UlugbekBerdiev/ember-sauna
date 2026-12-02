@@ -48,10 +48,13 @@ export function getAdminStatusLabel(status: BookingStatus) {
   return labels[status];
 }
 
+/** Statuses that no longer occupy the sauna / block public availability. */
+export const CLOSED_BOOKING_STATUSES = ["CANCELED", "REJECTED", "COMPLETED"] as const satisfies readonly BookingStatus[];
+
 export function isClosedBookingStatus(status: BookingStatus) {
-  return status === "CANCELED" || status === "REJECTED" || status === "COMPLETED";
+  return (CLOSED_BOOKING_STATUSES as readonly BookingStatus[]).includes(status);
 }
 
 export function holdsAvailability(status: BookingStatus) {
-  return status !== "CANCELED" && status !== "REJECTED";
+  return !isClosedBookingStatus(status);
 }
