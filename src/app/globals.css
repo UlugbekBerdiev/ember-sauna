@@ -492,6 +492,28 @@ textarea.input { min-height: 120px; resize: vertical; }
 .admin-danger { color: #e2b0a7; border-color: #8c5147; }
 .admin-audit p { margin: 6px 0; color: var(--muted); font-size: 12px; }
 .admin-placeholder { min-height: 260px; display: grid; align-content: center; justify-items: start; }
+.admin-search { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.admin-search input[type="search"] {
+  min-width: min(420px, 100%); flex: 1; min-height: 40px; padding: 8px 12px;
+  border: 1px solid #4d4031; border-radius: 7px; background: #121311; color: var(--cream);
+}
+.admin-search button {
+  min-height: 40px; padding: 8px 16px; border: 1px solid var(--gold); border-radius: 7px;
+  background: var(--gold); color: var(--ink); font-weight: 700; cursor: pointer;
+}
+.admin-search-clear { color: var(--gold-light); font-size: 13px; }
+.admin-customers { padding: 12px 14px 4px; overflow-x: auto; }
+.admin-customer-table { min-width: 780px; font-size: 12px; }
+.admin-customer-head, .admin-customer-row {
+  display: grid; grid-template-columns: 1.2fr 1.3fr 1.4fr .7fr 1.3fr; gap: 12px; align-items: start;
+}
+.admin-customer-head { color: #9f9b92; padding: 2px 4px 10px; border-bottom: 1px solid #39342c; }
+.admin-customer-row { padding: 12px 4px; border-bottom: 1px solid #302e29; }
+.admin-customer-row:hover { background: #1b1b18; }
+.admin-customer-row > div { display: grid; gap: 3px; min-width: 0; }
+.admin-customer-row span, .admin-customer-row a { overflow-wrap: anywhere; }
+.admin-customer-row a { color: var(--gold-light); }
+.admin-customer-row span { color: #9f9b92; }
 
 .home { --home-charcoal: #151613; --home-ivory: #eee9df; --home-bronze: #a86f3f; background: var(--home-charcoal); }
 .home em { color: #c68b59; font-weight: 400; }
@@ -618,7 +640,21 @@ textarea.input { min-height: 120px; resize: vertical; }
   .admin-main { padding: 12px 9px 40px; }
   .admin-stats { grid-template-columns: 1fr 1fr; }
   .admin-dashboard-grid { grid-template-columns: 1fr; }
-  .admin-table-head, .admin-promo-head, .admin-block-head { display: none; }
+  .admin-table-head, .admin-promo-head, .admin-block-head, .admin-customer-head { display: none; }
+  .admin-customer-table { min-width: 0; display: grid; gap: 8px; }
+  .admin-customer-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px;
+    border: 1px solid #725632; border-radius: 8px; font-size: 11px;
+  }
+  .admin-customer-row > div { display: grid; gap: 2px; }
+  .admin-customer-row > div::before {
+    content: attr(data-label); color: #9f9a91; font-size: 8px; text-transform: uppercase; letter-spacing: .08em;
+  }
+  .admin-customer-row > div[data-label="Customer"],
+  .admin-customer-row > div[data-label="Contact"],
+  .admin-customer-row > div[data-label="Location"],
+  .admin-customer-row > div[data-label="Last booking"] { grid-column: 1/-1; }
+  .admin-search input[type="search"] { min-width: 0; width: 100%; }
   .admin-promo-row { grid-template-columns: 1fr auto; }
   .admin-block-row { grid-template-columns: 1fr auto; gap: 6px 12px; }
   .admin-block-row span { color: var(--muted); font-size: 12px; }

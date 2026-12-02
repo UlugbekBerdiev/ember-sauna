@@ -1,10 +1,6 @@
 import { notFound } from "next/navigation";
 
 const sections: Record<string, { title: string; description: string }> = {
-  customers: {
-    title: "Customers",
-    description: "Customer search and booking history will be added in a later CRM phase.",
-  },
   settings: {
     title: "Settings",
     description: "Pricing, delivery zones, policies, and integrations will be configurable here in a later phase.",
