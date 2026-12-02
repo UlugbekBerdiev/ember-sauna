@@ -1,6 +1,13 @@
 export const PUBLIC_PHONE = {
   display: "(443) 537-0266",
   href: "tel:+14435370266",
+  /** Digits-only for sms: / tel: schemes that prefer no country prefix formatting. */
+  digits: "4435370266",
+} as const;
+
+/** Mobile-friendly SMS deep link to the public business number. */
+export const PUBLIC_SMS = {
+  href: `sms:${PUBLIC_PHONE.digits}`,
 } as const;
 
 /** Public site does not publish a company inbox; owner booking mail uses BOOKING_NOTIFY_EMAIL. */
