@@ -82,6 +82,17 @@ async function applyMigrations() {
     if (!calendarBlock.rows[0]?.name) {
       await applyMigrationFile(client, "20261202020000_add_calendar_block");
     }
+
+    const agreementColumn = await client.query(
+      `select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'Booking'
+         and column_name = 'agreementAccepted'`,
+    );
+    if (agreementColumn.rowCount === 0) {
+      await applyMigrationFile(client, "20261202040000_booking_agreement_acceptance");
+    }
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
     await client.end().catch(() => undefined);

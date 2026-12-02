@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { promoResponse, readBody, readDates } from "@/lib/checkout-body";
+import { policyAcceptanceResponse, promoResponse, readBody, readDates } from "@/lib/checkout-body";
+import { stampAgreementAcceptance } from "@/lib/customer-agreement";
 import { rejectsCrossSitePost } from "@/lib/form-post";
 import { PromoError, previewCheckout, rememberCheckout, type RedeemInput } from "@/lib/promo";
 import { getStripe } from "@/lib/stripe-server";
@@ -12,6 +13,8 @@ export async function POST(request: Request) {
   }
   const body = await readBody(request);
   if (!body) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  const policyError = policyAcceptanceResponse(body);
+  if (policyError) return policyError;
   const input = readCheckout(body);
   try {
     const preview = await previewCheckout(input);
@@ -28,6 +31,7 @@ export async function POST(request: Request) {
       receipt_email: input.email.trim().toLowerCase(),
       metadata: {
         promoCode: preview.promo?.code ?? "",
+        agreementVersion: input.agreement?.agreementVersion ?? "",
       },
     });
     if (!intent.client_secret) {
@@ -55,5 +59,6 @@ function readCheckout(body: Record<string, unknown>): RedeemInput {
     state: String(body.state ?? ""),
     zip: String(body.zip ?? ""),
     notes: String(body.notes ?? ""),
+    agreement: stampAgreementAcceptance(),
   };
 }

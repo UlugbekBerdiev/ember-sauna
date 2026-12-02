@@ -61,6 +61,13 @@ model Booking {
   promoCode           String?
   promoDiscountCents  Int           @default(0)
   status              BookingStatus @default(PENDING_REVIEW)
+  agreementAccepted     Boolean   @default(false)
+  agreementVersion      String?
+  agreementTitle        String?
+  agreementAcceptedAt   DateTime?
+  agreementTextSnapshot String?
+  agreementInviteToken  String?   @unique
+  agreementInviteSentAt DateTime?
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
   auditLogs           AuditLog[]

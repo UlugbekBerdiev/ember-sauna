@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import {
+  AGREEMENT_REQUIRED_MESSAGE,
+  hasAcceptedAgreement,
+} from "@/lib/customer-agreement";
 import { PromoError } from "@/lib/promo";
 
 export function promoResponse(error: unknown) {
@@ -26,3 +30,18 @@ export function readDates(value: unknown) {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string").slice(0, 14);
 }
+
+/** Reject booking/payment starts that skip the customer agreement checkbox. */
+export function policyAcceptanceResponse(body: Record<string, unknown>) {
+  if (hasAcceptedAgreement(body)) return null;
+  return NextResponse.json(
+    {
+      error: "agreement",
+      message: AGREEMENT_REQUIRED_MESSAGE,
+    },
+    { status: 400 },
+  );
+}
+
+/** @deprecated Prefer policyAcceptanceResponse; kept for older imports. */
+export const agreementAcceptanceResponse = policyAcceptanceResponse;

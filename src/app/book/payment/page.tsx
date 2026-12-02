@@ -5,11 +5,13 @@ import Link from "next/link";
 import { BookingShell } from "@/components/booking-shell";
 import { CardCheckout } from "@/components/card-checkout";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
+import { CustomerAgreementCheckout } from "@/components/customer-agreement-checkout";
 import { PromoCheckout, type PromoQuote } from "@/components/promo-checkout";
 import { useBooking } from "@/lib/booking-store";
 import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, stayLengthNote } from "@/lib/pricing";
 import { defaultStaySchedule } from "@/lib/booking-time";
 import { checkDeliveryZip } from "@/lib/delivery-zip";
+import { AGREEMENT_REQUIRED_MESSAGE } from "@/lib/customer-agreement";
 
 export default function PaymentPage() {
   const { booking } = useBooking();
@@ -24,8 +26,14 @@ export default function PaymentPage() {
   const lengthNote = stayLengthNote(booking.dates.length, billedKeys.length);
   const datesKey = `${billedKeys.join(",")}|${booking.checkInAt}|${booking.checkOutAt}`;
   const [promo, setPromo] = useState<{ datesKey: string; quote: PromoQuote } | null>(null);
+  const [agreementAccepted, setAgreementAccepted] = useState(false);
+  const [agreementError, setAgreementError] = useState("");
   const activePromo = promo?.datesKey === datesKey ? promo.quote : null;
   const total = activePromo ? activePromo.totalCents : pricing.total;
+
+  function markAgreementBlocked() {
+    setAgreementError(AGREEMENT_REQUIRED_MESSAGE);
+  }
 
   return (
     <BookingShell activeStep={3}>
@@ -35,9 +43,29 @@ export default function PaymentPage() {
           <h1 id="payment-heading">Complete your booking</h1>
           {zipResult.status === "eligible" ? (
             <>
-              <PromoCheckout key={datesKey} booking={booking} onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)} />
+              <PromoCheckout
+                key={datesKey}
+                booking={booking}
+                agreementAccepted={agreementAccepted}
+                onAgreementBlocked={markAgreementBlocked}
+                onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)}
+              />
+              <CustomerAgreementCheckout
+                checked={agreementAccepted}
+                error={agreementError}
+                onChange={(checked) => {
+                  setAgreementAccepted(checked);
+                  if (checked) setAgreementError("");
+                }}
+              />
               {total > 0 && (
-                <CardCheckout booking={booking} code={activePromo?.code ?? ""} amountCents={total} />
+                <CardCheckout
+                  booking={booking}
+                  code={activePromo?.code ?? ""}
+                  amountCents={total}
+                  agreementAccepted={agreementAccepted}
+                  onAgreementBlocked={markAgreementBlocked}
+                />
               )}
               <div className="booking-actions"><Link className="link-arrow" href="/book/details">← Back to details</Link></div>
             </>
@@ -62,7 +90,6 @@ export default function PaymentPage() {
             {activePromo && <div className="summary-line"><p>Promo {activePromo.code} · {activePromo.percentOff}% off</p><p>−{formatCurrency(activePromo.discountCents)}</p></div>}
             <div className="summary-line summary-total"><p>Total</p><p>{formatCurrency(total)}</p></div>
             {booking.address && <><hr className="gold-rule" /><p>{booking.address}<br />{booking.city}, {booking.state} {booking.zip}</p></>}
-            <p className="placeholder-note">Final production checkout must add configured delivery fees, taxes, deposit, legal agreement, server-side availability recheck, and a price snapshot before creating payment.</p>
           </div>
         </aside>
       </div>
