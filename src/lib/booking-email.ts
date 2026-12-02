@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { COMPANY_ADDRESS, PUBLIC_PHONE } from "@/lib/site-contact";
 import { formatCurrency } from "@/lib/pricing";
+import { classifyResendFailure, formatResendFailureLog } from "@/lib/resend-failure";
 
 export type BookingEmailKind =
   | "owner_new_booking"
@@ -30,6 +31,8 @@ export type EmailSendResult = {
   sent: boolean;
   skipped?: "unconfigured" | "missing_recipient";
   error?: string;
+  reason?: string;
+  fromDomain?: string | null;
 };
 
 export type ResendMailer = {
@@ -240,9 +243,25 @@ export function bookingEmailHtml(kind: BookingEmailKind, payload: BookingEmailPa
 
 const PLAIN_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Strip one layer of wrapping quotes often pasted into Vercel env values.
+ * Does not alter display-name From strings like `Ember <bookings@domain>`.
+ */
+export function stripEnvWrappingQuotes(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return trimmed.slice(1, -1).trim();
+    }
+  }
+  return trimmed;
+}
+
 /** Extract a bare address from `owner@x.com` or `Name <owner@x.com>`. */
 export function extractEmailAddress(value: string) {
-  const trimmed = value.trim();
+  const trimmed = stripEnvWrappingQuotes(value);
   if (!trimmed) return null;
   const angled = trimmed.match(/<([^<>@\s]+@[^<>@\s]+\.[^<>@\s]+)>/);
   const candidate = (angled?.[1] ?? trimmed).trim().toLowerCase();
@@ -256,7 +275,7 @@ export function resolveOwnerNotifyEmail(env: EmailEnv = process.env as EmailEnv)
 }
 
 export function resolveFromEmail(env: EmailEnv = process.env as EmailEnv) {
-  const from = (env.RESEND_FROM_EMAIL ?? "").trim();
+  const from = stripEnvWrappingQuotes(env.RESEND_FROM_EMAIL ?? "");
   if (!from) return null;
   // Allow "Name <addr@domain>" (Resend-supported) or a bare address.
   if (PLAIN_EMAIL_RE.test(from.toLowerCase())) return from;
@@ -302,6 +321,7 @@ export async function sendBookingEmail(
 
   const mailer = options.mailer ?? new Resend(apiKey);
   const subjects = bookingEmailSubjects(payload);
+  const fromDomain = resolveFromDomain(env);
 
   try {
     const response = await mailer.emails.send(
@@ -318,14 +338,28 @@ export async function sendBookingEmail(
       { idempotencyKey: `ember-${payload.reference}-${kind}`.slice(0, 256) },
     );
     if (response.error) {
-      console.error(`[booking-email] ${kind} failed for ${payload.reference}: ${response.error.message}`);
-      return { kind, sent: false, error: response.error.message };
+      const reason = classifyResendFailure(response.error);
+      console.error(
+        formatResendFailureLog(`booking-email:${kind}`, response.error, {
+          reference: payload.reference,
+          fromDomain,
+          toHost: to.split("@")[1] ?? null,
+        }),
+      );
+      return { kind, sent: false, error: response.error.message, reason, fromDomain };
     }
-    return { kind, sent: true };
+    return { kind, sent: true, fromDomain };
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown email error";
-    console.error(`[booking-email] ${kind} failed for ${payload.reference}: ${message}`);
-    return { kind, sent: false, error: message };
+    const reason = classifyResendFailure({ message });
+    console.error(
+      formatResendFailureLog(`booking-email:${kind}`, { message }, {
+        reference: payload.reference,
+        fromDomain,
+        toHost: to.split("@")[1] ?? null,
+      }),
+    );
+    return { kind, sent: false, error: message, reason, fromDomain };
   }
 }
 
