@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const push = vi.fn();
+const confirmPayment = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+}));
+
+vi.mock("@stripe/stripe-js", () => ({
+  loadStripe: vi.fn(async () => ({})),
+}));
+
+vi.mock("@stripe/react-stripe-js", () => ({
+  Elements: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  PaymentElement: () => <div data-testid="payment-element" />,
+  useStripe: () => ({ confirmPayment }),
+  useElements: () => ({}),
+}));
+
+const booking = {
+  dates: ["2040-06-10"],
+  checkInTime: "10:00",
+  checkOutTime: "09:00",
+  checkInAt: "2040-06-10T10:00:00.000Z",
+  checkOutAt: "2040-06-11T09:00:00.000Z",
+  firstName: "Ada",
+  lastName: "Lovelace",
+  email: "ada@example.com",
+  phone: "4435550100",
+  address: "1 Main St",
+  city: "Germantown",
+  state: "MD",
+  zip: "20874",
+  notes: "",
+};
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
+});
+
+beforeEach(() => {
+  push.mockReset();
+  confirmPayment.mockReset();
+  vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "pk_test_ember");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/checkout/payment-intent")) {
+        return {
+          ok: true,
+          json: async () => ({ clientSecret: "cs_test_secret" }),
+        };
+      }
+      if (url.includes("/api/checkout/complete")) {
+        return {
+          ok: true,
+          json: async () => ({ reference: "ES-2040-001" }),
+        };
+      }
+      return { ok: false, json: async () => ({}) };
+    }),
+  );
+});
+
+async function renderCheckout() {
+  vi.resetModules();
+  const { CardCheckout } = await import("./card-checkout");
+  return render(<CardCheckout booking={booking} code="" amountCents={35000} />);
+}
+
+describe("CardCheckout pay loader", () => {
+  it("keeps the sauna loader up for at least 3s then opens confirmation", async () => {
+    confirmPayment.mockResolvedValue({
+      paymentIntent: { id: "pi_test_123" },
+    });
+
+    await renderCheckout();
+    fireEvent.click(screen.getByRole("button", { name: /pay \$350/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("payment-element")).toBeTruthy();
+    });
+
+    vi.useFakeTimers();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /pay and confirm booking/i }));
+    });
+
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.getByText(/confirming your payment/i)).toBeTruthy();
+    expect(screen.getByRole("status").querySelector("img")?.getAttribute("src")).toBe("/pay-loading-sauna.gif");
+    expect(push).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2999);
+    });
+    expect(push).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(push).toHaveBeenCalledWith("/book/confirmation?reference=ES-2040-001");
+  });
+
+  it("dismisses the loader and shows an error when payment fails", async () => {
+    confirmPayment.mockResolvedValue({
+      error: { message: "Your card was declined." },
+    });
+
+    await renderCheckout();
+    fireEvent.click(screen.getByRole("button", { name: /pay \$350/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("payment-element")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /pay and confirm booking/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/your card was declined/i)).toBeTruthy();
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+  });
+});

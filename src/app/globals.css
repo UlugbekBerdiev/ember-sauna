@@ -288,6 +288,34 @@ textarea.input { min-height: 120px; resize: vertical; }
 .booking-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; }
 .checkout-pay { margin-top: 28px; }
 .checkout-placeholder { padding: 22px; border: 1px dashed #685339; background: #14130f; }
+.sauna-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(11, 12, 11, 0.92);
+}
+.sauna-loading-panel {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: min(100%, 420px);
+  text-align: center;
+}
+.sauna-loading-gif {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  border-radius: 8px;
+}
+.sauna-loading-copy {
+  margin: 0;
+  color: var(--gold-light);
+  font: 400 18px Georgia, serif;
+  letter-spacing: .04em;
+}
 .site-footer { padding: 70px 0; border-top: 1px solid var(--line); background: #090a09; }
 .site-footer .logo-mark { height: 76px; }
 .site-footer nav { display: grid; gap: 10px; }
