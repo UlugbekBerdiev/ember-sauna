@@ -41,6 +41,8 @@ describe("booking emails", () => {
     expect(text).toContain("ES106EDD");
     expect(text).toContain("$350");
     expect(text).toContain("26100 Ridge Rd");
+    expect(text).toContain("Customer Agreement, Safety Rules & Liability Waiver");
+    expect(text).toContain("https://www.mobilesaunarent.com/agreement");
   });
 
   it("renders email-safe HTML with charcoal and gold tone", () => {
@@ -50,6 +52,8 @@ describe("booking emails", () => {
     expect(html).toContain("Ember Sauna Co.");
     expect(html).toContain("ES106EDD");
     expect(html).toContain("Booking confirmed");
+    expect(html).toContain("Review safety instructions");
+    expect(html).toContain("https://www.mobilesaunarent.com/agreement");
   });
 
   it("resolves owner and from addresses from env", () => {

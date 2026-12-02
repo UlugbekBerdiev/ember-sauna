@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { bookingReadyForUse } from "@/lib/customer-agreement";
 import { formatCurrency } from "@/lib/pricing";
 import {
   PaymentBadge,
@@ -9,7 +10,10 @@ import {
   formatAdminDateTime,
 } from "@/components/admin/admin-ui";
 import { StatusActionForm } from "@/components/admin/status-action-form";
-import { updateBookingStatusAction } from "@/app/admin/(protected)/bookings/actions";
+import {
+  sendAgreementInviteAction,
+  updateBookingStatusAction,
+} from "@/app/admin/(protected)/bookings/actions";
 
 type PriceSnapshot = Array<{ date: string; amountCents: number }>;
 
@@ -42,7 +46,12 @@ export default async function AdminBookingDetailPage({
   const markDelivered = updateBookingStatusAction.bind(null, booking.id, "MARK_DELIVERED");
   const markPickedUp = updateBookingStatusAction.bind(null, booking.id, "MARK_PICKED_UP");
   const cancel = updateBookingStatusAction.bind(null, booking.id, "CANCEL");
+  const sendAgreement = sendAgreementInviteAction.bind(null, booking.id);
   const closed = booking.status === "COMPLETED" || booking.status === "CANCELED" || booking.status === "REJECTED";
+  const readyForUse = bookingReadyForUse({
+    paymentStatus: booking.paymentStatus,
+    agreementAccepted: booking.agreementAccepted,
+  });
 
   return (
     <>
@@ -80,6 +89,51 @@ export default async function AdminBookingDetailPage({
         </div>
         <p><strong>Subtotal {formatCurrency(booking.subtotalCents)}</strong> · Multi-day discount −{formatCurrency(booking.discountCents)}{booking.promoCode ? <> · Promo {booking.promoCode} −{formatCurrency(booking.promoDiscountCents)}</> : null} · <strong>Total {formatCurrency(booking.totalCents)}</strong></p>
         <p><span className="admin-label">Stripe</span> <PaymentBadge status={booking.paymentStatus} /> {booking.stripeReference && <> · <code>{booking.stripeReference}</code></>}</p>
+      </section>
+
+      <section className="admin-panel">
+        <h2>Agreement Acceptance</h2>
+        <p>
+          <span className="admin-label">Accepted</span>{" "}
+          {booking.agreementAccepted ? "Yes" : "No"}
+        </p>
+        <p>
+          <span className="admin-label">Ready for use</span>{" "}
+          {readyForUse ? "Yes — payment and agreement on file" : "No — needs payment and/or agreement"}
+        </p>
+        {booking.agreementAccepted ? (
+          <>
+            <p><span className="admin-label">Version</span> {booking.agreementVersion}</p>
+            <p>
+              <span className="admin-label">Accepted at (UTC)</span>{" "}
+              {booking.agreementAcceptedAt ? booking.agreementAcceptedAt.toISOString() : "—"}
+            </p>
+            <p><span className="admin-label">Name</span> {booking.customerName}</p>
+            <p><span className="admin-label">Email</span> {booking.email}</p>
+            <p><span className="admin-label">Title</span> {booking.agreementTitle}</p>
+            <div className="admin-action-row">
+              <Link className="button" href={`/admin/bookings/${booking.id}/agreement`}>
+                View Accepted Agreement
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="placeholder-note">
+              For manual bookings, send the electronic agreement link. The customer must accept before
+              the booking is ready for use (payment + acceptance both required).
+            </p>
+            {booking.agreementInviteToken ? (
+              <p>
+                <span className="admin-label">Invite link</span>{" "}
+                <code>/agreement/invite/{booking.agreementInviteToken}</code>
+              </p>
+            ) : null}
+            <div className="admin-action-row">
+              <StatusActionForm action={sendAgreement} label="Send Customer Agreement" />
+            </div>
+          </>
+        )}
       </section>
 
       <section className="admin-panel admin-status-panel">

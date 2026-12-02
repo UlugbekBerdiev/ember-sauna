@@ -1,6 +1,11 @@
 import { Resend } from "resend";
+import { AGREEMENT_FULL_TITLE } from "@/lib/customer-agreement";
 import { COMPANY_ADDRESS, PUBLIC_PHONE } from "@/lib/site-contact";
 import { formatCurrency } from "@/lib/pricing";
+
+const AGREEMENT_EMAIL_NOTE =
+  "Thank you for your reservation. You accepted our Customer Agreement, Safety Rules & Liability Waiver during checkout. Please review the safety instructions before using the sauna.";
+const AGREEMENT_URL = "https://www.mobilesaunarent.com/agreement";
 
 export type BookingEmailKind =
   | "owner_new_booking"
@@ -134,6 +139,9 @@ export function bookingEmailText(kind: BookingEmailKind, payload: BookingEmailPa
         "",
         "Thanks for booking Ember Sauna Co. We received your request and it is pending review.",
         "",
+        AGREEMENT_EMAIL_NOTE,
+        `Review the ${AGREEMENT_FULL_TITLE}: ${AGREEMENT_URL}`,
+        "",
         ...essentials,
         "",
         `Questions? Call ${PUBLIC_PHONE.display}.`,
@@ -147,6 +155,9 @@ export function bookingEmailText(kind: BookingEmailKind, payload: BookingEmailPa
         payload.totalCents === 0
           ? "Your Ember booking is confirmed. Your promo covered the rental — no card charge."
           : "Your Ember booking is confirmed. Payment was received and your rental is on the schedule.",
+        "",
+        AGREEMENT_EMAIL_NOTE,
+        `Review the ${AGREEMENT_FULL_TITLE}: ${AGREEMENT_URL}`,
         "",
         ...essentials,
         "",
@@ -220,6 +231,7 @@ export function bookingEmailHtml(kind: BookingEmailKind, payload: BookingEmailPa
           <p style="margin:0 0 8px;color:${BRAND.gold};letter-spacing:0.14em;text-transform:uppercase;font-size:11px;font-family:Helvetica,Arial,sans-serif;">Ember Sauna Co.</p>
           <h1 style="margin:0;font-size:26px;line-height:1.25;font-weight:normal;color:${BRAND.cream};">${escapeHtml(headline(kind))}</h1>
           <p style="margin:14px 0 0;color:${BRAND.muted};font-size:15px;line-height:1.55;font-family:Helvetica,Arial,sans-serif;">${escapeHtml(intro)}</p>
+          ${customerAgreementHtmlNote(kind)}
         </td></tr>
         <tr><td style="padding:8px 28px 0;"><div style="height:1px;background:${BRAND.rule};opacity:0.7;"></div></td></tr>
         <tr><td style="padding:8px 28px 20px;">
@@ -456,6 +468,11 @@ function introCopy(kind: BookingEmailKind, payload: BookingEmailPayload) {
 function isConfirmedStatus(statusLabel: string) {
   const normalized = statusLabel.trim().toLowerCase();
   return normalized === "awaiting delivery" || normalized === "confirmed";
+}
+
+function customerAgreementHtmlNote(kind: BookingEmailKind) {
+  if (kind !== "customer_acknowledgment" && kind !== "customer_confirmation") return "";
+  return `<p style="margin:16px 0 0;color:${BRAND.cream};font-size:14px;line-height:1.55;font-family:Helvetica,Arial,sans-serif;">${escapeHtml(AGREEMENT_EMAIL_NOTE)} <a href="${AGREEMENT_URL}" style="color:${BRAND.gold};">${escapeHtml("Review safety instructions")}</a>.</p>`;
 }
 
 function escapeHtml(value: string) {

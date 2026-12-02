@@ -1,6 +1,5 @@
-export const POLICY_REQUIRED_MESSAGE =
-  "Please agree to the Rental Policy before continuing.";
-
-export function hasAcceptedPolicy(body: Record<string, unknown>) {
-  return body.policyAccepted === true;
-}
+/** @deprecated Import from `@/lib/customer-agreement` instead. */
+export {
+  AGREEMENT_REQUIRED_MESSAGE as POLICY_REQUIRED_MESSAGE,
+  hasAcceptedAgreement as hasAcceptedPolicy,
+} from "@/lib/customer-agreement";

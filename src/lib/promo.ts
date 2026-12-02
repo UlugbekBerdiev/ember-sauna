@@ -13,6 +13,7 @@ import { getAdminStatusLabel } from "@/lib/booking-status";
 import type { BookingStatus } from "@/generated/prisma/enums";
 import { DeliveryZipError, requireEligibleDeliveryZip } from "@/lib/delivery-zip";
 import { listOpenStays, lockOpenStays } from "@/lib/open-stays";
+import type { AgreementAcceptanceRecord } from "@/lib/customer-agreement";
 import { billableDateKeys, calculateRentalPrice, fromDateKey, toDateKey } from "@/lib/pricing";
 import { applyPercentDiscount, generatePromoCode, normalizePromoCode } from "@/lib/promo-code";
 
@@ -125,6 +126,7 @@ export type RedeemInput = {
   state: string;
   zip: string;
   notes: string;
+  agreement?: AgreementAcceptanceRecord;
 };
 
 export async function redeemFreePromo(input: RedeemInput) {
@@ -162,6 +164,10 @@ export async function redeemFreePromo(input: RedeemInput) {
         );
       }
 
+      if (!input.agreement?.agreementAccepted) {
+        throw new PromoError("agreement", "Please review and accept the Customer Agreement before continuing to payment.");
+      }
+
       const bookingId = randomUUID();
       // Fully discounted bookings skip Stripe and are confirmed immediately (UI says confirmed).
       const reference = await insertBooking(client, {
@@ -174,6 +180,7 @@ export async function redeemFreePromo(input: RedeemInput) {
         promoCode: row.code,
         promoDiscountCents: discount.discountCents,
         status: "CONFIRMED",
+        agreement: input.agreement,
       });
       const redeemed = await client.query(
         `update "PromoCode"
@@ -357,6 +364,10 @@ const created = await withClient(async (client) => {
       }
 
       const guest = readGuest(saved.payload);
+      const agreement = saved.payload.agreement;
+      if (!agreement?.agreementAccepted) {
+        throw new PromoError("agreement", "Please review and accept the Customer Agreement before continuing to payment.");
+      }
       const stays = await lockOpenStays(client);
       const schedule = calculateBookingSchedule(guest.dates, guest.checkInTime, guest.checkOutTime, new Date(), stays);
       if (!schedule) throw new PromoError("dates", scheduleError(guest));
@@ -404,6 +415,7 @@ const created = await withClient(async (client) => {
         promoCode,
         promoDiscountCents,
         status: "PENDING_REVIEW",
+        agreement,
       });
       if (promoId) {
         const redeemed = await client.query(
@@ -472,6 +484,7 @@ async function insertBooking(
     promoCode: string | null;
     promoDiscountCents: number;
     status: Extract<BookingStatus, "PENDING_REVIEW" | "CONFIRMED">;
+    agreement: AgreementAcceptanceRecord;
   },
 ) {
   const snapshot = input.pricing.lineItems.map((item) => ({
@@ -486,12 +499,15 @@ async function insertBooking(
            id, reference, "customerName", phone, email, "deliveryAddress", city, state, "postalCode",
            "deliveryNotes", "selectedDates", "checkInAt", "checkOutAt", "durationDays",
            "perDayPriceSnapshot", "subtotalCents", "discountCents", "totalCents",
-           "paymentStatus", "stripeReference", "promoCode", "promoDiscountCents", status, "updatedAt"
+           "paymentStatus", "stripeReference", "promoCode", "promoDiscountCents", status,
+           "agreementAccepted", "agreementVersion", "agreementTitle", "agreementAcceptedAt",
+           "agreementTextSnapshot", "updatedAt"
          ) values (
            $1, $2, $3, $4, $5, $6, $7, $8, $9,
            $10, $11::timestamp[], $12, $13, $14,
            $15::jsonb, $16, $17, $18,
-           'PAID', $19, $20, $21, $22, now()
+           'PAID', $19, $20, $21, $22,
+           true, $23, $24, $25::timestamptz, $26, now()
          )`,
         [
           input.id,
@@ -517,6 +533,10 @@ async function insertBooking(
           input.promoCode,
           input.promoDiscountCents,
           input.status,
+          input.agreement.agreementVersion,
+          input.agreement.agreementTitle,
+          new Date(input.agreement.agreementAcceptedAt),
+          input.agreement.agreementTextSnapshot,
         ],
       );
       return reference;

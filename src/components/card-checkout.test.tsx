@@ -69,7 +69,7 @@ beforeEach(() => {
   );
 });
 
-async function renderCheckout(policyAccepted = true) {
+async function renderCheckout(agreementAccepted = true) {
   vi.resetModules();
   const { CardCheckout } = await import("./card-checkout");
   return render(
@@ -77,14 +77,14 @@ async function renderCheckout(policyAccepted = true) {
       booking={booking}
       code=""
       amountCents={35000}
-      policyAccepted={policyAccepted}
+      agreementAccepted={agreementAccepted}
     />,
   );
 }
 
-describe("CardCheckout policy gate", () => {
-  it("disables pay until the rental policy is accepted", async () => {
-    const onPolicyBlocked = vi.fn();
+describe("CardCheckout agreement gate", () => {
+  it("disables pay until the customer agreement is accepted", async () => {
+    const onAgreementBlocked = vi.fn();
     vi.resetModules();
     const { CardCheckout } = await import("./card-checkout");
     render(
@@ -92,19 +92,19 @@ describe("CardCheckout policy gate", () => {
         booking={booking}
         code=""
         amountCents={35000}
-        policyAccepted={false}
-        onPolicyBlocked={onPolicyBlocked}
+        agreementAccepted={false}
+        onAgreementBlocked={onAgreementBlocked}
       />,
     );
 
     const pay = screen.getByRole("button", { name: /pay \$350/i });
     expect(pay).toHaveProperty("disabled", true);
     fireEvent.click(pay.parentElement!);
-    expect(onPolicyBlocked).toHaveBeenCalled();
+    expect(onAgreementBlocked).toHaveBeenCalled();
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 
-  it("sends policyAccepted when starting payment", async () => {
+  it("sends agreementAccepted when starting payment", async () => {
     await renderCheckout(true);
     fireEvent.click(screen.getByRole("button", { name: /pay \$350/i }));
 
@@ -112,7 +112,7 @@ describe("CardCheckout policy gate", () => {
       expect(vi.mocked(fetch)).toHaveBeenCalled();
     });
     const [, init] = vi.mocked(fetch).mock.calls[0]!;
-    expect(JSON.parse(String(init?.body))).toMatchObject({ policyAccepted: true });
+    expect(JSON.parse(String(init?.body))).toMatchObject({ agreementAccepted: true });
   });
 });
 

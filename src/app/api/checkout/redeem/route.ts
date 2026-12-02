@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { rejectsCrossSitePost } from "@/lib/form-post";
+import { stampAgreementAcceptance } from "@/lib/customer-agreement";
 import { redeemFreePromo } from "@/lib/promo";
 import { policyAcceptanceResponse, promoResponse, readBody, readDates } from "@/lib/checkout-body";
 
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
       state: String(body.state ?? ""),
       zip: String(body.zip ?? ""),
       notes: String(body.notes ?? ""),
+      agreement: stampAgreementAcceptance(),
     });
     return NextResponse.json(booking);
   } catch (error) {

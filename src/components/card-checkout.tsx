@@ -17,14 +17,14 @@ export function CardCheckout({
   booking,
   code,
   amountCents,
-  policyAccepted,
-  onPolicyBlocked,
+  agreementAccepted,
+  onAgreementBlocked,
 }: {
   booking: BookingDetails;
   code: string;
   amountCents: number;
-  policyAccepted: boolean;
-  onPolicyBlocked?: () => void;
+  agreementAccepted: boolean;
+  onAgreementBlocked?: () => void;
 }) {
   const [clientSecret, setClientSecret] = useState("");
   const [message, setMessage] = useState("");
@@ -36,8 +36,8 @@ export function CardCheckout({
   }
 
   async function start() {
-    if (!policyAccepted) {
-      onPolicyBlocked?.();
+    if (!agreementAccepted) {
+      onAgreementBlocked?.();
       return;
     }
     setPending(true);
@@ -46,7 +46,7 @@ export function CardCheckout({
       const response = await fetch("/api/checkout/payment-intent", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...booking, code, policyAccepted: true }),
+        body: JSON.stringify({ ...booking, code, agreementAccepted: true }),
       });
       const result = await response.json().catch(() => ({})) as { message?: string; clientSecret?: string };
       if (!response.ok || !result.clientSecret) {
@@ -65,13 +65,13 @@ export function CardCheckout({
       <div
         className="checkout-pay"
         onClickCapture={() => {
-          if (!policyAccepted) onPolicyBlocked?.();
+          if (!agreementAccepted) onAgreementBlocked?.();
         }}
       >
         <button
           className="button button-call"
           type="button"
-          disabled={pending || !policyAccepted || booking.dates.length === 0}
+          disabled={pending || !agreementAccepted || booking.dates.length === 0}
           onClick={start}
         >
           {pending ? "Starting payment" : `Pay ${formatCurrency(amountCents)}`}

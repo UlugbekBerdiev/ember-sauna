@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import type { BookingAction } from "@/lib/booking-status";
@@ -7,6 +8,11 @@ import {
   getAdminStatusLabel,
   transitionBookingStatus,
 } from "@/lib/booking-status";
+import {
+  ensureAgreementInviteToken,
+  markAgreementInviteSent,
+  sendAgreementInviteEmail,
+} from "@/lib/agreement-invite";
 import {
   notifyBookingCanceled,
   notifyBookingConfirmed,
@@ -81,5 +87,41 @@ export async function updateBookingStatusAction(
 
   revalidatePath("/admin");
   revalidatePath("/admin/bookings");
+  revalidatePath(`/admin/bookings/${bookingId}`);
+}
+
+export async function sendAgreementInviteAction(bookingId: string) {
+  await requireAdmin();
+  const invite = await ensureAgreementInviteToken(bookingId);
+  if (!invite) notFound();
+  if (invite.alreadyAccepted) {
+    revalidatePath(`/admin/bookings/${bookingId}`);
+    return;
+  }
+  const token = invite.agreementInviteToken;
+  if (!token) throw new Error("Could not create an agreement invite link.");
+
+  const headerStore = await headers();
+  const host = headerStore.get("x-forwarded-host")?.split(",")[0]?.trim()
+    || headerStore.get("host")
+    || "www.mobilesaunarent.com";
+  const proto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  const inviteUrl = `${proto}://${host}/agreement/invite/${token}`;
+
+  const sent = await sendAgreementInviteEmail({
+    to: invite.email,
+    customerName: invite.customerName,
+    reference: invite.reference,
+    inviteUrl,
+  });
+  if (sent.sent) {
+    await markAgreementInviteSent(bookingId);
+  } else if (sent.skipped !== "unconfigured") {
+    throw new Error(sent.error || "The agreement email could not be sent.");
+  } else {
+    // Still mark sent-at when email is unconfigured so admin can copy the link.
+    await markAgreementInviteSent(bookingId);
+  }
+
   revalidatePath(`/admin/bookings/${bookingId}`);
 }

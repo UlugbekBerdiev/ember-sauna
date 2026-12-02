@@ -5,13 +5,13 @@ import Link from "next/link";
 import { BookingShell } from "@/components/booking-shell";
 import { CardCheckout } from "@/components/card-checkout";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
-import { PolicyAgreement } from "@/components/policy-agreement";
+import { CustomerAgreementCheckout } from "@/components/customer-agreement-checkout";
 import { PromoCheckout, type PromoQuote } from "@/components/promo-checkout";
 import { useBooking } from "@/lib/booking-store";
 import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, stayLengthNote } from "@/lib/pricing";
 import { defaultStaySchedule } from "@/lib/booking-time";
 import { checkDeliveryZip } from "@/lib/delivery-zip";
-import { POLICY_REQUIRED_MESSAGE } from "@/lib/policy-acceptance";
+import { AGREEMENT_REQUIRED_MESSAGE } from "@/lib/customer-agreement";
 
 export default function PaymentPage() {
   const { booking } = useBooking();
@@ -26,13 +26,13 @@ export default function PaymentPage() {
   const lengthNote = stayLengthNote(booking.dates.length, billedKeys.length);
   const datesKey = `${billedKeys.join(",")}|${booking.checkInAt}|${booking.checkOutAt}`;
   const [promo, setPromo] = useState<{ datesKey: string; quote: PromoQuote } | null>(null);
-  const [policyAccepted, setPolicyAccepted] = useState(false);
-  const [policyError, setPolicyError] = useState("");
+  const [agreementAccepted, setAgreementAccepted] = useState(false);
+  const [agreementError, setAgreementError] = useState("");
   const activePromo = promo?.datesKey === datesKey ? promo.quote : null;
   const total = activePromo ? activePromo.totalCents : pricing.total;
 
-  function markPolicyBlocked() {
-    setPolicyError(POLICY_REQUIRED_MESSAGE);
+  function markAgreementBlocked() {
+    setAgreementError(AGREEMENT_REQUIRED_MESSAGE);
   }
 
   return (
@@ -46,16 +46,16 @@ export default function PaymentPage() {
               <PromoCheckout
                 key={datesKey}
                 booking={booking}
-                policyAccepted={policyAccepted}
-                onPolicyBlocked={markPolicyBlocked}
+                agreementAccepted={agreementAccepted}
+                onAgreementBlocked={markAgreementBlocked}
                 onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)}
               />
-              <PolicyAgreement
-                checked={policyAccepted}
-                error={policyError}
+              <CustomerAgreementCheckout
+                checked={agreementAccepted}
+                error={agreementError}
                 onChange={(checked) => {
-                  setPolicyAccepted(checked);
-                  if (checked) setPolicyError("");
+                  setAgreementAccepted(checked);
+                  if (checked) setAgreementError("");
                 }}
               />
               {total > 0 && (
@@ -63,8 +63,8 @@ export default function PaymentPage() {
                   booking={booking}
                   code={activePromo?.code ?? ""}
                   amountCents={total}
-                  policyAccepted={policyAccepted}
-                  onPolicyBlocked={markPolicyBlocked}
+                  agreementAccepted={agreementAccepted}
+                  onAgreementBlocked={markAgreementBlocked}
                 />
               )}
               <div className="booking-actions"><Link className="link-arrow" href="/book/details">← Back to details</Link></div>
@@ -90,7 +90,6 @@ export default function PaymentPage() {
             {activePromo && <div className="summary-line"><p>Promo {activePromo.code} · {activePromo.percentOff}% off</p><p>−{formatCurrency(activePromo.discountCents)}</p></div>}
             <div className="summary-line summary-total"><p>Total</p><p>{formatCurrency(total)}</p></div>
             {booking.address && <><hr className="gold-rule" /><p>{booking.address}<br />{booking.city}, {booking.state} {booking.zip}</p></>}
-            <p className="placeholder-note">Final production checkout must add configured delivery fees, taxes, deposit, legal agreement, server-side availability recheck, and a price snapshot before creating payment.</p>
           </div>
         </aside>
       </div>

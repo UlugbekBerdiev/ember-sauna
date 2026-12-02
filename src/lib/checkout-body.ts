@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { hasAcceptedPolicy, POLICY_REQUIRED_MESSAGE } from "@/lib/policy-acceptance";
+import {
+  AGREEMENT_REQUIRED_MESSAGE,
+  hasAcceptedAgreement,
+} from "@/lib/customer-agreement";
 import { PromoError } from "@/lib/promo";
 
 export function promoResponse(error: unknown) {
@@ -28,14 +31,17 @@ export function readDates(value: unknown) {
   return value.filter((item): item is string => typeof item === "string").slice(0, 14);
 }
 
-/** Reject booking/payment starts that skip the rental-policy checkbox. */
+/** Reject booking/payment starts that skip the customer agreement checkbox. */
 export function policyAcceptanceResponse(body: Record<string, unknown>) {
-  if (hasAcceptedPolicy(body)) return null;
+  if (hasAcceptedAgreement(body)) return null;
   return NextResponse.json(
     {
-      error: "policy",
-      message: POLICY_REQUIRED_MESSAGE,
+      error: "agreement",
+      message: AGREEMENT_REQUIRED_MESSAGE,
     },
     { status: 400 },
   );
 }
+
+/** @deprecated Prefer policyAcceptanceResponse; kept for older imports. */
+export const agreementAcceptanceResponse = policyAcceptanceResponse;
