@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { INSTAGRAM, PUBLIC_PHONE, SERVICE_AREA_COPY } from "@/lib/site-contact";
+import { InstagramHandleLink, InstagramHeaderLink } from "@/components/instagram-icon";
+import { PUBLIC_PHONE, SERVICE_AREA_COPY } from "@/lib/site-contact";
 
 const navigation = [
   ["Sauna", "/sauna"],
@@ -46,6 +47,7 @@ export function Header({ showLogo = true }: { showLogo?: boolean }) {
       <div className="container header-inner">
         {showLogo ? <Logo /> : <Link className="logo" href="/" aria-label="Ember Sauna Co. home" />}
         <div className="header-actions">
+          <InstagramHeaderLink className="header-instagram" />
           <a className="button button-small button-call header-call" href={PUBLIC_PHONE.href}>
             Call
           </a>
@@ -70,6 +72,7 @@ export function Header({ showLogo = true }: { showLogo?: boolean }) {
         ) : null}
         <nav id="primary-navigation" aria-label="Primary" className={open ? "nav open" : "nav"}>
           {navigation.map(([label, href]) => <Link key={href} href={href} onClick={closeMenu}>{label}</Link>)}
+          <InstagramHeaderLink onClick={closeMenu} />
           <a className="button button-small button-call" href={PUBLIC_PHONE.href} onClick={closeMenu}>Call</a>
           <Link className="button button-small" href="/book" onClick={closeMenu}>Book now</Link>
         </nav>
@@ -88,7 +91,7 @@ export function Footer() {
         </div>
         <nav aria-label="Footer">
           {navigation.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
-          <a href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">{INSTAGRAM.handle}</a>
+          <InstagramHandleLink />
         </nav>
         <div>
           <p className="eyebrow">Flexible check-in</p>

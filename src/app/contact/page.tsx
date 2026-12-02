@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { ContactForm } from "@/components/contact-form";
+import { InstagramHandleLink } from "@/components/instagram-icon";
 import { PageFrame } from "@/components/page-frame";
 import {
   COMPANY_ADDRESS,
-  INSTAGRAM,
   PUBLIC_PHONE,
   SERVICE_AREA_COPY,
 } from "@/lib/site-contact";
@@ -29,9 +29,7 @@ export default function ContactPage() {
               <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>
             </p>
             <p>
-              <a href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">
-                {INSTAGRAM.handle}
-              </a>
+              <InstagramHandleLink />
             </p>
             <hr className="gold-rule" />
             <p className="eyebrow">Service area</p>

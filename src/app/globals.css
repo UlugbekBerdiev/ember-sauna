@@ -33,6 +33,39 @@ button, a, input, textarea { outline-offset: 4px; }
 .header-actions { display: contents; }
 /* Beat .button { display: inline-flex } so the logo-adjacent Call stays desktop-hidden */
 .button.header-call { display: none; }
+.instagram-header-link.header-instagram { display: none; }
+.instagram-header-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--gold);
+  border-radius: var(--button-radius);
+  color: var(--gold-light);
+  background: transparent;
+  flex-shrink: 0;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.instagram-header-link:hover {
+  background: rgba(195, 138, 75, .14);
+  border-color: var(--gold-light);
+  color: var(--cream);
+}
+.instagram-header-link .instagram-icon { width: 18px; height: 18px; }
+.instagram-handle-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+}
+.instagram-handle-link:hover { color: var(--gold-light); }
+.instagram-handle-link .instagram-icon {
+  width: 1.05em;
+  height: 1.05em;
+  color: var(--gold-light);
+  flex-shrink: 0;
+}
 .logo { display: inline-flex; align-items: center; }
 .logo-mark { display: block; height: 56px; width: auto; }
 .nav { display: flex; align-items: center; gap: 34px; font-size: 14px; }
@@ -432,8 +465,15 @@ textarea.input { min-height: 120px; resize: vertical; }
   .site-footer .logo-mark { height: 68px; }
   .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
   .button.header-call { display: inline-flex; min-height: 38px; padding: 6px 14px; font-size: 13px; }
+  .instagram-header-link.header-instagram {
+    display: inline-flex;
+    width: 38px;
+    height: 38px;
+  }
+  .instagram-header-link.header-instagram .instagram-icon { width: 16px; height: 16px; }
   .menu-button { display: block; }
   .nav .button-call { display: none; }
+  .nav .instagram-header-link { display: none; }
   .nav-backdrop {
     display: block;
     position: fixed;
