@@ -127,7 +127,8 @@ textarea.input { min-height: 120px; resize: vertical; }
 .feature h3, .step h3 { font: 400 25px Georgia, serif; color: var(--cream); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; }
 .price-block { border-top: 1px solid var(--gold); padding: 26px 0; }
-.price { color: var(--gold-light); font: 400 45px Georgia, serif; }
+.price { color: var(--gold-light); font: 400 clamp(28px, 3vw, 34px)/1.15 Georgia, serif; }
+.price-secondary { font-size: clamp(20px, 2.2vw, 24px); }
 .placeholder-note { color: #969189; font-size: 13px; }
 .link-arrow { color: var(--gold-light); font-weight: 700; }
 
@@ -142,6 +143,24 @@ textarea.input { min-height: 120px; resize: vertical; }
 .faq-list { margin-top: 28px; }
 .faq-cta { margin-top: 42px; }
 .faq-cta-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+
+/* Pricing: keep rates + special packages more centered with stronger side inset */
+.pricing-page .container {
+  width: min(880px, calc(100% - 96px));
+}
+.pricing-page .lead {
+  max-width: 52ch;
+}
+.pricing-page #special-packages .package-list,
+.pricing-page #special-packages .package-footer-cta {
+  max-width: 760px;
+  margin-inline: auto;
+}
+.pricing-page #special-packages .section-header {
+  max-width: 760px;
+  margin-inline: auto;
+  margin-bottom: 50px;
+}
 
 .package-list { display: grid; gap: 48px; }
 .package-block {
@@ -163,7 +182,13 @@ textarea.input { min-height: 120px; resize: vertical; }
   font-weight: 700;
   max-width: 720px;
 }
-.package-price { font-size: clamp(26px, 3vw, 34px); }
+.package-rates .price-block { padding: 14px 0; }
+.package-price {
+  font-size: clamp(18px, 2vw, 22px);
+  letter-spacing: .02em;
+  line-height: 1.2;
+  text-align: right;
+}
 .package-request { margin-top: 4px; }
 .package-request-heading {
   margin: 0 0 12px;
@@ -182,6 +207,9 @@ textarea.input { min-height: 120px; resize: vertical; }
   border-top: 1px solid var(--line);
 }
 @media (max-width: 760px) {
+  .pricing-page .container {
+    width: min(100% - 64px, 600px);
+  }
   .package-request-actions .button { width: 100%; }
 }
 .contact-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 70px; }

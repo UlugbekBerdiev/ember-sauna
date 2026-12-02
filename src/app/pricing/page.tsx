@@ -29,7 +29,7 @@ const discounts = [
 
 export default function PricingPage() {
   return (
-    <PageFrame eyebrow="Simple daily rentals" title="Rates" intro="Choose one day or stay in the heat longer. The calendar shows each day's rate before you continue.">
+    <PageFrame className="pricing-page" eyebrow="Simple daily rentals" title="Rates" intro="Choose one day or stay in the heat longer. The calendar shows each day's rate before you continue.">
       <section className="section">
         <div className="container">
           <FramedPhoto className="wide" photo={pricingPhoto} sizes="(max-width: 760px) 100vw, 1120px" />
@@ -41,7 +41,7 @@ export default function PricingPage() {
       <section className="section section-dark">
         <div className="container split">
           <div><p className="eyebrow">Stay longer</p><h2 className="title">Multi-day savings</h2><p>Discounts apply automatically to the combined daily-rate subtotal.</p></div>
-          <div>{discounts.map(([days, discount]) => <div className="summary-line price-block" key={days}><strong>{days}</strong><span className="price" style={{fontSize: "30px"}}>{discount}</span></div>)}</div>
+          <div>{discounts.map(([days, discount]) => <div className="summary-line price-block" key={days}><strong>{days}</strong><span className="price price-secondary">{discount}</span></div>)}</div>
         </div>
       </section>
       <section className="section">
