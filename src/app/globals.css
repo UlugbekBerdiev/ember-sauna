@@ -128,7 +128,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; }
 .price-block { border-top: 1px solid var(--gold); padding: 26px 0; }
 .price { color: var(--gold-light); font: 400 clamp(28px, 3vw, 34px)/1.15 Georgia, serif; }
-.price-secondary { font-size: clamp(20px, 2.2vw, 24px); }
+.price-secondary { font-size: clamp(11px, 1.1vw, 13px); }
 .placeholder-note { color: #969189; font-size: 13px; }
 .link-arrow { color: var(--gold-light); font-weight: 700; }
 
@@ -150,6 +150,27 @@ textarea.input { min-height: 120px; resize: vertical; }
 }
 .pricing-page .lead {
   max-width: 52ch;
+}
+/* Tighter multi-day → Before junction; ~2× smaller section titles */
+.pricing-page .pricing-multiday {
+  padding-bottom: 12px;
+}
+.pricing-page .pricing-before {
+  padding-top: 12px;
+}
+.pricing-page .pricing-multiday .title,
+.pricing-page .pricing-before .title {
+  margin-bottom: 10px;
+  font-size: clamp(18px, 2.5vw, 32px);
+  line-height: 1.1;
+}
+.pricing-page .pricing-discount-list .price-block {
+  padding: 8px 0;
+}
+.pricing-page .pricing-discount-list strong {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .02em;
 }
 .pricing-page #special-packages .package-list,
 .pricing-page #special-packages .package-footer-cta {

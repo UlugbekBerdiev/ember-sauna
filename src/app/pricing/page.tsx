@@ -38,13 +38,13 @@ export default function PricingPage() {
           <p>Choose a check-in time from 8:00 AM through 10:00 PM and a check-out time from 7:00 AM through 10:00 PM. Rental days follow the elapsed time from check-in to check-out: 24 hours or less is one day. The default checkout is one hour before check-in on the checkout date.</p>
         </div>
       </section>
-      <section className="section section-dark">
+      <section className="section section-dark pricing-multiday">
         <div className="container split">
           <div><p className="eyebrow">Stay longer</p><h2 className="title">Multi-day savings</h2><p>Discounts apply automatically to the combined daily-rate subtotal.</p></div>
-          <div>{discounts.map(([days, discount]) => <div className="summary-line price-block" key={days}><strong>{days}</strong><span className="price price-secondary">{discount}</span></div>)}</div>
+          <div className="pricing-discount-list">{discounts.map(([days, discount]) => <div className="summary-line price-block" key={days}><strong>{days}</strong><span className="price price-secondary">{discount}</span></div>)}</div>
         </div>
       </section>
-      <section className="section">
+      <section className="section pricing-before">
         <div className="container">
           <h2 className="title">Before you book</h2>
           <p className="lead">{SERVICE_AREA_COPY} Delivery fees, taxes, deposits, extras, and final service-zone rules have not been approved and are not included in this phase.</p>
