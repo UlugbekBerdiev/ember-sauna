@@ -25,8 +25,8 @@ export function SaunaLoadingOverlay({
           className="sauna-loading-gif"
           src="/pay-loading-sauna.gif"
           alt=""
-          width={445}
-          height={380}
+          width={111}
+          height={95}
         />
         <p className="sauna-loading-copy">{message}</p>
       </div>

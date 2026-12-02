@@ -295,25 +295,27 @@ textarea.input { min-height: 120px; resize: vertical; }
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(11, 12, 11, 0.92);
+  /* Light veil so ~80% of the page remains visible underneath. */
+  background: rgba(11, 12, 11, 0.2);
 }
 .sauna-loading-panel {
   display: grid;
   justify-items: center;
-  gap: 18px;
-  width: min(100%, 420px);
+  gap: 10px;
+  width: min(100%, 200px);
   text-align: center;
 }
 .sauna-loading-gif {
   display: block;
-  width: min(100%, 320px);
+  /* ~1/4 of the prior 320px display size; stays centered via place-items. */
+  width: min(100%, 80px);
   height: auto;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 .sauna-loading-copy {
   margin: 0;
   color: var(--gold-light);
-  font: 400 18px Georgia, serif;
+  font: 400 13px Georgia, serif;
   letter-spacing: .04em;
 }
 .site-footer { padding: 70px 0; border-top: 1px solid var(--line); background: #090a09; }

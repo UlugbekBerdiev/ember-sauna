@@ -20,5 +20,7 @@ describe("SaunaLoadingOverlay", () => {
     expect(screen.getByText(/checking availability/i)).toBeTruthy();
     const image = status.querySelector("img.sauna-loading-gif") as HTMLImageElement | null;
     expect(image?.getAttribute("src")).toBe("/pay-loading-sauna.gif");
+    expect(image?.getAttribute("width")).toBe("111");
+    expect(image?.getAttribute("height")).toBe("95");
   });
 });
