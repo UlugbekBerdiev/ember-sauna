@@ -4,6 +4,7 @@ import { PrismaClient, BookingStatus, PaymentStatus } from "../src/generated/pri
 import { calculateBookingSchedule } from "../src/lib/booking-time";
 import { billableDateKeys, calculateRentalPrice, fromDateKey } from "../src/lib/pricing";
 import { hashAdminPassword } from "../src/lib/admin-auth";
+import { promoExpiresInOneMonth } from "../src/lib/promo-code";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL is required to seed.");
@@ -143,6 +144,21 @@ async function main() {
     console.info("Seeded the configured admin user.");
   } else {
     console.info("No admin credentials supplied; /admin/setup remains available.");
+  }
+
+  // Local/dev fallback for the site-wide campaign code. Production gets EMBER20 from
+  // prisma/migrations/20261203010000_promo_reusable_ember20 (also applied by ensureDatabase).
+  const ember20 = await prisma.promoCode.findUnique({ where: { code: "EMBER20" } });
+  if (!ember20) {
+    await prisma.promoCode.create({
+      data: {
+        code: "EMBER20",
+        percentOff: 20,
+        reusable: true,
+        expiresAt: promoExpiresInOneMonth(),
+      },
+    });
+    console.info("Seeded reusable promo code EMBER20 (20% off, expires in one month).");
   }
 
   console.info(`Seeded ${samples.length} clearly fake sample bookings.`);

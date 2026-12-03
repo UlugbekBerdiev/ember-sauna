@@ -10,6 +10,25 @@ const errors: Record<string, string> = {
   retry: "Reload the page and try again.",
 };
 
+function statusLabel(promo: Awaited<ReturnType<typeof listPromoCodes>>[number]) {
+  if (promo.redeemedAt) {
+    if (promo.bookingReference) return `Used · ${promo.bookingReference}`;
+    return "Retired";
+  }
+  if (promo.reusable) {
+    const until = promo.expiresAt
+      ? ` · expires ${promo.expiresAt.toLocaleString("en-US", {
+          timeZone: "America/New_York",
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })}`
+      : "";
+    return `Reusable${until}`;
+  }
+  return "Available";
+}
+
 export default async function PromoCodesPage({
   searchParams,
 }: {
@@ -31,7 +50,12 @@ export default async function PromoCodesPage({
       </div>
       <section className="admin-panel">
         <h2>New one-time code</h2>
-        <p>Each code can be used once, for 1% to 100% off the amount due after the multi-day discount. A 100% code confirms the booking. A smaller code waits until card payment can collect the rest.</p>
+        <p>
+          Each admin-created code can be used once, for 1% to 100% off the amount due after the
+          multi-day discount. A 100% code confirms the booking. A smaller code waits until card
+          payment can collect the rest. Site-wide reusable codes (such as EMBER20) are seeded by
+          migration and stay usable until they expire or you retire them here.
+        </p>
         {created && <p>Created <strong>{created}</strong>. Share it once. It cannot be used again after checkout.</p>}
         {params.retired === "1" && <p>That unused code is retired.</p>}
         {notice && <p className="field-error">{notice}</p>}
@@ -54,13 +78,7 @@ export default async function PromoCodesPage({
           <div className="admin-promo-row" key={promo.id}>
             <strong>{promo.code}</strong>
             <span>{promo.percentOff}%</span>
-            <span>
-              {promo.redeemedAt
-                ? promo.bookingReference
-                  ? `Used · ${promo.bookingReference}`
-                  : "Retired"
-                : "Available"}
-            </span>
+            <span>{statusLabel(promo)}</span>
             {!promo.redeemedAt && (
               <form action="/admin/promo/retire" method="post">
                 <input type="hidden" name="id" value={promo.id} />

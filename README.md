@@ -33,6 +33,24 @@ npm run db:seed
 
 When `ADMIN_USERNAME` and `ADMIN_PASSWORD` are omitted, visit `http://localhost:3000/admin/setup` once and enter `ADMIN_SETUP_CODE` to choose the owner credentials. The setup route redirects to login after an admin exists. Sign in at `/admin/login` with the configured username and password.
 
+### Site-wide promo code (EMBER20)
+
+Production creates reusable code **`EMBER20`** (20% off, unlimited uses until expiry) when migration `20261203010000_promo_reusable_ember20` runs. On this app that happens automatically via `ensureDatabase()` on the next request after deploy (same path as other schema migrations). Expiry is set to **activation time + 1 calendar month**.
+
+If the code is missing after deploy:
+
+1. Confirm the migration applied (PromoCode columns `reusable` / `expiresAt` exist), or hit any booking/admin page so `ensureDatabase()` can apply pending SQL.
+2. Or create it from a one-off script / Node REPL against production with `createPromoCode({ code: "EMBER20", percentOff: 20, reusable: true, expiresAt: promoExpiresInOneMonth() })` from `@/lib/promo`.
+3. Or insert SQL:
+
+```sql
+INSERT INTO "PromoCode" (id, code, "percentOff", "createdAt", reusable, "expiresAt")
+VALUES (gen_random_uuid()::text, 'EMBER20', 20, CURRENT_TIMESTAMP, true, CURRENT_TIMESTAMP + INTERVAL '1 month')
+ON CONFLICT ("code") DO NOTHING;
+```
+
+Retire it anytime from **Admin → Promo codes**. Local `npm run db:seed` also creates EMBER20 when absent (does not reset an existing row).
+
 ## Quality checks
 
 ```bash
