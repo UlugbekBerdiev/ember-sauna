@@ -93,6 +93,17 @@ async function applyMigrations() {
     if (agreementColumn.rowCount === 0) {
       await applyMigrationFile(client, "20261202040000_booking_agreement_acceptance");
     }
+
+    const promoReusable = await client.query(
+      `select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'PromoCode'
+         and column_name = 'reusable'`,
+    );
+    if (promoReusable.rowCount === 0) {
+      await applyMigrationFile(client, "20261203010000_promo_reusable_ember20");
+    }
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
     await client.end().catch(() => undefined);

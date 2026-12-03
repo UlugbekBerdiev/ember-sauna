@@ -8,6 +8,8 @@ export type PromoQuote = {
   percentOff: number;
   discountCents: number;
   totalCents: number;
+  reusable: boolean;
+  expiresAt: string | null;
 };
 
 export function PromoCheckout({
@@ -43,8 +45,12 @@ export function PromoCheckout({
       onQuote(next);
       setMessage(
         next.totalCents === 0
-          ? `${next.code} covers the full total. Confirm to use this one-time code.`
-          : `${next.code} takes ${next.percentOff}% off. The code stays unused until the card payment succeeds.`,
+          ? next.reusable
+            ? `${next.code} covers the full total. Confirm to finish this free booking.`
+            : `${next.code} covers the full total. Confirm to use this one-time code.`
+          : next.reusable
+            ? `${next.code} takes ${next.percentOff}% off. Continue with card payment for the remaining balance.`
+            : `${next.code} takes ${next.percentOff}% off. The code stays unused until the card payment succeeds.`,
       );
     } catch (error) {
       setQuote(null);
@@ -83,8 +89,11 @@ export function PromoCheckout({
       <div className="checkout-placeholder">
         <p className="eyebrow">Booking confirmed</p>
         <p>
-          Reference <strong>{reference}</strong>. The promo code can only be used once.
-          A confirmation email is on the way to {booking.email || "your inbox"}.
+          Reference <strong>{reference}</strong>.
+          {quote?.reusable
+            ? " Your discount was applied."
+            : " The promo code can only be used once."}
+          {" "}A confirmation email is on the way to {booking.email || "your inbox"}.
         </p>
       </div>
     );
@@ -138,10 +147,18 @@ async function postQuote(path: string, body: unknown) {
     || typeof result.percentOff !== "number"
     || typeof result.discountCents !== "number"
     || typeof result.totalCents !== "number"
+    || typeof result.reusable !== "boolean"
   ) {
     throw new Error("That code is not valid.");
   }
-  return result as PromoQuote;
+  return {
+    code: result.code,
+    percentOff: result.percentOff,
+    discountCents: result.discountCents,
+    totalCents: result.totalCents,
+    reusable: result.reusable,
+    expiresAt: typeof result.expiresAt === "string" ? result.expiresAt : null,
+  } satisfies PromoQuote;
 }
 
 async function postJson(path: string, body: unknown) {
@@ -157,6 +174,8 @@ async function postJson(path: string, body: unknown) {
     percentOff?: number;
     discountCents?: number;
     totalCents?: number;
+    reusable?: boolean;
+    expiresAt?: string | null;
   };
   if (!response.ok) throw new Error(result.message || "That code is not valid.");
   return result;

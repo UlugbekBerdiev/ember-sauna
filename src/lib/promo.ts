@@ -15,15 +15,29 @@ import { DeliveryZipError, requireEligibleDeliveryZip } from "@/lib/delivery-zip
 import { listOpenStays, lockOpenStays } from "@/lib/open-stays";
 import type { AgreementAcceptanceRecord } from "@/lib/customer-agreement";
 import { billableDateKeys, calculateRentalPrice, fromDateKey, toDateKey } from "@/lib/pricing";
-import { applyPercentDiscount, generatePromoCode, normalizePromoCode } from "@/lib/promo-code";
+import {
+  applyPercentDiscount,
+  checkPromoAvailability,
+  generatePromoCode,
+  normalizePromoCode,
+  promoExpiresInOneMonth,
+} from "@/lib/promo-code";
 
-export { applyPercentDiscount, generatePromoCode, normalizePromoCode };
+export {
+  applyPercentDiscount,
+  checkPromoAvailability,
+  generatePromoCode,
+  normalizePromoCode,
+  promoExpiresInOneMonth,
+};
 
 export type PromoQuote = {
   code: string;
   percentOff: number;
   discountCents: number;
   totalCents: number;
+  reusable: boolean;
+  expiresAt: string | null;
 };
 
 export type PromoRecord = {
@@ -33,23 +47,35 @@ export type PromoRecord = {
   createdAt: Date;
   redeemedAt: Date | null;
   bookingReference: string | null;
+  reusable: boolean;
+  expiresAt: Date | null;
 };
 
-export async function createPromoCode(input: { code?: string; percentOff: number }) {
+export async function createPromoCode(input: {
+  code?: string;
+  percentOff: number;
+  reusable?: boolean;
+  expiresAt?: Date | null;
+}) {
   const percentOff = Number(input.percentOff);
   if (!Number.isInteger(percentOff) || percentOff < 1 || percentOff > 100) {
     throw new PromoError("percent", "Choose a discount from 1 to 100 percent.");
   }
   const code = input.code?.trim() ? normalizePromoCode(input.code) : generatePromoCode();
   if (!code) throw new PromoError("code", "Use 4 to 24 letters or numbers.");
+  const reusable = Boolean(input.reusable);
+  const expiresAt = input.expiresAt ?? null;
+  if (expiresAt && Number.isNaN(expiresAt.getTime())) {
+    throw new PromoError("expired", "Choose a valid expiration date.");
+  }
 
   return withClient(async (client) => {
     try {
       const result = await client.query<{ code: string }>(
-        `insert into "PromoCode" (id, code, "percentOff")
-         values ($1, $2, $3)
+        `insert into "PromoCode" (id, code, "percentOff", reusable, "expiresAt")
+         values ($1, $2, $3, $4, $5)
          returning code`,
-        [randomUUID(), code, percentOff],
+        [randomUUID(), code, percentOff, reusable, expiresAt],
       );
       return result.rows[0].code;
     } catch (error) {
@@ -65,6 +91,7 @@ export async function listPromoCodes() {
   return withClient(async (client) => {
     const result = await client.query<PromoRecord>(
       `select promo.id, promo.code, promo."percentOff", promo."createdAt", promo."redeemedAt",
+              promo.reusable, promo."expiresAt",
               booking.reference as "bookingReference"
        from "PromoCode" promo
        left join "Booking" booking on booking.id = promo."bookingId"
@@ -108,6 +135,8 @@ export async function quotePromoCode(
       percentOff: promo.percentOff,
       discountCents: discount.discountCents,
       totalCents: discount.totalCents,
+      reusable: promo.reusable,
+      expiresAt: promo.expiresAt ? promo.expiresAt.toISOString() : null,
     } satisfies PromoQuote;
   });
 }
@@ -141,13 +170,8 @@ export async function redeemFreePromo(input: RedeemInput) {
       const schedule = calculateBookingSchedule(guest.dates, guest.checkInTime, guest.checkOutTime, new Date(), stays);
       if (!schedule) throw new PromoError("dates", scheduleError(guest));
       const pricing = priceSchedule(guest.dates, schedule);
-      const promo = await client.query<{
-        id: string;
-        code: string;
-        percentOff: number;
-        redeemedAt: Date | null;
-      }>(
-        `select id, code, "percentOff", "redeemedAt"
+      const promo = await client.query<PromoRow>(
+        `select id, code, "percentOff", "redeemedAt", reusable, "expiresAt"
          from "PromoCode"
          where code = $1
          for update`,
@@ -155,12 +179,14 @@ export async function redeemFreePromo(input: RedeemInput) {
       );
       const row = promo.rows[0];
       if (!row) throw new PromoError("invalid", "That code is not valid.");
-      if (row.redeemedAt) throw new PromoError("used", "That code has already been used.");
+      assertPromoAvailable(row);
       const discount = applyPercentDiscount(pricing.total, row.percentOff);
       if (discount.totalCents !== 0) {
         throw new PromoError(
           "balance",
-          "This code does not cover the full total. Pay the remaining balance by card. The code stays unused until that payment succeeds.",
+          row.reusable
+            ? "This code does not cover the full total. Pay the remaining balance by card."
+            : "This code does not cover the full total. Pay the remaining balance by card. The code stays unused until that payment succeeds.",
         );
       }
 
@@ -182,14 +208,16 @@ export async function redeemFreePromo(input: RedeemInput) {
         status: "CONFIRMED",
         agreement: input.agreement,
       });
-      const redeemed = await client.query(
-        `update "PromoCode"
-         set "redeemedAt" = now(), "bookingId" = $2
-         where id = $1 and "redeemedAt" is null`,
-        [row.id, bookingId],
-      );
-      if ((redeemed.rowCount ?? 0) !== 1) {
-        throw new PromoError("used", "That code has already been used.");
+      if (!row.reusable) {
+        const redeemed = await client.query(
+          `update "PromoCode"
+           set "redeemedAt" = now(), "bookingId" = $2
+           where id = $1 and "redeemedAt" is null`,
+          [row.id, bookingId],
+        );
+        if ((redeemed.rowCount ?? 0) !== 1) {
+          throw new PromoError("used", "That code has already been used.");
+        }
       }
       await client.query("commit");
       return { reference, code: row.code, schedule };
@@ -376,22 +404,29 @@ const created = await withClient(async (client) => {
       let promoId: string | null = null;
       let promoDiscountCents = 0;
 
+      let promoReusable = false;
       if (saved.promoCode) {
-        const promo = await client.query<{
-          id: string;
-          code: string;
-          percentOff: number;
-          redeemedAt: Date | null;
-        }>(
-          `select id, code, "percentOff", "redeemedAt"
+        const promo = await client.query<PromoRow>(
+          `select id, code, "percentOff", "redeemedAt", reusable, "expiresAt"
            from "PromoCode"
            where code = $1
            for update`,
           [saved.promoCode],
         );
         const row = promo.rows[0];
-        if (!row || row.redeemedAt) {
-          throw new PromoError("used", "That code has already been used. The card payment needs a refund.");
+        if (!row) {
+          throw new PromoError("used", "That code is no longer valid. The card payment needs a refund.");
+        }
+        try {
+          assertPromoAvailable(row);
+        } catch (error) {
+          if (error instanceof PromoError && (error.code === "used" || error.code === "expired")) {
+            throw new PromoError(
+              error.code,
+              `${error.message.replace(/\.$/, "")}. The card payment needs a refund.`,
+            );
+          }
+          throw error;
         }
         const discount = applyPercentDiscount(pricing.total, row.percentOff);
         if (discount.totalCents !== chargedCents) {
@@ -399,6 +434,7 @@ const created = await withClient(async (client) => {
         }
         promoCode = row.code;
         promoId = row.id;
+        promoReusable = row.reusable;
         promoDiscountCents = discount.discountCents;
       } else if (pricing.total !== chargedCents) {
         throw new PromoError("balance", "The amount charged does not match this booking.");
@@ -417,7 +453,7 @@ const created = await withClient(async (client) => {
         status: "PENDING_REVIEW",
         agreement,
       });
-      if (promoId) {
+      if (promoId && !promoReusable) {
         const redeemed = await client.query(
           `update "PromoCode"
            set "redeemedAt" = now(), "bookingId" = $2
@@ -461,14 +497,30 @@ const created = await withClient(async (client) => {
   return { reference: created.reference };
 }
 
+type PromoRow = {
+  id: string;
+  code: string;
+  percentOff: number;
+  redeemedAt: Date | null;
+  reusable: boolean;
+  expiresAt: Date | null;
+};
+
+function assertPromoAvailable(promo: Pick<PromoRow, "redeemedAt" | "reusable" | "expiresAt">) {
+  const rejection = checkPromoAvailability(promo);
+  if (rejection) throw new PromoError(rejection.code, rejection.message);
+}
+
 async function findAvailableCode(client: pg.Client, code: string) {
-  const result = await client.query<{ code: string; percentOff: number; redeemedAt: Date | null }>(
-    `select code, "percentOff", "redeemedAt" from "PromoCode" where code = $1`,
+  const result = await client.query<Omit<PromoRow, "id">>(
+    `select code, "percentOff", "redeemedAt", reusable, "expiresAt"
+     from "PromoCode"
+     where code = $1`,
     [code],
   );
   const promo = result.rows[0];
   if (!promo) throw new PromoError("invalid", "That code is not valid.");
-  if (promo.redeemedAt) throw new PromoError("used", "That code has already been used.");
+  assertPromoAvailable(promo);
   return promo;
 }
 

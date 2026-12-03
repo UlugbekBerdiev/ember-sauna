@@ -34,3 +34,27 @@ export function generatePromoCode() {
   }
   return `EMBER-${suffix}`;
 }
+
+/** Returns a rejection reason when a stored promo cannot be applied right now. */
+export function checkPromoAvailability(
+  promo: { redeemedAt: Date | null; reusable: boolean; expiresAt: Date | null },
+  now = new Date(),
+): { code: "used" | "expired"; message: string } | null {
+  if (promo.redeemedAt) {
+    return {
+      code: "used",
+      message: promo.reusable ? "That code is no longer available." : "That code has already been used.",
+    };
+  }
+  if (promo.expiresAt && promo.expiresAt.getTime() <= now.getTime()) {
+    return { code: "expired", message: "That code has expired." };
+  }
+  return null;
+}
+
+/** Calendar-month expiry from an activation instant (matches SQL `now() + interval '1 month'`). */
+export function promoExpiresInOneMonth(from = new Date()) {
+  const expiresAt = new Date(from.getTime());
+  expiresAt.setMonth(expiresAt.getMonth() + 1);
+  return expiresAt;
+}

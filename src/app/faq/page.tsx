@@ -92,7 +92,7 @@ const faqs: FaqItem[] = [
       <>
         Start on the <Link href="/book">booking page</Link>: confirm your ZIP, choose dates and
         check-in/check-out times, then enter delivery and contact details. Pay securely by card through
-        Stripe. You can apply a one-time promo code at checkout; if a code does not cover the full
+        Stripe. You can apply a promo code at checkout; if a code does not cover the full
         balance, the remainder is charged to your card.
       </>
     ),
