@@ -39,22 +39,18 @@ afterEach(() => {
   updateBooking.mockReset();
 });
 
-describe("DeliveryZipGate availability loader", () => {
-  it("shows the sauna loader for ~3s when checking availability", async () => {
-    render(
-      <DeliveryZipGate>
-        <div>Calendar</div>
-      </DeliveryZipGate>,
-    );
+describe("DeliveryZipGate", () => {
+  it("shows the sauna loader for ~3s when checking delivery", async () => {
+    render(<DeliveryZipGate />);
 
     fireEvent.change(screen.getByLabelText(/delivery zip code/i), { target: { value: "20874" } });
     vi.useFakeTimers();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /check availability/i }));
+      fireEvent.click(screen.getByRole("button", { name: /check delivery for my zip/i }));
     });
 
     expect(screen.getByRole("status")).toBeTruthy();
-    expect(screen.getByText(/checking availability/i)).toBeTruthy();
+    expect(screen.getByText(/checking delivery/i)).toBeTruthy();
     expect(updateBooking).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -68,5 +64,25 @@ describe("DeliveryZipGate availability loader", () => {
     expect(updateBooking).toHaveBeenCalledWith({ zip: "20874" });
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText(/delivery is available/i)).toBeTruthy();
+  });
+
+  it("keeps the optional check visible and shows outside-area messaging without gating dates", async () => {
+    render(<DeliveryZipGate />);
+
+    expect(screen.getByRole("heading", { name: /check delivery for your zip/i })).toBeTruthy();
+    expect(screen.queryByLabelText(/booking dates locked/i)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/delivery zip code/i), { target: { value: "99999" } });
+    vi.useFakeTimers();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /check delivery for my zip/i }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+
+    expect(updateBooking).toHaveBeenCalledWith({ zip: "" });
+    expect(screen.getByText(/outside our standard delivery area/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/booking dates locked/i)).toBeNull();
   });
 });

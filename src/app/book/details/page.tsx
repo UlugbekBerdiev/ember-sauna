@@ -39,7 +39,7 @@ export default function DetailsPage() {
       <section className="booking-panel" aria-labelledby="details-heading">
         <p className="eyebrow">Delivery and contact</p>
         <h1 id="details-heading">Where should we bring the heat?</h1>
-        <p>Enter your contact and delivery details. Your delivery ZIP was verified before date selection and is checked again when booking.</p>
+        <p>Enter your contact and delivery details. Delivery ZIP is checked when you continue to payment.</p>
         <BookingScheduleSummary checkInAt={booking.checkInAt} checkOutAt={booking.checkOutAt} />
         <hr className="gold-rule" />
         <form className="form-grid" onSubmit={submit}>
@@ -51,9 +51,24 @@ export default function DetailsPage() {
           {field("city", "City", { autoComplete: "address-level2" })}
           {field("state", "State", { autoComplete: "address-level1" })}
           <div className="field">
-            <label htmlFor="zip">Verified delivery ZIP</label>
-            <input className="input" id="zip" name="zip" type="text" autoComplete="postal-code" value={booking.zip} readOnly required />
-            <p className="placeholder-note">To use a different ZIP, <Link className="link-arrow" href="/book">check eligibility again</Link>.</p>
+            <label htmlFor="zip">Delivery ZIP</label>
+            <input
+              className="input"
+              id="zip"
+              name="zip"
+              type="text"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              maxLength={12}
+              pattern="[0-9]{5}"
+              value={booking.zip}
+              required
+              onChange={(event) => {
+                setZipError("");
+                updateBooking({ zip: event.target.value });
+              }}
+            />
+            <p className="placeholder-note">You can also <Link className="link-arrow" href="/book">check delivery for your ZIP</Link> on the dates page.</p>
             {zipError && <p className="field-error" role="alert">{zipError}</p>}
           </div>
           <div className="field">
