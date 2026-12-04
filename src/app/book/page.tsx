@@ -8,11 +8,10 @@ export const metadata = { title: "Choose dates" };
 export default function BookPage() {
   return (
     <BookingShell activeStep={1}>
-      <DeliveryZipGate>
-        <Suspense fallback={<p className="container">Loading booking calendar…</p>}>
-          <BookingCalendar />
-        </Suspense>
-      </DeliveryZipGate>
+      <Suspense fallback={<p className="container">Loading booking calendar…</p>}>
+        <BookingCalendar />
+      </Suspense>
+      <DeliveryZipGate />
     </BookingShell>
   );
 }
