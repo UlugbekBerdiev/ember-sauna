@@ -9,7 +9,7 @@ import { useBooking } from "@/lib/booking-store";
 import { PUBLIC_PHONE, SERVICE_AREA_COPY } from "@/lib/site-contact";
 import { SAUNA_LOADER_MS, SaunaLoadingOverlay, waitForMs } from "@/components/sauna-loading-overlay";
 
-export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
+export function DeliveryZipGate() {
   const { booking, updateBooking } = useBooking();
   const [zipInput, setZipInput] = useState(booking.zip);
   const [checkedInput, setCheckedInput] = useState("");
@@ -27,7 +27,6 @@ export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
   }, [booking.zip]);
 
   const checked = hasChecked && checkedInput === zipInput.trim() ? checkDeliveryZip(checkedInput) : null;
-  const eligible = checked?.status === "eligible" && booking.zip === checked.zip;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,12 +46,12 @@ export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <SaunaLoadingOverlay open={showLoader} message="Checking availability" />
+      <SaunaLoadingOverlay open={showLoader} message="Checking delivery" />
       <section className="zip-gate container" aria-labelledby="zip-gate-heading">
         <div>
-          <p className="eyebrow">Delivery eligibility</p>
-          <h1 id="zip-gate-heading">First, where are we delivering?</h1>
-          <p>Check your ZIP before choosing dates. {SERVICE_AREA_COPY}</p>
+          <p className="eyebrow">Optional delivery check</p>
+          <h2 id="zip-gate-heading">Check delivery for your ZIP</h2>
+          <p>Confirm we serve your area whenever you like — dates stay available either way. {SERVICE_AREA_COPY}</p>
         </div>
         <form className="zip-gate-form" onSubmit={submit} noValidate>
           <div className="field">
@@ -66,7 +65,6 @@ export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
               autoComplete="postal-code"
               maxLength={12}
               pattern="[0-9]{5}"
-              required
               value={zipInput}
               aria-describedby={checked ? "zip-eligibility-message" : undefined}
               aria-invalid={checked && checked.status !== "eligible" ? true : undefined}
@@ -75,11 +73,11 @@ export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
               disabled={showLoader}
             />
           </div>
-          <button className="button" type="submit" disabled={showLoader}>Check availability</button>
+          <button className="button" type="submit" disabled={showLoader}>Check delivery for my ZIP</button>
         </form>
         <div id="zip-eligibility-message" className="zip-result" aria-live="polite">
           {checked?.status === "eligible" && (
-            <p className="zip-result-success">Delivery is available in {checked.zip}. Choose your dates below.</p>
+            <p className="zip-result-success">Delivery is available in {checked.zip}. Continue with your dates above when you are ready.</p>
           )}
           {checked?.status === "malformed" && <p className="field-error">{checked.message}</p>}
           {checked?.status === "outside" && (
@@ -90,11 +88,6 @@ export function DeliveryZipGate({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </section>
-      {eligible ? children : (
-        <section className="container zip-gate-locked" aria-label="Booking dates locked">
-          <p>Enter an eligible delivery ZIP to view dates and continue booking online.</p>
-        </section>
-      )}
     </>
   );
 }

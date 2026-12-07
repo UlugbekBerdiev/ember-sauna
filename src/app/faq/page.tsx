@@ -30,8 +30,8 @@ const faqs: FaqItem[] = [
     question: "Where do you deliver?",
     answer: (
       <>
-        {SERVICE_AREA_COPY} Enter your delivery ZIP when you{" "}
-        <Link href="/book">book online</Link> — eligible ZIPs unlock the calendar instantly.{" "}
+        {SERVICE_AREA_COPY} Choose dates when you{" "}
+        <Link href="/book">book online</Link>, and optionally check whether we deliver to your ZIP.{" "}
         {OUTSIDE_DELIVERY_AREA_MESSAGE}{" "}
         <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>.
       </>
