@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe("DeliveryZipGate", () => {
-  it("shows the sauna loader for ~3s when checking delivery", async () => {
+  it("shows the sauna loader for ~1s when checking delivery", async () => {
     render(<DeliveryZipGate />);
 
     fireEvent.change(screen.getByLabelText(/delivery zip code/i), { target: { value: "20874" } });
@@ -54,7 +54,7 @@ describe("DeliveryZipGate", () => {
     expect(updateBooking).not.toHaveBeenCalled();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2999);
+      await vi.advanceTimersByTimeAsync(999);
     });
     expect(updateBooking).not.toHaveBeenCalled();
 
@@ -78,7 +78,7 @@ describe("DeliveryZipGate", () => {
       fireEvent.click(screen.getByRole("button", { name: /check delivery for my zip/i }));
     });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(1000);
     });
 
     expect(updateBooking).toHaveBeenCalledWith({ zip: "" });
