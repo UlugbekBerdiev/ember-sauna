@@ -16,7 +16,7 @@ export default function Home() {
             <div className="home-hero-actions">
               <Link className="home-button home-button-light" href="/book">Book your sauna</Link>
               <Link className="home-text-link" href="/sauna">Explore the experience <span aria-hidden="true">↗</span></Link>
-              <a className="home-text-link dark" href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">
+              <a className="home-text-link" href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">
                 {INSTAGRAM.handle} <span aria-hidden="true">↗</span>
               </a>
             </div>
