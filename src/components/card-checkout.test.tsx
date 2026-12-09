@@ -117,7 +117,7 @@ describe("CardCheckout agreement gate", () => {
 });
 
 describe("CardCheckout pay loader", () => {
-  it("keeps the sauna loader up for at least 3s then opens confirmation", async () => {
+  it("keeps the sauna loader up for at least 1s then opens confirmation", async () => {
     confirmPayment.mockResolvedValue({
       paymentIntent: { id: "pi_test_123" },
     });
@@ -140,7 +140,7 @@ describe("CardCheckout pay loader", () => {
     expect(push).not.toHaveBeenCalled();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2999);
+      await vi.advanceTimersByTimeAsync(999);
     });
     expect(push).not.toHaveBeenCalled();
 

@@ -1,6 +1,6 @@
 "use client";
 
-export const SAUNA_LOADER_MS = 3000;
+export const SAUNA_LOADER_MS = 1000;
 
 export function waitForMs(ms: number) {
   return new Promise<void>((resolve) => {
