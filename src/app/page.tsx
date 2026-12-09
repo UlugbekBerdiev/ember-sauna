@@ -35,6 +35,9 @@ export default function Home() {
               preload
               sizes="(max-width: 760px) 100vw, 52vw"
             />
+            <div className="home-hero-mobile-cta">
+              <Link className="home-button home-button-light" href="/book">Book your sauna</Link>
+            </div>
             <figcaption>Ember No. 01 · Wood-fired in Maryland</figcaption>
           </figure>
         </section>

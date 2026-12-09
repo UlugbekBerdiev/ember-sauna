@@ -676,6 +676,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 .home-hero h1, .home-intro h2, .home-gallery h2, .home-process h2, .home-rates h2, .home-closing h2 {
   margin: 0; font: 400 clamp(52px, 6vw, 94px)/.89 "Iowan Old Style", "Palatino Linotype", Georgia, serif; letter-spacing: -.048em;
 }
+.home-hero h1 { font-size: clamp(26px, 3vw, 47px); }
 .home-hero-lead { max-width: 480px; margin: 28px 0 0; color: #d2cec5; font-size: clamp(16px, 1.5vw, 20px); line-height: 1.6; }
 .home-hero-actions { display: flex; align-items: center; gap: 28px; margin-top: 34px; }
 .home-button {
@@ -699,6 +700,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 .home-hero-visual img { object-fit: cover; object-position: center center; }
 .home-hero-visual figcaption, .home-gallery figcaption { position: absolute; z-index: 1; color: white; font-size: 9px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
 .home-hero-visual figcaption { right: 22px; bottom: 18px; }
+.home-hero-mobile-cta { display: none; }
 .home-intro { padding: 120px max(24px, calc((100vw - 1240px) / 2)); background: var(--home-ivory); color: #24251f; }
 .home-rule-label { padding-bottom: 18px; border-bottom: 1px solid #aaa295; color: #7a7165; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; }
 .home-intro-copy { display: grid; grid-template-columns: 1.25fr .65fr; gap: 9vw; align-items: end; padding-top: 52px; }
@@ -750,12 +752,28 @@ textarea.input { min-height: 120px; resize: vertical; }
 
 @media (max-width: 760px) {
   .home-hero { min-height: 0; display: flex; flex-direction: column; }
-  .home-hero-visual { order: 1; min-height: 0; height: min(124vw, 580px); }
+  .home-hero-visual { order: 1; min-height: 0; height: calc(100svh - 76px); }
   .home-hero-visual img { object-position: center center; }
+  .home-hero-mobile-cta {
+    display: flex;
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(11, 12, 11, .08) 0%, rgba(11, 12, 11, .28) 48%, rgba(11, 12, 11, .12) 100%);
+  }
+  .home-hero-mobile-cta .home-button {
+    pointer-events: auto;
+    width: min(100%, 320px);
+  }
   .home-hero-copy { order: 2; padding: 48px 20px 36px; }
-  .home-hero h1 { font-size: clamp(52px, 17vw, 74px); }
+  .home-hero h1 { font-size: clamp(26px, 8.5vw, 37px); }
   .home-hero-lead { margin-top: 22px; font-size: 16px; }
   .home-hero-actions { align-items: stretch; flex-direction: column; gap: 10px; margin-top: 28px; }
+  .home-hero-actions .home-button { display: none; }
   .home-text-link { width: fit-content; }
   .home-hero-facts { gap: 10px; margin-top: 42px; padding-top: 22px; }
   .home-hero-facts strong { font-size: 10px; }
