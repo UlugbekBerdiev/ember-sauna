@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
@@ -39,7 +39,6 @@ const booking = {
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.clearAllMocks();
   vi.unstubAllEnvs();
 });
@@ -116,8 +115,8 @@ describe("CardCheckout agreement gate", () => {
   });
 });
 
-describe("CardCheckout pay loader", () => {
-  it("keeps the sauna loader up for at least 1s then opens confirmation", async () => {
+describe("CardCheckout pay confirmation", () => {
+  it("opens confirmation as soon as payment completes", async () => {
     confirmPayment.mockResolvedValue({
       paymentIntent: { id: "pi_test_123" },
     });
@@ -129,28 +128,15 @@ describe("CardCheckout pay loader", () => {
       expect(screen.getByTestId("payment-element")).toBeTruthy();
     });
 
-    vi.useFakeTimers();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /pay and confirm booking/i }));
-    });
+    fireEvent.click(screen.getByRole("button", { name: /pay and confirm booking/i }));
 
-    expect(screen.getByRole("status")).toBeTruthy();
-    expect(screen.getByText(/confirming your payment/i)).toBeTruthy();
-    expect(screen.getByRole("status").querySelector("img")?.getAttribute("src")).toBe("/pay-loading-sauna.gif");
-    expect(push).not.toHaveBeenCalled();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(999);
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/book/confirmation?reference=ES-2040-001");
     });
-    expect(push).not.toHaveBeenCalled();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1);
-    });
-    expect(push).toHaveBeenCalledWith("/book/confirmation?reference=ES-2040-001");
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("dismisses the loader and shows an error when payment fails", async () => {
+  it("shows an error when payment fails", async () => {
     confirmPayment.mockResolvedValue({
       error: { message: "Your card was declined." },
     });

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
-import { SAUNA_LOADER_MS, SaunaLoadingOverlay, waitForMs } from "@/components/sauna-loading-overlay";
 import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, getDailyRate, stayLengthNote, toDateKey } from "@/lib/pricing";
 import { useBooking } from "@/lib/booking-store";
 import {
@@ -46,7 +45,6 @@ export function BookingCalendar() {
   const now = useMemo(() => new Date(), []);
   const [stays, setStays] = useState<StayWindow[]>([]);
   const [availabilityReady, setAvailabilityReady] = useState(false);
-  const [showLoader, setShowLoader] = useState(true);
   const initial = searchParams.get("date");
   const hasValidInitial = Boolean(
     initial &&
@@ -59,8 +57,7 @@ export function BookingCalendar() {
 
   useEffect(() => {
     let cancelled = false;
-    const minLoader = waitForMs(SAUNA_LOADER_MS);
-    const availability = fetch("/api/availability")
+    void fetch("/api/availability")
       .then(async (response) => {
         if (!response.ok) throw new Error("unavailable");
         const body = await response.json() as { stays?: Array<{ checkInAt: string; checkOutAt: string }> };
@@ -69,14 +66,12 @@ export function BookingCalendar() {
           checkOutAt: new Date(stay.checkOutAt),
         }));
       })
-      .catch(() => [] as StayWindow[]);
-
-    void Promise.all([availability, minLoader]).then(([nextStays]) => {
-      if (cancelled) return;
-      setStays(nextStays);
-      setAvailabilityReady(true);
-      setShowLoader(false);
-    });
+      .catch(() => [] as StayWindow[])
+      .then((nextStays) => {
+        if (cancelled) return;
+        setStays(nextStays);
+        setAvailabilityReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -207,7 +202,6 @@ export function BookingCalendar() {
 
   return (
     <div className="container booking-layout">
-      <SaunaLoadingOverlay open={showLoader} message="Checking availability" />
       <section aria-labelledby="calendar-heading">
         <div className="calendar-head">
           <button className="icon-button" type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">‹</button>
