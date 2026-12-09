@@ -418,36 +418,6 @@ textarea.input { min-height: 120px; resize: vertical; }
 }
 .agreement-doc-compact .agreement-doc-title { font-size: 26px; }
 .agreement-doc-compact .agreement-section h3 { font-size: 18px; }
-.sauna-loading-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  /* Light veil so ~80% of the page remains visible underneath. */
-  background: rgba(11, 12, 11, 0.2);
-}
-.sauna-loading-panel {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  width: min(100%, 200px);
-  text-align: center;
-}
-.sauna-loading-gif {
-  display: block;
-  /* ~1/4 of the prior 320px display size; stays centered via place-items. */
-  width: min(100%, 80px);
-  height: auto;
-  border-radius: 4px;
-}
-.sauna-loading-copy {
-  margin: 0;
-  color: var(--gold-light);
-  font: 400 13px Georgia, serif;
-  letter-spacing: .04em;
-}
 .site-footer { padding: 70px 0; border-top: 1px solid var(--line); background: #090a09; }
 .site-footer .logo-mark { height: 76px; }
 .site-footer nav { display: grid; gap: 10px; }
