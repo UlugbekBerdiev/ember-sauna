@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { PageFrame } from "@/components/page-frame";
-import { ServiceAreaLinks } from "@/components/service-area-links";
 import { ServiceAreaMap } from "@/components/service-area-map";
 import { ServiceAreaRegions } from "@/components/service-area-regions";
 import { SpecialPackageRequestCtas } from "@/components/special-package-request-ctas";
@@ -68,15 +67,6 @@ export default function ServiceAreaPage() {
       title="Service area"
       intro={`Wood-fired mobile sauna delivery across ${SERVICE_AREA_STATES}. Hub in ${SERVICE_AREA_HUB.label}—free delivery within ${FREE_DELIVERY_MILES} miles.`}
     >
-      <section className="section service-area-jump" aria-label="Jump to a region">
-        <div className="container">
-          <ServiceAreaLinks />
-          <p className="service-area-jump-note">
-            Select a region to jump to its details, or explore the full map and process below.
-          </p>
-        </div>
-      </section>
-
       <section className="section section-dark" aria-labelledby="regions-heading">
         <div className="container">
           <div className="section-header">

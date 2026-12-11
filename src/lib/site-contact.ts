@@ -89,6 +89,9 @@ export const SERVICE_AREA_REGIONS: readonly ServiceAreaRegion[] = [
 /** Compact region line for hero CTAs and other tight placements. */
 export const SERVICE_AREA_STATES = SERVICE_AREA_REGIONS.map((region) => region.code).join(" · ");
 
+/** Single home CTA label — order is MD VA DC WV per product copy. */
+export const SERVICE_AREA_BUTTON_LABEL = "Service - MD VA DC WV";
+
 export const SERVICE_AREA_PATH = "/service-area";
 
 export function serviceAreaHref(regionId?: ServiceAreaRegionId) {

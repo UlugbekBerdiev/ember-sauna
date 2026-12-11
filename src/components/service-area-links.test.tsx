@@ -23,19 +23,10 @@ describe("ServiceAreaLinks", () => {
     cleanup();
   });
 
-  it("renders green region buttons that deep-link to the service area page", () => {
+  it("renders one green service-area button linking to /service-area", () => {
     render(<ServiceAreaLinks />);
 
-    const links = screen.getAllByRole("link").map((link) => ({
-      label: link.getAttribute("aria-label"),
-      href: link.getAttribute("href"),
-    }));
-
-    expect(links).toEqual([
-      { label: "Maryland service area", href: "/service-area#md" },
-      { label: "Virginia service area", href: "/service-area#va" },
-      { label: "West Virginia service area", href: "/service-area#wv" },
-      { label: "Washington, D.C. service area", href: "/service-area#dc" },
-    ]);
+    const link = screen.getByRole("link", { name: "Service - MD VA DC WV" });
+    expect(link.getAttribute("href")).toBe("/service-area");
   });
 });

@@ -643,29 +643,21 @@ textarea.input { min-height: 120px; resize: vertical; }
 .home-hero-actions { display: flex; align-items: flex-start; gap: 28px; margin-top: 34px; }
 .home-hero-actions > .home-text-link { margin-top: 16px; }
 .home-hero-book { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; flex-shrink: 0; }
-.service-area-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .service-area-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 34px;
-  min-width: 48px;
-  padding: 6px 14px;
+  padding: 6px 16px;
   border: 1px solid #3d8f5a;
   border-radius: 10px;
   background: #3d8f5a;
   color: #fff;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .14em;
-  text-transform: uppercase;
+  letter-spacing: .08em;
+  text-transform: none;
+  white-space: nowrap;
   transition: background .2s, border-color .2s, color .2s, transform .2s;
 }
 .service-area-chip:hover {
@@ -805,9 +797,6 @@ textarea.input { min-height: 120px; resize: vertical; }
   }
   .home-hero-mobile-cta .home-hero-service-area {
     pointer-events: auto;
-    justify-content: center;
-  }
-  .home-hero-mobile-cta .service-area-chip {
     box-shadow: 0 2px 14px rgba(0, 0, 0, .35);
   }
   .home-hero-copy { order: 2; padding: 48px 20px 36px; }
@@ -848,14 +837,6 @@ textarea.input { min-height: 120px; resize: vertical; }
 }
 
 /* Service area page */
-.service-area-jump { padding-top: 36px; padding-bottom: 28px; }
-.service-area-jump .service-area-links { justify-content: flex-start; }
-.service-area-jump-note {
-  margin: 16px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-  max-width: 540px;
-}
 .service-region-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -996,8 +977,12 @@ textarea.input { min-height: 120px; resize: vertical; }
   .service-process-list h3 { font-size: 20px; }
   .service-region { padding: 22px 18px; }
   .service-region-name { font-size: 24px; }
-  .service-area-jump .service-area-links { justify-content: center; }
-  .service-area-jump-note { text-align: center; margin-inline: auto; }
+  .home-hero-mobile-cta .home-hero-service-area {
+    max-width: min(100%, 320px);
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+  }
 }
 
 @media (max-width: 900px) {
