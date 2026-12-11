@@ -76,6 +76,29 @@ describe("BookingCalendar closed-day overlap", () => {
     expect(screen.getByLabelText(/check-out time/i)).toBeTruthy();
   });
 
+  it("defaults one-day check-in to 5 PM and checkout two hours earlier", async () => {
+    mockAvailability([]);
+    renderCalendar();
+
+    await waitFor(() => {
+      expect(screen.getByRole("gridcell", { name: /december 20/i })).toHaveProperty("disabled", false);
+    });
+
+    fireEvent.click(screen.getByRole("gridcell", { name: /december 20/i }));
+
+    const checkIn = screen.getByLabelText(/check-in time/i) as HTMLSelectElement;
+    const checkOut = screen.getByLabelText(/check-out time/i) as HTMLSelectElement;
+    expect(checkIn.value).toBe("17:00");
+    expect(checkOut.value).toBe("15:00");
+    expect([...checkOut.options].map((option) => option.value).filter(Boolean)).toEqual([
+      "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00",
+    ]);
+
+    fireEvent.change(checkIn, { target: { value: "16:00" } });
+    expect((screen.getByLabelText(/check-out time/i) as HTMLSelectElement).value).toBe("14:00");
+    expect(screen.getByRole("button", { name: /continue/i })).toHaveProperty("disabled", false);
+  });
+
   it("still allows an open multi-day range with times and pricing", async () => {
     mockAvailability([]);
     renderCalendar();
@@ -92,6 +115,8 @@ describe("BookingCalendar closed-day overlap", () => {
 
     expect(dec20.getAttribute("aria-selected")).toBe("true");
     expect(dec21.getAttribute("aria-selected")).toBe("true");
+    expect((screen.getByLabelText(/check-in time/i) as HTMLSelectElement).value).toBe("17:00");
+    expect((screen.getByLabelText(/check-out time/i) as HTMLSelectElement).value).toBe("16:00");
 
     fireEvent.change(screen.getByLabelText(/check-in time/i), { target: { value: "08:00" } });
     fireEvent.change(screen.getByLabelText(/check-out time/i), { target: { value: "17:00" } });

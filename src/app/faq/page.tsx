@@ -51,9 +51,11 @@ const faqs: FaqItem[] = [
     answer: (
       <>
         Rental days follow elapsed time from check-in to check-out: 24 hours or less is billed as one
-        day. Check in any time from 8:00 AM to 10:00 PM. Check-out is available from 7:00 AM to 10:00 PM
-        on your final day. By default, checkout is set to one hour before your check-in time on that
-        last day — you can adjust it within the allowed window when you book.
+        day. Check in any time from 8:00 AM to 10:00 PM (default 5:00 PM). Check-out is available from
+        7:00 AM to 10:00 PM on your final day. One-day stays default to checkout two hours before your
+        check-in time the next day and cannot check out later than that window. Multi-day stays default
+        to one hour before check-in on the last day — you can adjust within the allowed window when you
+        book.
       </>
     ),
   },
