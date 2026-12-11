@@ -10,6 +10,14 @@ export const CHECK_OUT_OPTIONS = Array.from({ length: 16 }, (_, index) => {
   return `${String(hour).padStart(2, "0")}:00`;
 });
 
+export const DEFAULT_CHECK_IN_TIME = "17:00";
+
+/** One-day stays leave two service hours before the next same-hour check-in. */
+export const ONE_DAY_CHECKOUT_BUFFER_HOURS = 2;
+
+/** Multi-day stays keep the existing one-hour buffer before check-in. */
+export const MULTI_DAY_CHECKOUT_BUFFER_HOURS = 1;
+
 export const BUSINESS_TIME_ZONE = "America/New_York";
 
 export const TURNOVER_MS = 3 * 60 * 60 * 1000;
@@ -55,17 +63,29 @@ export function checkoutDateKey(dateKeys: string[]) {
   return toDateKey(lastDate);
 }
 
-export function defaultCheckOutTime(checkInTime: string) {
+export function defaultCheckOutTime(checkInTime: string, selectedDayCount = 2) {
   const hour = Number(checkInTime.slice(0, 2));
   if (!Number.isInteger(hour) || hour < 1) return "";
-  return `${String(hour - 1).padStart(2, "0")}:00`;
+  const buffer = selectedDayCount <= 1
+    ? ONE_DAY_CHECKOUT_BUFFER_HOURS
+    : MULTI_DAY_CHECKOUT_BUFFER_HOURS;
+  const outHour = hour - buffer;
+  if (outHour < 0) return "";
+  return `${String(outHour).padStart(2, "0")}:00`;
+}
+
+/** Latest allowed checkout for the selection, or null when multi-day has no extra cap. */
+export function maxCheckOutTime(dateKeys: string[], checkInTime: string) {
+  const unique = [...new Set(dateKeys)].filter(isValidDateKey);
+  if (unique.length !== 1) return null;
+  return defaultCheckOutTime(checkInTime, 1) || null;
 }
 
 export function defaultStaySchedule(dateKeys: string[], checkInTime = ""): BookingSchedule | null {
   const sortedDates = [...new Set(dateKeys)].filter(isValidDateKey).sort();
   if (!sortedDates.length) return null;
-  const inTime = CHECK_IN_OPTIONS.includes(checkInTime) ? checkInTime : CHECK_IN_OPTIONS[0];
-  const outTime = defaultCheckOutTime(inTime);
+  const inTime = CHECK_IN_OPTIONS.includes(checkInTime) ? checkInTime : DEFAULT_CHECK_IN_TIME;
+  const outTime = defaultCheckOutTime(inTime, sortedDates.length);
   const checkoutKey = checkoutDateKey(sortedDates);
   if (!outTime || !checkoutKey) return null;
   const firstDate = fromDateKey(sortedDates[0]);
@@ -99,10 +119,12 @@ export function calculateBookingSchedule(
   if (!dateKeys.length || !checkInTime || !checkOutTime) return null;
 
   const sortedDates = [...new Set(dateKeys)].sort();
+  const maxOut = maxCheckOutTime(sortedDates, checkInTime);
   if (
     sortedDates.some((dateKey) => !isBookingDateSelectable(dateKey, now, stays)) ||
     !getAvailableCheckInOptions(sortedDates[0], now, stays).includes(checkInTime) ||
-    !CHECK_OUT_OPTIONS.includes(checkOutTime)
+    !CHECK_OUT_OPTIONS.includes(checkOutTime) ||
+    (maxOut !== null && checkOutTime > maxOut)
   ) {
     return null;
   }
@@ -159,9 +181,11 @@ export function checkOutOptionsForSelection(
 ) {
   const window = openSelection(dateKeys, now, stays);
   if (!window || !window.opening.includes(checkInTime)) return [];
-  return CHECK_OUT_OPTIONS.filter((time) =>
-    checkoutFits(window.checkInKey, checkInTime, window.checkoutKey, time, window.blocks),
-  );
+  const maxOut = maxCheckOutTime(dateKeys, checkInTime);
+  return CHECK_OUT_OPTIONS.filter((time) => {
+    if (maxOut !== null && time > maxOut) return false;
+    return checkoutFits(window.checkInKey, checkInTime, window.checkoutKey, time, window.blocks);
+  });
 }
 
 export function checkInOptionsForSelection(
@@ -171,11 +195,13 @@ export function checkInOptionsForSelection(
 ) {
   const window = openSelection(dateKeys, now, stays);
   if (!window) return [];
-  return window.opening.filter((time) =>
-    CHECK_OUT_OPTIONS.some((checkout) =>
-      checkoutFits(window.checkInKey, time, window.checkoutKey, checkout, window.blocks),
-    ),
-  );
+  return window.opening.filter((time) => {
+    const maxOut = maxCheckOutTime(dateKeys, time);
+    return CHECK_OUT_OPTIONS.some((checkout) => {
+      if (maxOut !== null && checkout > maxOut) return false;
+      return checkoutFits(window.checkInKey, time, window.checkoutKey, checkout, window.blocks);
+    });
+  });
 }
 
 export function formatClock(time: string) {
@@ -273,11 +299,13 @@ function singleDayStartOptions(dateKey: string, now: Date, stays: StayWindow[]) 
   const checkoutKey = checkoutDateKey([dateKey]);
   if (!checkoutKey) return [];
   const blocks = stayBlocks(stays);
-  return opening.filter((time) =>
-    CHECK_OUT_OPTIONS.some((checkout) =>
-      checkoutFits(dateKey, time, checkoutKey, checkout, blocks),
-    ),
-  );
+  return opening.filter((time) => {
+    const maxOut = defaultCheckOutTime(time, 1);
+    if (!maxOut) return false;
+    return CHECK_OUT_OPTIONS.some((checkout) =>
+      checkout <= maxOut && checkoutFits(dateKey, time, checkoutKey, checkout, blocks),
+    );
+  });
 }
 
 function stayBlocks(stays: StayWindow[]) {

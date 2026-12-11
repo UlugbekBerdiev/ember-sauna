@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, BookingStatus, PaymentStatus } from "../src/generated/prisma/client";
-import { calculateBookingSchedule } from "../src/lib/booking-time";
+import { calculateBookingSchedule, defaultCheckOutTime } from "../src/lib/booking-time";
 import { billableDateKeys, calculateRentalPrice, fromDateKey } from "../src/lib/pricing";
 import { hashAdminPassword } from "../src/lib/admin-auth";
 import { promoExpiresInOneMonth } from "../src/lib/promo-code";
@@ -86,11 +86,11 @@ const samples: SampleBooking[] = [
 
 async function main() {
   for (const sample of samples) {
-    const checkoutHour = Number(sample.checkInTime.slice(0, 2)) - 1;
+    const checkOutTime = defaultCheckOutTime(sample.checkInTime, sample.dateKeys.length);
     const schedule = calculateBookingSchedule(
       sample.dateKeys,
       sample.checkInTime,
-      `${String(checkoutHour).padStart(2, "0")}:00`,
+      checkOutTime,
       new Date("2026-11-01T12:00:00Z"),
     );
     if (!schedule) throw new Error(`Invalid fake schedule for ${sample.reference}.`);

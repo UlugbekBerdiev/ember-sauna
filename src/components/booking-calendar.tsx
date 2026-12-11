@@ -11,12 +11,26 @@ import {
   checkoutDateKey,
   checkInOptionsForSelection,
   checkOutOptionsForSelection,
+  DEFAULT_CHECK_IN_TIME,
+  defaultCheckOutTime,
   defaultStaySchedule,
   formatClock,
   isBookingDateSelectable,
   isDateOccupied,
   type StayWindow,
 } from "@/lib/booking-time";
+
+function pickDefaultCheckIn(options: string[]) {
+  if (options.includes(DEFAULT_CHECK_IN_TIME)) return DEFAULT_CHECK_IN_TIME;
+  return "";
+}
+
+function pickDefaultCheckOut(dateKeys: string[], checkInTime: string, options: string[]) {
+  if (!checkInTime || !options.length) return "";
+  const preferred = defaultCheckOutTime(checkInTime, dateKeys.length);
+  if (options.includes(preferred)) return preferred;
+  return options.at(-1) ?? "";
+}
 
 const weekdays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
@@ -149,12 +163,20 @@ export function BookingCalendar() {
       : [];
     if (nextDateKeys.length && !nextOptions.length) return;
     setSelected(next);
+    const nextCheckIn = pickDefaultCheckIn(nextOptions);
+    const nextCheckOutOptions = nextCheckIn
+      ? checkOutOptionsForSelection(nextDateKeys, nextCheckIn, now, stays)
+      : [];
+    const nextCheckOut = pickDefaultCheckOut(nextDateKeys, nextCheckIn, nextCheckOutOptions);
+    const nextSchedule = nextCheckIn && nextCheckOut
+      ? calculateBookingSchedule(nextDateKeys, nextCheckIn, nextCheckOut, now, stays)
+      : null;
     updateBooking({
       dates: nextDateKeys,
-      checkInTime: "",
-      checkOutTime: "",
-      checkInAt: "",
-      checkOutAt: "",
+      checkInTime: nextCheckIn,
+      checkOutTime: nextCheckOut,
+      checkInAt: nextSchedule?.checkInAt ?? "",
+      checkOutAt: nextSchedule?.checkOutAt ?? "",
     });
   }
 
@@ -164,7 +186,14 @@ export function BookingCalendar() {
 
   function changeCheckInTime(value: string) {
     const options = value ? checkOutOptionsForSelection(selectedDateKeys, value, now, stays) : [];
-    const nextCheckOut = options.includes(checkOutTime) ? checkOutTime : "";
+    const oneDay = selectedDateKeys.length === 1;
+    const nextCheckOut = !value
+      ? ""
+      : oneDay
+        ? pickDefaultCheckOut(selectedDateKeys, value, options)
+        : options.includes(checkOutTime)
+          ? checkOutTime
+          : pickDefaultCheckOut(selectedDateKeys, value, options);
     const nextSchedule = value && nextCheckOut
       ? calculateBookingSchedule(selectedDateKeys, value, nextCheckOut, now, stays)
       : null;

@@ -5,11 +5,13 @@ import {
   CHECK_OUT_OPTIONS,
   checkInOptionsForSelection,
   checkOutOptionsForSelection,
+  DEFAULT_CHECK_IN_TIME,
   defaultCheckOutTime,
   defaultStaySchedule,
   getAvailableCheckInOptions,
   isBookingDateSelectable,
   isDateOccupied,
+  maxCheckOutTime,
 } from "./booking-time";
 
 describe("booking schedule", () => {
@@ -19,15 +21,16 @@ describe("booking schedule", () => {
     expect(CHECK_IN_OPTIONS).toHaveLength(15);
     expect(CHECK_IN_OPTIONS[0]).toBe("08:00");
     expect(CHECK_IN_OPTIONS.at(-1)).toBe("22:00");
+    expect(DEFAULT_CHECK_IN_TIME).toBe("17:00");
   });
 
   it("requires a chosen check-in and check-out time", () => {
     expect(CHECK_OUT_OPTIONS[0]).toBe("07:00");
     expect(CHECK_OUT_OPTIONS.at(-1)).toBe("22:00");
     expect(calculateBookingSchedule(["2026-11-15"], "", "07:00", beforeExamples)).toBeNull();
-    expect(calculateBookingSchedule(["2026-11-15"], "08:00", "", beforeExamples)).toBeNull();
-    expect(calculateBookingSchedule(["2026-11-15"], "08:00", "07:00", beforeExamples)).toEqual({
-      checkInAt: "2026-11-15T08:00:00",
+    expect(calculateBookingSchedule(["2026-11-15"], "09:00", "", beforeExamples)).toBeNull();
+    expect(calculateBookingSchedule(["2026-11-15"], "09:00", "07:00", beforeExamples)).toEqual({
+      checkInAt: "2026-11-15T09:00:00",
       checkOutAt: "2026-11-16T07:00:00",
     });
   });
@@ -39,17 +42,41 @@ describe("booking schedule", () => {
     });
   });
 
-  it("defaults checkout to one hour before check-in on the checkout date", () => {
-    expect(defaultCheckOutTime("08:00")).toBe("07:00");
+  it("defaults one-day checkout two hours before check-in and multi-day one hour before", () => {
+    expect(defaultCheckOutTime("16:00", 1)).toBe("14:00");
+    expect(defaultCheckOutTime("17:00", 1)).toBe("15:00");
+    expect(defaultCheckOutTime("08:00", 1)).toBe("06:00");
+    expect(defaultCheckOutTime("08:00", 2)).toBe("07:00");
     expect(defaultCheckOutTime("17:00")).toBe("16:00");
+    expect(maxCheckOutTime(["2026-11-15"], "16:00")).toBe("14:00");
+    expect(maxCheckOutTime(["2026-11-15", "2026-11-16"], "16:00")).toBeNull();
+    expect(defaultStaySchedule(["2026-12-04"])).toEqual({
+      checkInAt: "2026-12-04T17:00:00",
+      checkOutAt: "2026-12-05T15:00:00",
+    });
     expect(defaultStaySchedule(["2026-12-04", "2026-12-05"])).toEqual({
-      checkInAt: "2026-12-04T08:00:00",
-      checkOutAt: "2026-12-05T07:00:00",
+      checkInAt: "2026-12-04T17:00:00",
+      checkOutAt: "2026-12-05T16:00:00",
     });
     expect(defaultStaySchedule(["2026-11-20", "2026-11-21", "2026-11-22"], "17:00")).toEqual({
       checkInAt: "2026-11-20T17:00:00",
       checkOutAt: "2026-11-22T16:00:00",
     });
+  });
+
+  it("caps one-day checkout at two hours before check-in", () => {
+    expect(checkOutOptionsForSelection(["2026-11-15"], "16:00", beforeExamples)).toEqual([
+      "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00",
+    ]);
+    expect(checkOutOptionsForSelection(["2026-11-15"], "16:00", beforeExamples)).not.toContain("15:00");
+    expect(calculateBookingSchedule(["2026-11-15"], "16:00", "14:00", beforeExamples)).toEqual({
+      checkInAt: "2026-11-15T16:00:00",
+      checkOutAt: "2026-11-16T14:00:00",
+    });
+    expect(calculateBookingSchedule(["2026-11-15"], "16:00", "15:00", beforeExamples)).toBeNull();
+    // 8 AM check-in has no checkout ≤ 6 AM in the offered window.
+    expect(checkInOptionsForSelection(["2026-11-15"], beforeExamples)).not.toContain("08:00");
+    expect(checkOutOptionsForSelection(["2026-11-15"], "08:00", beforeExamples)).toEqual([]);
   });
 
   it("checks out on the last selected day for a three-day booking", () => {
@@ -60,9 +87,9 @@ describe("booking schedule", () => {
   });
 
   it("crosses month and year boundaries for single-day bookings", () => {
-    expect(calculateBookingSchedule(["2026-11-30"], "17:00", "16:00", beforeExamples)?.checkOutAt).toBe("2026-12-01T16:00:00");
-    expect(calculateBookingSchedule(["2026-12-31"], "08:00", "07:00", beforeExamples)).toEqual({
-      checkInAt: "2026-12-31T08:00:00",
+    expect(calculateBookingSchedule(["2026-11-30"], "17:00", "15:00", beforeExamples)?.checkOutAt).toBe("2026-12-01T15:00:00");
+    expect(calculateBookingSchedule(["2026-12-31"], "09:00", "07:00", beforeExamples)).toEqual({
+      checkInAt: "2026-12-31T09:00:00",
       checkOutAt: "2027-01-01T07:00:00",
     });
   });
@@ -99,12 +126,12 @@ describe("booking schedule", () => {
     expect(isDateOccupied("2026-11-19", [stay])).toBe(false);
     expect(isBookingDateSelectable("2026-11-18", beforeExamples, [stay])).toBe(false);
     expect(getAvailableCheckInOptions("2026-11-19", beforeExamples, [stay])[0]).toBe("10:00");
-    expect(calculateBookingSchedule(["2026-11-19"], "09:00", "08:00", beforeExamples, [stay])).toBeNull();
-    expect(calculateBookingSchedule(["2026-11-19"], "10:00", "09:00", beforeExamples, [stay])).toEqual({
+    expect(calculateBookingSchedule(["2026-11-19"], "09:00", "07:00", beforeExamples, [stay])).toBeNull();
+    expect(calculateBookingSchedule(["2026-11-19"], "10:00", "08:00", beforeExamples, [stay])).toEqual({
       checkInAt: "2026-11-19T10:00:00",
-      checkOutAt: "2026-11-20T09:00:00",
+      checkOutAt: "2026-11-20T08:00:00",
     });
-    expect(calculateBookingSchedule(["2026-11-17"], "08:00", "07:00", beforeExamples, [stay])).toBeNull();
+    expect(calculateBookingSchedule(["2026-11-17"], "09:00", "07:00", beforeExamples, [stay])).toBeNull();
   });
 
   it("closes a day when every check-in would run into the next booking", () => {
@@ -144,8 +171,9 @@ describe("booking schedule", () => {
     expect(calculateBookingSchedule(["2026-12-30", "2026-12-31"], "08:00", "22:00", morning, stays)).toBeNull();
     // Single-day Dec 30 still works; overnight checkout is Dec 31 and must clear the Jan 1 hold.
     expect(checkInOptionsForSelection(["2026-12-30"], morning, stays).length).toBeGreaterThan(0);
-    expect(checkOutOptionsForSelection(["2026-12-30"], "08:00", morning, stays)).toContain("07:00");
-    expect(checkOutOptionsForSelection(["2026-12-30"], "08:00", morning, stays)).toContain("22:00");
+    expect(checkOutOptionsForSelection(["2026-12-30"], "17:00", morning, stays)).toContain("07:00");
+    expect(checkOutOptionsForSelection(["2026-12-30"], "17:00", morning, stays)).toContain("15:00");
+    expect(checkOutOptionsForSelection(["2026-12-30"], "17:00", morning, stays)).not.toContain("16:00");
   });
 
   it("rejects ranges that drag through booked or closed days", () => {
@@ -201,11 +229,12 @@ describe("booking schedule", () => {
 
   it("validates dates and times in the schedule helper", () => {
     const eightThirtyAm = new Date("2026-07-15T12:30:00Z");
-    expect(calculateBookingSchedule([], "08:00", "07:00", eightThirtyAm)).toBeNull();
-    expect(calculateBookingSchedule(["2026-07-14"], "08:00", "07:00", eightThirtyAm)).toBeNull();
+    expect(calculateBookingSchedule([], "09:00", "07:00", eightThirtyAm)).toBeNull();
+    expect(calculateBookingSchedule(["2026-07-14"], "09:00", "07:00", eightThirtyAm)).toBeNull();
     expect(calculateBookingSchedule(["2026-07-15"], "08:00", "07:00", eightThirtyAm)).toBeNull();
-    expect(calculateBookingSchedule(["2026-07-15"], "09:00", "08:00", eightThirtyAm)).not.toBeNull();
+    expect(calculateBookingSchedule(["2026-07-15"], "09:00", "07:00", eightThirtyAm)).not.toBeNull();
+    expect(calculateBookingSchedule(["2026-07-15"], "09:00", "08:00", eightThirtyAm)).toBeNull();
     expect(calculateBookingSchedule(["2026-07-16"], "07:00", "08:00", eightThirtyAm)).toBeNull();
-    expect(calculateBookingSchedule(["2026-02-30"], "09:00", "08:00", eightThirtyAm)).toBeNull();
+    expect(calculateBookingSchedule(["2026-02-30"], "09:00", "07:00", eightThirtyAm)).toBeNull();
   });
 });
