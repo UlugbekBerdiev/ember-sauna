@@ -11,7 +11,6 @@ import {
 import { calculateBookingSchedule } from "@/lib/booking-time";
 import { getAdminStatusLabel } from "@/lib/booking-status";
 import type { BookingStatus } from "@/generated/prisma/enums";
-import { DeliveryZipError, requireEligibleDeliveryZip } from "@/lib/delivery-zip";
 import { listOpenStays, lockOpenStays } from "@/lib/open-stays";
 import type { AgreementAcceptanceRecord } from "@/lib/customer-agreement";
 import { billableDateKeys, calculateRentalPrice, fromDateKey, toDateKey } from "@/lib/pricing";
@@ -271,15 +270,7 @@ function readGuest(input: RedeemInput) {
   const address = text(input.address ?? "", 120);
   const city = text(input.city ?? "", 60);
   const state = text(input.state ?? "", 2).toUpperCase();
-  let zip: string;
-  try {
-    zip = requireEligibleDeliveryZip(input.zip);
-  } catch (error) {
-    if (error instanceof DeliveryZipError) {
-      throw new PromoError(error.code, error.message);
-    }
-    throw error;
-  }
+  const zip = text(String(input.zip ?? ""), 10);
   const notes = text(input.notes ?? "", 500);
   const checkInTime = text(input.checkInTime ?? "", 5);
   const checkOutTime = text(input.checkOutTime ?? "", 5);
@@ -291,6 +282,7 @@ function readGuest(input: RedeemInput) {
     || address.length < 4
     || city.length < 2
     || !/^[A-Z]{2}$/.test(state)
+    || zip.length < 3
   ) {
     throw new PromoError("details", "Check the contact and delivery details, then try the code again.");
   }

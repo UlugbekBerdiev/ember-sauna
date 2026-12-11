@@ -2,13 +2,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { FramedPhoto } from "@/components/framed-photo";
 import { PageFrame } from "@/components/page-frame";
-import { OUTSIDE_DELIVERY_AREA_MESSAGE } from "@/lib/delivery-zip";
 import {
   COMPANY_ADDRESS,
+  FREE_DELIVERY_COPY,
   INSTAGRAM,
   PUBLIC_PHONE,
   SAUNA_CAPACITY,
-  SERVICE_AREA_COPY,
 } from "@/lib/site-contact";
 import { photoBySrc } from "@/lib/site-photos";
 
@@ -30,9 +29,9 @@ const faqs: FaqItem[] = [
     question: "Where do you deliver?",
     answer: (
       <>
-        {SERVICE_AREA_COPY} Choose dates when you{" "}
-        <Link href="/book">book online</Link>, and optionally check whether we deliver to your ZIP.{" "}
-        {OUTSIDE_DELIVERY_AREA_MESSAGE}{" "}
+        {FREE_DELIVERY_COPY} Anyone can{" "}
+        <Link href="/book">book online</Link>
+        {" "}— enter your delivery address when you check out. Questions? Call{" "}
         <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>.
       </>
     ),
@@ -90,10 +89,10 @@ const faqs: FaqItem[] = [
     question: "How do I book and pay?",
     answer: (
       <>
-        Start on the <Link href="/book">booking page</Link>: confirm your ZIP, choose dates and
-        check-in/check-out times, then enter delivery and contact details. Pay securely by card through
-        Stripe. You can apply a promo code at checkout; if a code does not cover the full
-        balance, the remainder is charged to your card.
+        Start on the <Link href="/book">booking page</Link>: choose dates and check-in/check-out
+        times, then enter delivery and contact details. Pay securely by card through Stripe. You can
+        apply a promo code at checkout; if a code does not cover the full balance, the remainder is
+        charged to your card.
       </>
     ),
   },

@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BookingShell } from "@/components/booking-shell";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
 import { useBooking } from "@/lib/booking-store";
-import { checkDeliveryZip } from "@/lib/delivery-zip";
+import { FREE_DELIVERY_COPY } from "@/lib/site-contact";
 
 export default function DetailsPage() {
   const router = useRouter();
   const { booking, updateBooking } = useBooking();
-  const [zipError, setZipError] = useState("");
   const field = (name: keyof typeof booking, label: string, options: { type?: string; autoComplete?: string; required?: boolean } = {}) => (
     <div className="field">
       <label htmlFor={name}>{label}</label>
@@ -25,12 +24,6 @@ export default function DetailsPage() {
       router.push("/book");
       return;
     }
-    const zipResult = checkDeliveryZip(booking.zip);
-    if (zipResult.status !== "eligible") {
-      setZipError(zipResult.message);
-      return;
-    }
-    setZipError("");
     router.push("/book/payment");
   }
 
@@ -39,7 +32,7 @@ export default function DetailsPage() {
       <section className="booking-panel" aria-labelledby="details-heading">
         <p className="eyebrow">Delivery and contact</p>
         <h1 id="details-heading">Where should we bring the heat?</h1>
-        <p>Enter your contact and delivery details. Delivery ZIP is checked when you continue to payment.</p>
+        <p>Enter your contact and delivery details. {FREE_DELIVERY_COPY}</p>
         <BookingScheduleSummary checkInAt={booking.checkInAt} checkOutAt={booking.checkOutAt} />
         <hr className="gold-rule" />
         <form className="form-grid" onSubmit={submit}>
@@ -63,13 +56,8 @@ export default function DetailsPage() {
               pattern="[0-9]{5}"
               value={booking.zip}
               required
-              onChange={(event) => {
-                setZipError("");
-                updateBooking({ zip: event.target.value });
-              }}
+              onChange={(event) => updateBooking({ zip: event.target.value })}
             />
-            <p className="placeholder-note">You can also <Link className="link-arrow" href="/book">check delivery for your ZIP</Link> on the dates page.</p>
-            {zipError && <p className="field-error" role="alert">{zipError}</p>}
           </div>
           <div className="field">
             <label htmlFor="notes">Delivery or access notes (optional)</label>
