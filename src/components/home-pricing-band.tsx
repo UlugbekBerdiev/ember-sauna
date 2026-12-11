@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { formatCurrency, formatMultiDayDiscountSummary, getDailyRateRows } from "@/lib/pricing";
 import { FREE_DELIVERY_COPY } from "@/lib/site-contact";
 import {
@@ -27,9 +26,6 @@ export function HomePricingBand() {
       <div className="home-pricing-band-inner">
         <header className="home-pricing-band-head">
           <h2 id="home-pricing-heading">Daily rental</h2>
-          <Link className="home-text-link dark" href="/pricing">
-            Full pricing <span aria-hidden="true">↗</span>
-          </Link>
         </header>
 
         <div className="home-pricing-block">

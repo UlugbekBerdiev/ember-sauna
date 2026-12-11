@@ -695,13 +695,11 @@ textarea.input { min-height: 120px; resize: vertical; }
 }
 .home-pricing-band-inner { max-width: 720px; margin-inline: auto; }
 .home-pricing-band-head {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
   margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #765034;
 }
 .home-pricing-band-head h2 {
   margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
 }
-.home-pricing-band .home-text-link.dark { color: #3d2a1c; border-bottom-color: #765034; }
 .home-pricing-block { margin: 0; }
 .home-pricing-block + .home-pricing-block {
   margin-top: 14px; padding-top: 12px; border-top: 1px solid #765034;
