@@ -7,6 +7,7 @@ import {
   COMPANY_ADDRESS,
   FREE_DELIVERY_COPY,
   FREE_DELIVERY_MILES,
+  OVER_RADIUS_FEE_PER_MILE_USD,
   PUBLIC_PHONE,
   SERVICE_AREA_HUB,
   SERVICE_AREA_STATES,
@@ -16,7 +17,7 @@ import { SPECIAL_PACKAGES } from "@/lib/special-packages";
 export const metadata = {
   title: "Service area",
   description:
-    `Ember Sauna Co. delivers across ${SERVICE_AREA_STATES}. Free delivery up to ${FREE_DELIVERY_MILES} miles from Damascus, MD.`,
+    `Ember Sauna Co. delivers across ${SERVICE_AREA_STATES}. Free delivery up to ${FREE_DELIVERY_MILES} miles from Damascus, MD; $${OVER_RADIUS_FEE_PER_MILE_USD} per mile one-way beyond that.`,
 };
 
 const deliverySteps = [
@@ -26,7 +27,7 @@ const deliverySteps = [
   },
   {
     title: "Delivery",
-    body: `We bring Ember to an approved, accessible spot. ${FREE_DELIVERY_COPY} Outside that radius, contact us to arrange the trip.`,
+    body: `We bring Ember to an approved, accessible spot. ${FREE_DELIVERY_COPY}`,
   },
   {
     title: "Check-in",
@@ -65,7 +66,7 @@ export default function ServiceAreaPage() {
       className="service-area-page"
       eyebrow="Where we go"
       title="Service area"
-      intro={`Wood-fired mobile sauna delivery across ${SERVICE_AREA_STATES}. Hub in ${SERVICE_AREA_HUB.label}—free delivery within ${FREE_DELIVERY_MILES} miles.`}
+      intro={`Wood-fired mobile sauna delivery across ${SERVICE_AREA_STATES}. Hub in ${SERVICE_AREA_HUB.label}—free within ${FREE_DELIVERY_MILES} miles, then $${OVER_RADIUS_FEE_PER_MILE_USD} per mile one-way.`}
     >
       <section className="section section-dark" aria-labelledby="regions-heading">
         <div className="container">
@@ -73,8 +74,8 @@ export default function ServiceAreaPage() {
             <p className="eyebrow">MD · VA · WV · DC</p>
             <h2 className="title" id="regions-heading">Regions we serve</h2>
             <p className="lead">
-              No ZIP allowlist—book with your address. Free delivery applies inside the Damascus radius;
-              farther trips can be planned with us.
+              No ZIP allowlist—book with your address. Delivery is free within {FREE_DELIVERY_MILES} miles of
+              Damascus; beyond that, a ${OVER_RADIUS_FEE_PER_MILE_USD} per mile one-way fee applies.
             </p>
           </div>
           <ServiceAreaRegions />
@@ -84,11 +85,11 @@ export default function ServiceAreaPage() {
       <section className="section" aria-labelledby="map-heading">
         <div className="container">
           <div className="section-header">
-            <p className="eyebrow">Free delivery radius</p>
+            <p className="eyebrow">Coverage map</p>
             <h2 className="title" id="map-heading">Damascus hub</h2>
             <p className="lead">
-              Centered on {SERVICE_AREA_HUB.label}. The green circle marks about {FREE_DELIVERY_MILES} miles
-              of free delivery from our yard.
+              Centered on {SERVICE_AREA_HUB.label}. Free delivery within about {FREE_DELIVERY_MILES} miles of
+              our yard; farther deliveries add a ${OVER_RADIUS_FEE_PER_MILE_USD} per mile one-way fee.
             </p>
           </div>
           <ServiceAreaMap />

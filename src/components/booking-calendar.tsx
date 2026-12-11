@@ -283,7 +283,7 @@ export function BookingCalendar() {
           <hr className="gold-rule" />
           <div className="summary-line summary-total"><p>Total</p><p>{formatCurrency(pricing.total)}</p></div>
           <button className="button" type="button" disabled={!schedule} onClick={continueBooking}>Continue</button>
-          <p className="placeholder-note">Rental only. No unapproved delivery fee, tax, deposit, or extras are included.</p>
+          <p className="placeholder-note">Rental only. Delivery beyond 30 miles may add a $2 per mile one-way fee. Tax, deposit, or extras are not auto-included unless listed.</p>
         </div>
       </aside>
     </div>
