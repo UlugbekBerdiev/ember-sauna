@@ -28,7 +28,10 @@ export const INSTAGRAM = {
   href: "https://www.instagram.com/ember_saunaco/",
 } as const;
 
-export const SERVICE_AREA_COPY =
-  "Serving Germantown, Gaithersburg, and nearby Maryland communities.";
+/** Free-delivery radius; shown on book/details and shared site copy. */
+export const FREE_DELIVERY_COPY =
+  "Delivery is free up to 30 miles from Damascus, MD.";
+
+export const SERVICE_AREA_COPY = FREE_DELIVERY_COPY;
 
 export const SAUNA_CAPACITY = "Up to 6 people";

@@ -10,12 +10,10 @@ import { PromoCheckout, type PromoQuote } from "@/components/promo-checkout";
 import { useBooking } from "@/lib/booking-store";
 import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, stayLengthNote } from "@/lib/pricing";
 import { defaultStaySchedule } from "@/lib/booking-time";
-import { checkDeliveryZip } from "@/lib/delivery-zip";
 import { AGREEMENT_REQUIRED_MESSAGE } from "@/lib/customer-agreement";
 
 export default function PaymentPage() {
   const { booking } = useBooking();
-  const zipResult = checkDeliveryZip(booking.zip);
   const pricedSchedule = booking.checkInAt && booking.checkOutAt
     ? { checkInAt: booking.checkInAt, checkOutAt: booking.checkOutAt }
     : defaultStaySchedule(booking.dates, booking.checkInTime);
@@ -41,40 +39,31 @@ export default function PaymentPage() {
         <section className="booking-panel" style={{margin: 0}} aria-labelledby="payment-heading">
           <p className="eyebrow">Secure card payment</p>
           <h1 id="payment-heading">Complete your booking</h1>
-          {zipResult.status === "eligible" ? (
-            <>
-              <PromoCheckout
-                key={datesKey}
-                booking={booking}
-                agreementAccepted={agreementAccepted}
-                onAgreementBlocked={markAgreementBlocked}
-                onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)}
-              />
-              <CustomerAgreementCheckout
-                checked={agreementAccepted}
-                error={agreementError}
-                onChange={(checked) => {
-                  setAgreementAccepted(checked);
-                  if (checked) setAgreementError("");
-                }}
-              />
-              {total > 0 && (
-                <CardCheckout
-                  booking={booking}
-                  code={activePromo?.code ?? ""}
-                  amountCents={total}
-                  agreementAccepted={agreementAccepted}
-                  onAgreementBlocked={markAgreementBlocked}
-                />
-              )}
-              <div className="booking-actions"><Link className="link-arrow" href="/book/details">← Back to details</Link></div>
-            </>
-          ) : (
-            <div className="checkout-placeholder">
-              <p className="field-error">{zipResult.message}</p>
-              <Link className="link-arrow" href="/book">Check delivery eligibility →</Link>
-            </div>
+          <PromoCheckout
+            key={datesKey}
+            booking={booking}
+            agreementAccepted={agreementAccepted}
+            onAgreementBlocked={markAgreementBlocked}
+            onQuote={(quote) => setPromo(quote ? { datesKey, quote } : null)}
+          />
+          <CustomerAgreementCheckout
+            checked={agreementAccepted}
+            error={agreementError}
+            onChange={(checked) => {
+              setAgreementAccepted(checked);
+              if (checked) setAgreementError("");
+            }}
+          />
+          {total > 0 && (
+            <CardCheckout
+              booking={booking}
+              code={activePromo?.code ?? ""}
+              amountCents={total}
+              agreementAccepted={agreementAccepted}
+              onAgreementBlocked={markAgreementBlocked}
+            />
           )}
+          <div className="booking-actions"><Link className="link-arrow" href="/book/details">← Back to details</Link></div>
         </section>
         <aside className="summary-card">
           <div className="summary-content">

@@ -22,7 +22,7 @@ export default function Home() {
             </div>
             <div className="home-hero-facts" aria-label="Rental details">
               <div><span>From</span><strong>$350 / day</strong></div>
-              <div><span>Serving</span><strong>Germantown &amp; nearby</strong></div>
+              <div><span>Free delivery</span><strong>Up to 30 mi</strong></div>
               <div><span>Capacity</span><strong>{SAUNA_CAPACITY}</strong></div>
               <div><span>Stay longer</span><strong>Save up to 40%</strong></div>
             </div>
