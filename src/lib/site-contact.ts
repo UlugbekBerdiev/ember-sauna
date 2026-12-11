@@ -34,4 +34,7 @@ export const FREE_DELIVERY_COPY =
 
 export const SERVICE_AREA_COPY = FREE_DELIVERY_COPY;
 
+/** Compact region line for hero CTAs and other tight placements. */
+export const SERVICE_AREA_STATES = "MD · VA · WV · DC";
+
 export const SAUNA_CAPACITY = "Up to 6 people";

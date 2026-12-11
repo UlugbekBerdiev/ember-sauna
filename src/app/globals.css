@@ -640,7 +640,17 @@ textarea.input { min-height: 120px; resize: vertical; }
 }
 .home-hero h1 { font-size: clamp(26px, 3vw, 47px); }
 .home-hero-lead { max-width: 480px; margin: 28px 0 0; color: #d2cec5; font-size: clamp(16px, 1.5vw, 20px); line-height: 1.6; }
-.home-hero-actions { display: flex; align-items: center; gap: 28px; margin-top: 34px; }
+.home-hero-actions { display: flex; align-items: flex-start; gap: 28px; margin-top: 34px; }
+.home-hero-actions > .home-text-link { margin-top: 16px; }
+.home-hero-book { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; flex-shrink: 0; }
+.home-hero-service-area {
+  margin: 0;
+  color: #c79264;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
 .home-button {
   flex-shrink: 0; min-height: 52px; display: inline-flex; align-items: center; justify-content: center;
   padding: 12px 26px; border: 1px solid currentColor; border-radius: var(--button-radius);
@@ -753,11 +763,13 @@ textarea.input { min-height: 120px; resize: vertical; }
   .home-hero-visual img { object-position: center center; }
   .home-hero-mobile-cta {
     display: flex;
+    flex-direction: column;
     position: absolute;
     z-index: 2;
     inset: 0;
     align-items: center;
     justify-content: center;
+    gap: 12px;
     padding: 0 20px;
     pointer-events: none;
     background: linear-gradient(180deg, rgba(11, 12, 11, .08) 0%, rgba(11, 12, 11, .28) 48%, rgba(11, 12, 11, .12) 100%);
@@ -766,11 +778,16 @@ textarea.input { min-height: 120px; resize: vertical; }
     pointer-events: auto;
     width: min(100%, 320px);
   }
+  .home-hero-mobile-cta .home-hero-service-area {
+    color: var(--home-ivory);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, .55);
+    text-align: center;
+  }
   .home-hero-copy { order: 2; padding: 48px 20px 36px; }
   .home-hero h1 { font-size: clamp(26px, 8.5vw, 37px); }
   .home-hero-lead { margin-top: 22px; font-size: 16px; }
   .home-hero-actions { align-items: stretch; flex-direction: column; gap: 10px; margin-top: 28px; }
-  .home-hero-actions .home-button { display: none; }
+  .home-hero-actions .home-hero-book { display: none; }
   .home-text-link { width: fit-content; }
   .home-hero-facts { gap: 10px; margin-top: 42px; padding-top: 22px; }
   .home-hero-facts strong { font-size: 10px; }
