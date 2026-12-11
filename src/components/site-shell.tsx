@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { InstagramHandleLink, InstagramHeaderLink } from "@/components/instagram-icon";
-import { PUBLIC_PHONE, SERVICE_AREA_COPY } from "@/lib/site-contact";
+import { PUBLIC_PHONE, SERVICE_AREA_COPY, SERVICE_AREA_PATH } from "@/lib/site-contact";
 
 const navigation = [
   ["Sauna", "/sauna"],
   ["Pricing", "/pricing"],
+  ["Service area", SERVICE_AREA_PATH],
   ["FAQ", "/faq"],
   ["Contact", "/contact"],
 ];

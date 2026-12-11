@@ -29,12 +29,73 @@ export const INSTAGRAM = {
 } as const;
 
 /** Free-delivery radius; shown on book/details and shared site copy. */
+export const FREE_DELIVERY_MILES = 30;
+
 export const FREE_DELIVERY_COPY =
-  "Delivery is free up to 30 miles from Damascus, MD.";
+  `Delivery is free up to ${FREE_DELIVERY_MILES} miles from Damascus, MD.`;
 
 export const SERVICE_AREA_COPY = FREE_DELIVERY_COPY;
 
+/** Hub for free-delivery radius map (Damascus, MD). */
+export const SERVICE_AREA_HUB = {
+  lat: 39.2884,
+  lng: -77.2039,
+  label: "Damascus, MD",
+  address: COMPANY_ADDRESS.formatted,
+  freeDeliveryMiles: FREE_DELIVERY_MILES,
+} as const;
+
+export type ServiceAreaRegionId = "md" | "va" | "wv" | "dc";
+
+export type ServiceAreaRegion = {
+  id: ServiceAreaRegionId;
+  code: string;
+  name: string;
+  summary: string;
+};
+
+/** MD / VA / WV / DC service regions — anyone can book; free delivery within the hub radius. */
+export const SERVICE_AREA_REGIONS: readonly ServiceAreaRegion[] = [
+  {
+    id: "md",
+    code: "MD",
+    name: "Maryland",
+    summary:
+      "Home base in Damascus. We deliver across Montgomery County and nearby Maryland communities within the free 30-mile radius—and farther when arranged.",
+  },
+  {
+    id: "va",
+    code: "VA",
+    name: "Virginia",
+    summary:
+      "Northern Virginia neighborhoods inside the Damascus free-delivery circle are covered. Book online with your delivery address; we’ll confirm placement.",
+  },
+  {
+    id: "wv",
+    code: "WV",
+    name: "West Virginia",
+    summary:
+      "Eastern Panhandle locations within about 30 miles of Damascus qualify for free delivery. Outside that radius, reach out and we’ll help plan the trip.",
+  },
+  {
+    id: "dc",
+    code: "DC",
+    name: "Washington, D.C.",
+    summary:
+      "D.C. addresses that fall inside the free-delivery radius are welcome. Share a suitable, accessible spot when you book.",
+  },
+] as const;
+
 /** Compact region line for hero CTAs and other tight placements. */
-export const SERVICE_AREA_STATES = "MD · VA · WV · DC";
+export const SERVICE_AREA_STATES = SERVICE_AREA_REGIONS.map((region) => region.code).join(" · ");
+
+/** Single home CTA label — order is MD VA DC WV per product copy. */
+export const SERVICE_AREA_BUTTON_LABEL = "Service - MD VA DC WV";
+
+export const SERVICE_AREA_PATH = "/service-area";
+
+export function serviceAreaHref(regionId?: ServiceAreaRegionId) {
+  return regionId ? `${SERVICE_AREA_PATH}#${regionId}` : SERVICE_AREA_PATH;
+}
 
 export const SAUNA_CAPACITY = "Up to 6 people";
