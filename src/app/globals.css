@@ -695,13 +695,11 @@ textarea.input { min-height: 120px; resize: vertical; }
 }
 .home-pricing-band-inner { max-width: 720px; margin-inline: auto; }
 .home-pricing-band-head {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
   margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #765034;
 }
 .home-pricing-band-head h2 {
   margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
 }
-.home-pricing-band .home-text-link.dark { color: #3d2a1c; border-bottom-color: #765034; }
 .home-pricing-block { margin: 0; }
 .home-pricing-block + .home-pricing-block {
   margin-top: 14px; padding-top: 12px; border-top: 1px solid #765034;
@@ -715,10 +713,15 @@ textarea.input { min-height: 120px; resize: vertical; }
   padding: 6px 0; border-top: 1px solid #765034;
 }
 .home-pricing-block > .home-pricing-row:first-of-type { border-top: 0; }
-.home-pricing-row span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.home-pricing-row > span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .home-pricing-row strong {
   font: 400 clamp(18px, 2.4vw, 22px)/1.1 "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.home-pricing-from {
+  display: inline-block; margin-right: .28em;
+  font-size: .5em; font-weight: 600; letter-spacing: .04em; line-height: 1;
+  font-family: Arial, Helvetica, sans-serif; text-transform: none; vertical-align: .35em;
 }
 .home-pricing-discounts {
   margin: 12px 0 0; padding: 12px 0; border-top: 1px solid #765034; border-bottom: 1px solid #765034;

@@ -8,6 +8,7 @@ import {
   SPECIAL_PACKAGES,
   formatPackageRate,
   formatPackageRateFrom,
+  formatPackageRateFromParts,
 } from "./special-packages";
 
 describe("special packages config", () => {
@@ -28,8 +29,16 @@ describe("special packages config", () => {
   });
 
   it("prefixes From for compact marketing prices", () => {
+    expect(formatPackageRateFromParts(SPECIAL_PACKAGES[0]!.rates[0]!)).toEqual({
+      prefix: "From",
+      amount: "$249",
+    });
     expect(formatPackageRateFrom(SPECIAL_PACKAGES[0]!.rates[0]!)).toBe("From $249");
     expect(formatPackageRateFrom(SPECIAL_ADD_ONS[0]!)).toBe("From $25");
+    expect(formatPackageRateFromParts(SPECIAL_ADD_ONS[3]!)).toEqual({
+      prefix: "From",
+      amount: "$75–$100/hr",
+    });
     expect(formatPackageRateFrom(SPECIAL_ADD_ONS[3]!)).toBe("From $75–$100/hr");
     expect(HOME_PACKAGE_NOTES["private-sessions"]).toMatch(/request booking/i);
     expect(HOME_PACKAGE_NOTES["self-pickup"]).toMatch(/no automatic booking/i);

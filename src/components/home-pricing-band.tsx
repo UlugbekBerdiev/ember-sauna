@@ -1,18 +1,32 @@
-import Link from "next/link";
 import { formatCurrency, formatMultiDayDiscountSummary, getDailyRateRows } from "@/lib/pricing";
 import { FREE_DELIVERY_COPY } from "@/lib/site-contact";
 import {
   HOME_PACKAGE_NOTES,
   SPECIAL_ADD_ONS,
   SPECIAL_PACKAGES,
-  formatPackageRateFrom,
+  formatPackageRateFromParts,
 } from "@/lib/special-packages";
 
-function RateRow({ label, price }: { label: string; price: string }) {
+function RateRow({
+  label,
+  price,
+  fromPrefix,
+}: {
+  label: string;
+  price: string;
+  fromPrefix?: string;
+}) {
   return (
     <div className="home-pricing-row">
       <span>{label}</span>
-      <strong>{price}</strong>
+      <strong>
+        {fromPrefix ? (
+          <>
+            <span className="home-pricing-from">{fromPrefix}</span>{" "}
+          </>
+        ) : null}
+        {price}
+      </strong>
     </div>
   );
 }
@@ -27,9 +41,6 @@ export function HomePricingBand() {
       <div className="home-pricing-band-inner">
         <header className="home-pricing-band-head">
           <h2 id="home-pricing-heading">Daily rental</h2>
-          <Link className="home-text-link dark" href="/pricing">
-            Full pricing <span aria-hidden="true">↗</span>
-          </Link>
         </header>
 
         <div className="home-pricing-block">
@@ -43,9 +54,10 @@ export function HomePricingBand() {
         {privateSessions ? (
           <div className="home-pricing-block">
             <h3 className="home-pricing-block-title">{privateSessions.title}</h3>
-            {privateSessions.rates.map((rate) => (
-              <RateRow key={rate.label} label={rate.label} price={formatPackageRateFrom(rate)} />
-            ))}
+            {privateSessions.rates.map((rate) => {
+              const { prefix, amount } = formatPackageRateFromParts(rate);
+              return <RateRow key={rate.label} label={rate.label} fromPrefix={prefix} price={amount} />;
+            })}
             {HOME_PACKAGE_NOTES[privateSessions.id] ? (
               <p className="home-pricing-note">{HOME_PACKAGE_NOTES[privateSessions.id]}</p>
             ) : null}
@@ -55,9 +67,10 @@ export function HomePricingBand() {
         {selfPickup ? (
           <div className="home-pricing-block">
             <h3 className="home-pricing-block-title">{selfPickup.title}</h3>
-            {selfPickup.rates.map((rate) => (
-              <RateRow key={rate.label} label={rate.label} price={formatPackageRateFrom(rate)} />
-            ))}
+            {selfPickup.rates.map((rate) => {
+              const { prefix, amount } = formatPackageRateFromParts(rate);
+              return <RateRow key={rate.label} label={rate.label} fromPrefix={prefix} price={amount} />;
+            })}
             {HOME_PACKAGE_NOTES[selfPickup.id] ? (
               <p className="home-pricing-note">{HOME_PACKAGE_NOTES[selfPickup.id]}</p>
             ) : null}
@@ -66,9 +79,10 @@ export function HomePricingBand() {
 
         <div className="home-pricing-block">
           <h3 className="home-pricing-block-title">Add-ons</h3>
-          {SPECIAL_ADD_ONS.map((rate) => (
-            <RateRow key={rate.label} label={rate.label} price={formatPackageRateFrom(rate)} />
-          ))}
+          {SPECIAL_ADD_ONS.map((rate) => {
+            const { prefix, amount } = formatPackageRateFromParts(rate);
+            return <RateRow key={rate.label} label={rate.label} fromPrefix={prefix} price={amount} />;
+          })}
         </div>
 
         <p className="home-pricing-delivery">{FREE_DELIVERY_COPY}</p>
