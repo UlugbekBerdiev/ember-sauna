@@ -47,7 +47,7 @@ export default function PricingPage() {
       <section className="section pricing-before">
         <div className="container">
           <h2 className="title">Before you book</h2>
-          <p className="lead">{SERVICE_AREA_COPY} Taxes, deposits, extras, and any fees beyond that radius have not been approved and are not included in this phase.</p>
+          <p className="lead">{SERVICE_AREA_COPY} Taxes, deposits, and other extras are confirmed before payment when they apply.</p>
           <p>Any applicable amounts will be itemized before payment once configured. No cancellation, deposit, or legal policy is implied here.</p>
           <Link className="button" href="/book">Choose your dates</Link>
         </div>

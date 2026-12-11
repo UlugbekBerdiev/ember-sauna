@@ -32,6 +32,8 @@ describe("HomePricingBand", () => {
     expect(screen.getByText("$49")).toBeTruthy();
     expect(screen.getByText("$75–$100/hr")).toBeTruthy();
     expect(document.querySelectorAll(".home-pricing-from")).toHaveLength(11);
-    expect(screen.getByText(/delivery is free up to 30 miles from damascus, md/i)).toBeTruthy();
+    expect(
+      screen.getByText(/delivery is free up to 30 miles from damascus, md\. beyond 30 miles, a \$2 per mile one-way fee applies\./i),
+    ).toBeTruthy();
   });
 });

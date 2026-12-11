@@ -31,8 +31,14 @@ export const INSTAGRAM = {
 /** Free-delivery radius; shown on book/details and shared site copy. */
 export const FREE_DELIVERY_MILES = 30;
 
+/** One-way mileage fee beyond the free-delivery radius (USD per mile). */
+export const OVER_RADIUS_FEE_PER_MILE_USD = 2;
+
+export const OVER_RADIUS_DELIVERY_FEE_COPY =
+  `Beyond ${FREE_DELIVERY_MILES} miles, a $${OVER_RADIUS_FEE_PER_MILE_USD} per mile one-way fee applies.`;
+
 export const FREE_DELIVERY_COPY =
-  `Delivery is free up to ${FREE_DELIVERY_MILES} miles from Damascus, MD.`;
+  `Delivery is free up to ${FREE_DELIVERY_MILES} miles from Damascus, MD. ${OVER_RADIUS_DELIVERY_FEE_COPY}`;
 
 export const SERVICE_AREA_COPY = FREE_DELIVERY_COPY;
 
@@ -61,28 +67,28 @@ export const SERVICE_AREA_REGIONS: readonly ServiceAreaRegion[] = [
     code: "MD",
     name: "Maryland",
     summary:
-      "Home base in Damascus. We deliver across Montgomery County and nearby Maryland communities within the free 30-mile radius—and farther when arranged.",
+      "Home base in Damascus. We deliver across Montgomery County and nearby Maryland communities—free within 30 miles, then $2 per mile one-way beyond that.",
   },
   {
     id: "va",
     code: "VA",
     name: "Virginia",
     summary:
-      "Northern Virginia neighborhoods inside the Damascus free-delivery circle are covered. Book online with your delivery address; we’ll confirm placement.",
+      "Northern Virginia deliveries are welcome. Free within 30 miles of Damascus; farther addresses add a $2 per mile one-way fee. Book online with your delivery address.",
   },
   {
     id: "wv",
     code: "WV",
     name: "West Virginia",
     summary:
-      "Eastern Panhandle locations within about 30 miles of Damascus qualify for free delivery. Outside that radius, reach out and we’ll help plan the trip.",
+      "Eastern Panhandle locations within about 30 miles of Damascus qualify for free delivery. Beyond that radius, a $2 per mile one-way fee applies.",
   },
   {
     id: "dc",
     code: "DC",
     name: "Washington, D.C.",
     summary:
-      "D.C. addresses that fall inside the free-delivery radius are welcome. Share a suitable, accessible spot when you book.",
+      "D.C. addresses are welcome. Free delivery inside the 30-mile Damascus radius; beyond that, a $2 per mile one-way fee applies. Share a suitable, accessible spot when you book.",
   },
 ] as const;
 
