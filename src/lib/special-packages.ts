@@ -74,6 +74,24 @@ export function formatPackageRate(rate: PackageRate) {
   return rate.displayOverride ?? formatCurrency(rate.amountCents);
 }
 
+/**
+ * Home / marketing “From” prices so holiday rates can flex without republishing a floor.
+ * Strips trailing “(availability)” from range overrides for compact display.
+ */
+export function formatPackageRateFrom(rate: PackageRate) {
+  if (rate.displayOverride) {
+    const cleaned = rate.displayOverride.replace(/\s*\(availability\)\s*$/i, "").trim();
+    return /^from\s/i.test(cleaned) ? cleaned : `From ${cleaned}`;
+  }
+  return `From ${formatCurrency(rate.amountCents)}`;
+}
+
+/** Short request-only notes for the compact home pricing band. */
+export const HOME_PACKAGE_NOTES: Readonly<Record<string, string>> = {
+  "private-sessions": "Birthdays, couples, families — request booking.",
+  "self-pickup": "Advance approval required — no automatic booking.",
+};
+
 /** Call / text / email request CTAs — never online checkout for these packages. */
 export const SPECIAL_PACKAGE_REQUEST_CTAS = {
   call: {

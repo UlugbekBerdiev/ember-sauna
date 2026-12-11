@@ -17,6 +17,29 @@ export const DISCOUNTS: Readonly<Record<number, number>> = {
   4: 0.4,
 };
 
+/** Display rows for home / marketing rate tables — amounts stay in PLACEHOLDER_RATES. */
+export const DAILY_RATE_ROWS = [
+  { label: "Monday—Thursday", amountKey: "weekday" as const },
+  { label: "Friday", amountKey: "friday" as const },
+  { label: "Saturday—Sunday", amountKey: "weekend" as const },
+] as const;
+
+export function getDailyRateRows(rates: DailyRate = PLACEHOLDER_RATES) {
+  return DAILY_RATE_ROWS.map(({ label, amountKey }) => ({
+    label,
+    amountCents: rates[amountKey],
+  }));
+}
+
+/** Compact multi-day line for marketing surfaces (home pricing band). */
+export function formatMultiDayDiscountSummary() {
+  return [
+    `2 days ${Math.round(DISCOUNTS[2]! * 100)}% off`,
+    `3 days ${Math.round(DISCOUNTS[3]! * 100)}% off`,
+    `4+ days ${Math.round(DISCOUNTS[4]! * 100)}% off`,
+  ].join(" · ");
+}
+
 export function getDailyRate(date: Date, rates = PLACEHOLDER_RATES) {
   const day = date.getDay();
   if (day === 5) return rates.friday;

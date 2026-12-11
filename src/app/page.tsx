@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { HomePricingBand } from "@/components/home-pricing-band";
 import { Footer, Header } from "@/components/site-shell";
 import { INSTAGRAM, SAUNA_CAPACITY, SERVICE_AREA_COPY } from "@/lib/site-contact";
 
@@ -41,6 +42,8 @@ export default function Home() {
             <figcaption>Ember No. 01 · Wood-fired in Maryland</figcaption>
           </figure>
         </section>
+
+        <HomePricingBand />
 
         <section className="home-intro">
           <div className="home-rule-label">The ritual, rehomed</div>
@@ -87,21 +90,6 @@ export default function Home() {
             <li><span>Fire it up</span><p>Settle into deep, dry heat—on your own time and in complete privacy.</p></li>
           </ol>
           <p className="home-service-note"><span aria-hidden="true">●</span> {SERVICE_AREA_COPY}</p>
-        </section>
-
-        <section className="home-rates" aria-labelledby="rates-heading">
-          <div className="home-rates-copy">
-            <p className="home-kicker">Make time for it</p>
-            <h2 id="rates-heading">One day away.<br /><em>Without going away.</em></h2>
-            <p>Daily rentals include the mobile sauna and flexible check-in. Choose consecutive days and your discount is applied automatically.</p>
-            <Link className="home-button home-button-dark" href="/book">Check availability</Link>
-          </div>
-          <div className="home-rate-table">
-            <div><span>Monday—Thursday</span><strong>$350</strong></div>
-            <div><span>Friday</span><strong>$400</strong></div>
-            <div><span>Saturday—Sunday</span><strong>$450</strong></div>
-            <p>2 days <b>20% off</b> · 3 days <b>30% off</b> · 4+ days <b>40% off</b></p>
-          </div>
         </section>
 
         <section className="home-closing">

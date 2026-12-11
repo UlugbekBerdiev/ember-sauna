@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { defaultStaySchedule } from "./booking-time";
-import { billableDateKeys, calculateRentalPrice, fromDateKey, getDailyRate, getDiscountRate, rentalDayCount, stayLengthNote, toDateKey } from "./pricing";
+import {
+  billableDateKeys,
+  calculateRentalPrice,
+  formatMultiDayDiscountSummary,
+  fromDateKey,
+  getDailyRate,
+  getDailyRateRows,
+  getDiscountRate,
+  rentalDayCount,
+  stayLengthNote,
+  toDateKey,
+} from "./pricing";
 
 function quoteStay(selected: string[], checkInAt: string, checkOutAt: string) {
   const dates = billableDateKeys(selected, checkInAt, checkOutAt);
@@ -21,6 +32,15 @@ describe("daily pricing", () => {
     expect(getDiscountRate(3)).toBe(0.3);
     expect(getDiscountRate(4)).toBe(0.4);
     expect(getDiscountRate(9)).toBe(0.4);
+  });
+
+  it("exposes shared daily rows and multi-day summary for marketing surfaces", () => {
+    expect(getDailyRateRows()).toEqual([
+      { label: "Monday—Thursday", amountCents: 35000 },
+      { label: "Friday", amountCents: 40000 },
+      { label: "Saturday—Sunday", amountCents: 45000 },
+    ]);
+    expect(formatMultiDayDiscountSummary()).toBe("2 days 20% off · 3 days 30% off · 4+ days 40% off");
   });
 
   it("matches the canonical Friday-through-Sunday example", () => {
