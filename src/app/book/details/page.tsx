@@ -7,6 +7,7 @@ import { BookingShell } from "@/components/booking-shell";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
 import { useBooking } from "@/lib/booking-store";
 import { checkDeliveryZip } from "@/lib/delivery-zip";
+import { trackMetaLead } from "@/lib/meta-pixel";
 
 export default function DetailsPage() {
   const router = useRouter();
@@ -31,6 +32,7 @@ export default function DetailsPage() {
       return;
     }
     setZipError("");
+    trackMetaLead({ content_name: "booking_details", content_category: "sauna_rental" });
     router.push("/book/payment");
   }
 
