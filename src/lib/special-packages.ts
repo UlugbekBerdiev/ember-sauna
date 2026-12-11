@@ -78,12 +78,20 @@ export function formatPackageRate(rate: PackageRate) {
  * Home / marketing “From” prices so holiday rates can flex without republishing a floor.
  * Strips trailing “(availability)” from range overrides for compact display.
  */
-export function formatPackageRateFrom(rate: PackageRate) {
+export function formatPackageRateFromParts(rate: PackageRate) {
   if (rate.displayOverride) {
-    const cleaned = rate.displayOverride.replace(/\s*\(availability\)\s*$/i, "").trim();
-    return /^from\s/i.test(cleaned) ? cleaned : `From ${cleaned}`;
+    const cleaned = rate.displayOverride
+      .replace(/\s*\(availability\)\s*$/i, "")
+      .replace(/^from\s+/i, "")
+      .trim();
+    return { prefix: "From", amount: cleaned };
   }
-  return `From ${formatCurrency(rate.amountCents)}`;
+  return { prefix: "From", amount: formatCurrency(rate.amountCents) };
+}
+
+export function formatPackageRateFrom(rate: PackageRate) {
+  const { prefix, amount } = formatPackageRateFromParts(rate);
+  return `${prefix} ${amount}`;
 }
 
 /** Short request-only notes for the compact home pricing band. */

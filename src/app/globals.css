@@ -713,10 +713,15 @@ textarea.input { min-height: 120px; resize: vertical; }
   padding: 6px 0; border-top: 1px solid #765034;
 }
 .home-pricing-block > .home-pricing-row:first-of-type { border-top: 0; }
-.home-pricing-row span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.home-pricing-row > span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .home-pricing-row strong {
   font: 400 clamp(18px, 2.4vw, 22px)/1.1 "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.home-pricing-from {
+  display: inline-block; margin-right: .28em;
+  font-size: .5em; font-weight: 600; letter-spacing: .04em; line-height: 1;
+  font-family: Arial, Helvetica, sans-serif; text-transform: none; vertical-align: .35em;
 }
 .home-pricing-discounts {
   margin: 12px 0 0; padding: 12px 0; border-top: 1px solid #765034; border-bottom: 1px solid #765034;
