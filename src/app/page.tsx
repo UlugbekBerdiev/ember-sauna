@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { HomePricingBand } from "@/components/home-pricing-band";
 import { Footer, Header } from "@/components/site-shell";
-import { INSTAGRAM, SAUNA_CAPACITY, SERVICE_AREA_COPY } from "@/lib/site-contact";
+import { INSTAGRAM, SAUNA_CAPACITY, SERVICE_AREA_COPY, SERVICE_AREA_STATES } from "@/lib/site-contact";
 
 export default function Home() {
   return (
@@ -15,7 +15,10 @@ export default function Home() {
             <h1>Private heat.<br /><em>Open air.</em></h1>
             <p className="home-hero-lead">A mobile sauna delivered to your place—ready for an unhurried ritual under the open sky.</p>
             <div className="home-hero-actions">
-              <Link className="home-button home-button-light" href="/book">Book your sauna</Link>
+              <div className="home-hero-book">
+                <Link className="home-button home-button-light" href="/book">Book your sauna</Link>
+                <p className="home-hero-service-area">{SERVICE_AREA_STATES}</p>
+              </div>
               <Link className="home-text-link" href="/sauna">Explore the experience <span aria-hidden="true">↗</span></Link>
               <a className="home-text-link" href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">
                 {INSTAGRAM.handle} <span aria-hidden="true">↗</span>
@@ -38,6 +41,7 @@ export default function Home() {
             />
             <div className="home-hero-mobile-cta">
               <Link className="home-button home-button-light" href="/book">Book your sauna</Link>
+              <p className="home-hero-service-area">{SERVICE_AREA_STATES}</p>
             </div>
             <figcaption>Ember No. 01 · Wood-fired in Maryland</figcaption>
           </figure>
