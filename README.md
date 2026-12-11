@@ -93,6 +93,18 @@ Set these on **Vercel → Project → Settings → Environment Variables → Pro
 
 Failed sends log a stable `reason` (`domain_not_verified`, `testing_recipient_only`, `invalid_api_key`, …) and return the same `reason` in the JSON body for operators inspecting Network/logs. User-facing copy stays generic.
 
+## Meta Pixel
+
+Site-wide Meta Pixel loads only when `NEXT_PUBLIC_META_PIXEL_ID` is set. Leave it unset for local/preview without ads tracking.
+
+Set on **Vercel → Project → Settings → Environment Variables → Production** (Preview too if you test ads there):
+
+| Variable | Required | Notes |
+|---|---|---|
+| `NEXT_PUBLIC_META_PIXEL_ID` | for ads | Numeric Pixel ID from Meta Events Manager. Redeploy after adding. |
+
+When configured, the root layout injects the Pixel (`PageView` on load; Meta history listener covers App Router navigations). Booking funnel also fires `Lead` (details → payment), `InitiateCheckout` (payment step), and `Purchase` / `Schedule` on successful confirmation.
+
 ## Stripe follow-up
 
 Production payment support still requires Stripe account configuration, environment variables, a server-side PaymentIntent endpoint, idempotent booking/price snapshot creation, webhook signature verification, and Payment Element mounting. Live availability, delivery zones, taxes, deposits, legal agreements, and final policies also remain intentionally unimplemented until approved.

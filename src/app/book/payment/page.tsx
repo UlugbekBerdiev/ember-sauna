@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookingShell } from "@/components/booking-shell";
 import { CardCheckout } from "@/components/card-checkout";
@@ -12,6 +12,7 @@ import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, st
 import { defaultStaySchedule } from "@/lib/booking-time";
 import { checkDeliveryZip } from "@/lib/delivery-zip";
 import { AGREEMENT_REQUIRED_MESSAGE } from "@/lib/customer-agreement";
+import { trackMetaInitiateCheckout } from "@/lib/meta-pixel";
 
 export default function PaymentPage() {
   const { booking } = useBooking();
@@ -30,6 +31,13 @@ export default function PaymentPage() {
   const [agreementError, setAgreementError] = useState("");
   const activePromo = promo?.datesKey === datesKey ? promo.quote : null;
   const total = activePromo ? activePromo.totalCents : pricing.total;
+  const initiatedCheckout = useRef(false);
+
+  useEffect(() => {
+    if (initiatedCheckout.current || zipResult.status !== "eligible" || pricing.total <= 0) return;
+    initiatedCheckout.current = true;
+    trackMetaInitiateCheckout({ value: pricing.total / 100 });
+  }, [pricing.total, zipResult.status]);
 
   function markAgreementBlocked() {
     setAgreementError(AGREEMENT_REQUIRED_MESSAGE);

@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import type { BookingDetails } from "@/lib/booking-store";
+import { trackMetaBookingSuccess } from "@/lib/meta-pixel";
 
 export type PromoQuote = {
   code: string;
@@ -75,7 +76,11 @@ export function PromoCheckout({
         code: quote.code,
         agreementAccepted: true,
       });
-      setReference(String(result.reference ?? ""));
+      const nextReference = String(result.reference ?? "");
+      setReference(nextReference);
+      if (nextReference) {
+        trackMetaBookingSuccess({ orderId: nextReference, value: 0 });
+      }
       setMessage(`${quote.code} is used. Your booking is confirmed.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "That code could not be used.");

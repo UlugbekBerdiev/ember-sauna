@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { MetaPixel } from "@/components/meta-pixel";
 import { BookingProvider } from "@/lib/booking-store";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <BookingProvider>{children}</BookingProvider>
+        <MetaPixel />
       </body>
     </html>
   );
