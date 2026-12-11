@@ -8,6 +8,7 @@ vi.mock("@/lib/site-contact", () => ({
   PUBLIC_PHONE: { href: "tel:+10000000000", display: "(000) 000-0000", digits: "0000000000" },
   PUBLIC_SMS: { href: "sms:0000000000" },
   SERVICE_AREA_COPY: "Test area",
+  SERVICE_AREA_PATH: "/service-area",
 }));
 
 vi.mock("next/image", () => ({
