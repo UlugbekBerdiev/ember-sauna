@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  HOME_PACKAGE_NOTES,
   SPECIAL_ADD_ONS,
   SPECIAL_PACKAGE_EMAIL_SUBJECT,
   SPECIAL_PACKAGE_INSTRUCTIONS,
   SPECIAL_PACKAGE_REQUEST_CTAS,
   SPECIAL_PACKAGES,
   formatPackageRate,
+  formatPackageRateFrom,
 } from "./special-packages";
 
 describe("special packages config", () => {
@@ -23,6 +25,14 @@ describe("special packages config", () => {
     expect(formatPackageRate(SPECIAL_ADD_ONS[0])).toBe("$25");
     expect(formatPackageRate(SPECIAL_ADD_ONS[2])).toBe("$49");
     expect(formatPackageRate(SPECIAL_ADD_ONS[3])).toBe("$75–$100/hr (availability)");
+  });
+
+  it("prefixes From for compact marketing prices", () => {
+    expect(formatPackageRateFrom(SPECIAL_PACKAGES[0]!.rates[0]!)).toBe("From $249");
+    expect(formatPackageRateFrom(SPECIAL_ADD_ONS[0]!)).toBe("From $25");
+    expect(formatPackageRateFrom(SPECIAL_ADD_ONS[3]!)).toBe("From $75–$100/hr");
+    expect(HOME_PACKAGE_NOTES["private-sessions"]).toMatch(/request booking/i);
+    expect(HOME_PACKAGE_NOTES["self-pickup"]).toMatch(/no automatic booking/i);
   });
 
   it("exposes request-only CTAs without booking checkout links", () => {

@@ -635,7 +635,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 .home-kicker { margin: 0 0 18px; color: #c79264; font-size: 11px; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; }
 .home-hero { min-height: calc(100svh - 76px); display: grid; grid-template-columns: minmax(420px, 48%) 1fr; background: #11120f; }
 .home-hero-copy { order: 1; z-index: 1; display: flex; flex-direction: column; justify-content: center; padding: 64px clamp(34px, 6vw, 92px) 48px; }
-.home-hero h1, .home-intro h2, .home-gallery h2, .home-process h2, .home-rates h2, .home-closing h2 {
+.home-hero h1, .home-intro h2, .home-gallery h2, .home-process h2, .home-closing h2 {
   margin: 0; font: 400 clamp(52px, 6vw, 94px)/.89 "Iowan Old Style", "Palatino Linotype", Georgia, serif; letter-spacing: -.048em;
 }
 .home-hero h1 { font-size: clamp(26px, 3vw, 47px); }
@@ -688,17 +688,49 @@ textarea.input { min-height: 120px; resize: vertical; }
 .home-process-list p { margin: 0; color: #99958d; font-size: 14px; }
 .home-service-note { grid-column: 1 / -1; margin: 68px 0 0; padding-top: 22px; border-top: 1px solid #3b3933; color: #aaa69e; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
 .home-service-note span { margin-right: 12px; color: #c17d47; font-size: 7px; }
-.home-rates { display: grid; grid-template-columns: 1fr .9fr; gap: 9vw; padding: 120px max(24px, calc((100vw - 1160px) / 2)); background: #a86f43; color: #171814; }
-.home-rates .home-kicker { color: #563b28; }
-.home-rates h2 { font-size: clamp(46px, 5vw, 72px); }
-.home-rates em { color: #f5e7d7; }
-.home-rates-copy > p:not(.home-kicker) { max-width: 500px; margin: 28px 0; line-height: 1.7; }
-.home-rate-table { padding-top: 10px; }
-.home-rate-table > div { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 23px 0; border-top: 1px solid #765034; }
-.home-rate-table > div:last-of-type { border-bottom: 1px solid #765034; }
-.home-rate-table span { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.home-rate-table strong { font: 400 38px Georgia, serif; }
-.home-rate-table p { margin: 24px 0 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.home-pricing-band {
+  background: #a86f43;
+  color: #171814;
+  padding: 36px max(24px, calc((100vw - 720px) / 2)) 32px;
+}
+.home-pricing-band-inner { max-width: 720px; margin-inline: auto; }
+.home-pricing-band-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #765034;
+}
+.home-pricing-band-head h2 {
+  margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+}
+.home-pricing-band .home-text-link.dark { color: #3d2a1c; border-bottom-color: #765034; }
+.home-pricing-block { margin: 0; }
+.home-pricing-block + .home-pricing-block {
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid #765034;
+}
+.home-pricing-block-title {
+  margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: #3d2a1c;
+}
+.home-pricing-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  padding: 6px 0; border-top: 1px solid #765034;
+}
+.home-pricing-block > .home-pricing-row:first-of-type { border-top: 0; }
+.home-pricing-row span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.home-pricing-row strong {
+  font: 400 clamp(18px, 2.4vw, 22px)/1.1 "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.home-pricing-discounts {
+  margin: 12px 0 0; padding: 12px 0; border-top: 1px solid #765034; border-bottom: 1px solid #765034;
+  text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.home-pricing-note {
+  margin: 6px 0 0; color: #3d2a1c; font-size: 12px; line-height: 1.45;
+}
+.home-pricing-delivery {
+  margin: 16px 0 0; padding-top: 12px; border-top: 1px solid #765034;
+  text-align: center; color: #3d2a1c; font-size: 11px; letter-spacing: .06em;
+}
 .home-closing { position: relative; min-height: 720px; display: grid; place-items: center; overflow: hidden; text-align: center; }
 .home-closing-image { position: absolute; inset: 0; }
 .home-closing-image::after { content: ""; position: absolute; inset: 0; background: rgba(10, 11, 9, .67); }
@@ -754,9 +786,10 @@ textarea.input { min-height: 120px; resize: vertical; }
   .home-process-list span { font-size: 17px; }
   .home-process-list p { font-size: 12px; line-height: 1.55; }
   .home-service-note { margin-top: 26px; line-height: 1.7; }
-  .home-rates { grid-template-columns: 1fr; gap: 44px; padding: 80px 20px; }
-  .home-rates h2 { font-size: 47px; }
-  .home-rate-table strong { font-size: 32px; }
+  .home-pricing-band { padding: 28px 20px 24px; }
+  .home-pricing-row { padding: 5px 0; }
+  .home-pricing-row strong { font-size: 18px; }
+  .home-pricing-discounts { font-size: 9px; letter-spacing: .06em; }
   .home-closing { min-height: 600px; }
 }
 
