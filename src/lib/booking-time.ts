@@ -191,7 +191,9 @@ export function isBookingDateSelectable(
   now = new Date(),
   stays: StayWindow[] = [],
 ) {
-  return getAvailableCheckInOptions(dateKey, now, stays).length > 0;
+  // A day is selectable only when a full single-day stay can start there.
+  // Occupied days and days with no overnight fit (UI "Closed") cannot join a range.
+  return singleDayStartOptions(dateKey, now, stays).length > 0;
 }
 
 export function isDateOccupied(dateKey: string, stays: StayWindow[]) {
@@ -245,22 +247,44 @@ function normalizedDateKeys(dateKeys: string[]) {
 function openSelection(dateKeys: string[], now: Date, stays: StayWindow[]) {
   const sorted = normalizedDateKeys(dateKeys);
   if (!sorted) return null;
+  // Every highlighted day must itself be a valid start day. That blocks ranges
+  // that pull Closed/Booked days into the selection (e.g. Dec 30–31 when Jan 1 is held).
+  for (const dateKey of sorted) {
+    if (!singleDayStartOptions(dateKey, now, stays).length) return null;
+  }
   const opening = getAvailableCheckInOptions(sorted[0], now, stays);
   if (!opening.length) return null;
-  for (const dateKey of sorted.slice(1)) {
-    if (!isBookingDateSelectable(dateKey, now, stays)) return null;
-  }
   const checkoutKey = checkoutDateKey(sorted);
   if (!checkoutKey) return null;
+  const blocks = stayBlocks(stays);
+  // Multi-day checkout is on the last selected day; still reject times whose
+  // stay+turnover overlaps the next closed/booked hold.
   return {
     checkInKey: sorted[0],
     checkoutKey,
     opening,
-    blocks: stays.map((stay) => ({
-      start: stay.checkInAt.getTime(),
-      end: stay.checkOutAt.getTime() + TURNOVER_MS,
-    })),
+    blocks,
   };
+}
+
+function singleDayStartOptions(dateKey: string, now: Date, stays: StayWindow[]) {
+  const opening = getAvailableCheckInOptions(dateKey, now, stays);
+  if (!opening.length) return [];
+  const checkoutKey = checkoutDateKey([dateKey]);
+  if (!checkoutKey) return [];
+  const blocks = stayBlocks(stays);
+  return opening.filter((time) =>
+    CHECK_OUT_OPTIONS.some((checkout) =>
+      checkoutFits(dateKey, time, checkoutKey, checkout, blocks),
+    ),
+  );
+}
+
+function stayBlocks(stays: StayWindow[]) {
+  return stays.map((stay) => ({
+    start: stay.checkInAt.getTime(),
+    end: stay.checkOutAt.getTime() + TURNOVER_MS,
+  }));
 }
 
 function hourInstant(dateKey: string, time: string) {

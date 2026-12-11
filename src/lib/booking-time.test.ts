@@ -122,8 +122,44 @@ describe("booking schedule", () => {
     expect(checkInOptionsForSelection(["2026-11-20"], morning, stays)).toEqual([]);
     expect(checkOutOptionsForSelection(["2026-11-20"], "08:00", morning, stays)).toEqual([]);
     expect(checkInOptionsForSelection(["2026-11-22"], morning, stays)).toEqual([]);
-    expect(checkOutOptionsForSelection(["2026-11-19", "2026-11-20"], "08:00", morning, stays)).toContain("22:00");
-    expect(checkInOptionsForSelection(["2026-11-19", "2026-11-20"], morning, stays).length).toBeGreaterThan(0);
+    // Nov 20 cannot start overnight into the Nov 21 hold, so it cannot join a range either.
+    expect(checkInOptionsForSelection(["2026-11-19", "2026-11-20"], morning, stays)).toEqual([]);
+    expect(checkOutOptionsForSelection(["2026-11-19", "2026-11-20"], "08:00", morning, stays)).toEqual([]);
+    expect(checkInOptionsForSelection(["2026-11-19"], morning, stays).length).toBeGreaterThan(0);
+  });
+
+  it("rejects multi-day ranges that include closed days before a Jan hold", () => {
+    const stays = [
+      {
+        checkInAt: new Date("2027-01-01T08:00:00-05:00"),
+        checkOutAt: new Date("2027-01-03T07:00:00-05:00"),
+      },
+    ];
+    const morning = new Date("2026-12-15T15:00:00Z");
+    expect(isDateOccupied("2026-12-31", stays)).toBe(false);
+    expect(isBookingDateSelectable("2026-12-31", morning, stays)).toBe(false);
+    expect(isBookingDateSelectable("2026-12-30", morning, stays)).toBe(true);
+    expect(checkInOptionsForSelection(["2026-12-30", "2026-12-31"], morning, stays)).toEqual([]);
+    expect(checkOutOptionsForSelection(["2026-12-30", "2026-12-31"], "08:00", morning, stays)).toEqual([]);
+    expect(calculateBookingSchedule(["2026-12-30", "2026-12-31"], "08:00", "22:00", morning, stays)).toBeNull();
+    // Single-day Dec 30 still works; overnight checkout is Dec 31 and must clear the Jan 1 hold.
+    expect(checkInOptionsForSelection(["2026-12-30"], morning, stays).length).toBeGreaterThan(0);
+    expect(checkOutOptionsForSelection(["2026-12-30"], "08:00", morning, stays)).toContain("07:00");
+    expect(checkOutOptionsForSelection(["2026-12-30"], "08:00", morning, stays)).toContain("22:00");
+  });
+
+  it("rejects ranges that drag through booked or closed days", () => {
+    const stays = [
+      {
+        checkInAt: new Date("2026-12-10T08:00:00-05:00"),
+        checkOutAt: new Date("2026-12-11T07:00:00-05:00"),
+      },
+    ];
+    const morning = new Date("2026-12-01T15:00:00Z");
+    expect(isDateOccupied("2026-12-10", stays)).toBe(true);
+    expect(checkInOptionsForSelection(["2026-12-09", "2026-12-10", "2026-12-11"], morning, stays)).toEqual([]);
+    expect(checkInOptionsForSelection(["2026-12-09", "2026-12-11"], morning, stays)).toEqual([]);
+    expect(calculateBookingSchedule(["2026-12-09", "2026-12-10"], "08:00", "17:00", morning, stays)).toBeNull();
   });
 
   it("offers the same checkout hours as a full schedule check", () => {
