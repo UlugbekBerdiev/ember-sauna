@@ -104,6 +104,24 @@ async function applyMigrations() {
     if (promoReusable.rowCount === 0) {
       await applyMigrationFile(client, "20261203010000_promo_reusable_ember20");
     }
+
+    const depositColumn = await client.query(
+      `select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'Booking'
+         and column_name = 'depositCents'`,
+    );
+    if (depositColumn.rowCount === 0) {
+      await applyMigrationFile(client, "20261212180000_deposit_payment_system");
+    } else {
+      const paymentRecord = await client.query<{ name: string | null }>(
+        `select to_regclass('public."PaymentRecord"') as name`,
+      );
+      if (!paymentRecord.rows[0]?.name) {
+        await applyMigrationFile(client, "20261212180000_deposit_payment_system");
+      }
+    }
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
     await client.end().catch(() => undefined);

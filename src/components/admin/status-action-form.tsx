@@ -6,14 +6,16 @@ export function StatusActionForm({
   destructive = false,
   confirmMessage = "Cancel this booking? This action is recorded in the audit log.",
 }: {
-  action: () => Promise<void>;
+  action: (() => Promise<void>) | ((formData: FormData) => Promise<void>);
   label: string;
   destructive?: boolean;
   confirmMessage?: string;
 }) {
   return (
     <form
-      action={action}
+      action={async (formData) => {
+        await action(formData);
+      }}
       onSubmit={(event) => {
         if (destructive && !window.confirm(confirmMessage)) {
           event.preventDefault();

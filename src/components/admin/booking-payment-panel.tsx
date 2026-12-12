@@ -1,0 +1,130 @@
+import { formatCurrency } from "@/lib/pricing";
+import { paymentStatusLabel } from "@/lib/payment-math";
+import { formatAdminDateTime, PaymentBadge } from "@/components/admin/admin-ui";
+import { StatusActionForm } from "@/components/admin/status-action-form";
+import type { PaymentStatus } from "@/generated/prisma/enums";
+import {
+  createTerminalTokenAction,
+  issueRefundAction,
+  recordCashAction,
+  sendBalancePaymentLinkAction,
+} from "@/app/admin/(protected)/bookings/payment-actions";
+
+type PaymentRow = {
+  id: string;
+  kind: string;
+  method: string;
+  status: string;
+  amountCents: number;
+  cashReceiptNumber: string | null;
+  stripePaymentIntentId: string | null;
+  stripeCheckoutSessionId: string | null;
+  note: string | null;
+  paidAt: Date | null;
+  createdAt: Date;
+  recordedByAdmin: { username: string } | null;
+};
+
+export function BookingPaymentPanel({
+  bookingId,
+  paymentStatus,
+  totalCents,
+  depositCents,
+  depositPercent,
+  paidCents,
+  remainingCents,
+  payments,
+  stripeReference,
+}: {
+  bookingId: string;
+  paymentStatus: PaymentStatus;
+  totalCents: number;
+  depositCents: number;
+  depositPercent: number;
+  paidCents: number;
+  remainingCents: number;
+  payments: PaymentRow[];
+  stripeReference: string | null;
+}) {
+  const recordCash = recordCashAction.bind(null, bookingId);
+  const sendLink = async () => {
+    await sendBalancePaymentLinkAction(bookingId);
+  };
+  const refund = issueRefundAction.bind(null, bookingId);
+  const collectCard = async () => {
+    await createTerminalTokenAction();
+  };
+
+  return (
+    <section className="admin-panel">
+      <h2>Payments</h2>
+      <p>
+        <PaymentBadge status={paymentStatus} /> · status is independent of delivery
+      </p>
+      <div className="admin-time-grid">
+        <div><span>Total</span><strong>{formatCurrency(totalCents)}</strong></div>
+        <div><span>Deposit ({depositPercent}%)</span><strong>{formatCurrency(depositCents)}</strong></div>
+        <div><span>Paid</span><strong>{formatCurrency(paidCents)}</strong></div>
+        <div><span>Remaining</span><strong>{formatCurrency(remainingCents)}</strong></div>
+      </div>
+      {stripeReference && (
+        <p><span className="admin-label">Primary Stripe ref</span> <code>{stripeReference}</code></p>
+      )}
+
+      <h3>Actions</h3>
+      <div className="admin-action-row">
+        <StatusActionForm action={collectCard} label="Collect Card" />
+        <StatusActionForm action={sendLink} label="Send Link" />
+      </div>
+      <form action={recordCash} className="admin-inline-form" style={{ marginTop: "1rem" }}>
+        <h3>Record Cash</h3>
+        <label>
+          Amount (USD)
+          <input name="amount" type="number" min="0.01" step="0.01" required />
+        </label>
+        <label>
+          Date
+          <input name="paidAt" type="datetime-local" />
+        </label>
+        <label>
+          Note
+          <input name="note" type="text" maxLength={500} placeholder="Optional" />
+        </label>
+        <button className="button" type="submit">Save cash payment</button>
+      </form>
+      <form action={refund} className="admin-inline-form" style={{ marginTop: "1rem" }}>
+        <h3>Issue Refund</h3>
+        <label>
+          Amount (USD)
+          <input name="amount" type="number" min="0.01" step="0.01" required />
+        </label>
+        <label>
+          Note
+          <input name="note" type="text" maxLength={500} placeholder="Reason" />
+        </label>
+        <button className="button" type="submit">Issue refund</button>
+      </form>
+
+      <h3>History</h3>
+      {payments.length ? (
+        payments.map((row) => (
+          <p key={row.id}>
+            {formatAdminDateTime(row.paidAt ?? row.createdAt)} · {row.kind} · {row.method} ·{" "}
+            {row.status} · {formatCurrency(row.amountCents)}
+            {row.cashReceiptNumber ? ` · receipt ${row.cashReceiptNumber}` : ""}
+            {row.stripePaymentIntentId ? ` · ${row.stripePaymentIntentId}` : ""}
+            {row.stripeCheckoutSessionId ? ` · ${row.stripeCheckoutSessionId}` : ""}
+            {row.recordedByAdmin ? ` · ${row.recordedByAdmin.username}` : ""}
+            {row.note ? ` · ${row.note}` : ""}
+          </p>
+        ))
+      ) : (
+        <p className="admin-empty">No payment history yet.</p>
+      )}
+      <p className="placeholder-note">
+        Display status: {paymentStatusLabel(paymentStatus)}. Tap to Pay is not available in this web
+        admin — Collect Card explains the iOS requirement.
+      </p>
+    </section>
+  );
+}
