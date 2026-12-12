@@ -38,25 +38,39 @@ function runPrisma(args) {
   });
 }
 
+function looksLikeStuckDepositMigration(text) {
+  return (
+    text.includes(FAILED_DEPOSIT_MIGRATION)
+    && (
+      text.includes("P3009")
+      || text.includes("failed migrations")
+      || text.includes("modified after it was applied")
+      || text.includes("migration failed")
+      || text.includes("Migration engine error")
+    )
+  );
+}
+
 const first = await runPrisma(["migrate", "deploy"]);
 if (first.code === 0) {
   process.exit(0);
 }
 
 const combined = `${first.stdout}\n${first.stderr}`;
-const blockedByFailedDeposit =
-  combined.includes(FAILED_DEPOSIT_MIGRATION)
-  && (combined.includes("P3009") || combined.includes("failed migrations"));
-
-if (!blockedByFailedDeposit) {
+if (!looksLikeStuckDepositMigration(combined)) {
   process.exit(first.code);
 }
 
-// First Preview attempt failed mid-migration (enum cast). Mark rolled back, then retry with fixed SQL.
-console.log(`migrate: resolving failed ${FAILED_DEPOSIT_MIGRATION} as rolled-back, then retrying deploy`);
-const resolved = await runPrisma(["migrate", "resolve", "--rolled-back", FAILED_DEPOSIT_MIGRATION]);
-if (resolved.code !== 0) {
-  process.exit(resolved.code);
+// First Preview attempt(s) failed on enum casts / left a failed or checksum-stuck migration.
+console.log(`migrate: resolving stuck ${FAILED_DEPOSIT_MIGRATION}, then retrying deploy`);
+const rolledBack = await runPrisma(["migrate", "resolve", "--rolled-back", FAILED_DEPOSIT_MIGRATION]);
+if (rolledBack.code !== 0) {
+  // If it was already applied with a bad checksum, try marking applied after we replaced it with a no-op.
+  console.log(`migrate: rolled-back resolve failed; trying --applied for ${FAILED_DEPOSIT_MIGRATION}`);
+  const applied = await runPrisma(["migrate", "resolve", "--applied", FAILED_DEPOSIT_MIGRATION]);
+  if (applied.code !== 0) {
+    process.exit(applied.code);
+  }
 }
 
 const second = await runPrisma(["migrate", "deploy"]);

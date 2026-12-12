@@ -113,15 +113,12 @@ async function applyMigrations() {
          and table_name = 'Booking'
          and column_name = 'depositCents'`,
     );
-    if (depositColumn.rowCount === 0) {
-      await applyMigrationFile(client, "20261212180000_deposit_payment_system");
-    } else {
-      const paymentRecord = await client.query<{ name: string | null }>(
-        `select to_regclass('public."PaymentRecord"') as name`,
-      );
-      if (!paymentRecord.rows[0]?.name) {
-        await applyMigrationFile(client, "20261212180000_deposit_payment_system");
-      }
+    const paymentRecord = await client.query<{ name: string | null }>(
+      `select to_regclass('public."PaymentRecord"') as name`,
+    );
+    if (depositColumn.rowCount === 0 || !paymentRecord.rows[0]?.name) {
+      // Prefer the fixed v2 migration (enum casts). The 180000 file is a no-op supersession.
+      await applyMigrationFile(client, "20261212193000_deposit_payment_system_v2");
     }
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
