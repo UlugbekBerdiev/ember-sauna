@@ -475,6 +475,8 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
       }
 
       const paymentStatus = chargedCents >= totalCents ? "FULLY_PAID" : "DEPOSIT_PAID";
+      // Successful deposit secures the reservation — auto-confirm (no pending review).
+      const bookingStatus = "CONFIRMED" as const;
       const bookingId = randomUUID();
       const reference = await insertBooking(client, {
         id: bookingId,
@@ -488,7 +490,7 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
         stripeReference: paymentIntentId,
         promoCode,
         promoDiscountCents,
-        status: "PENDING_REVIEW",
+        status: bookingStatus,
         agreement,
       });
 
@@ -552,7 +554,7 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
       created.guest,
       created.schedule,
       created.totalCents,
-      "PENDING_REVIEW",
+      "CONFIRMED",
       created.paymentStatus,
     );
   }
@@ -735,8 +737,7 @@ async function notifyBookingCreatedEmails(
         statusLabel: getAdminStatusLabel(status),
       }),
       {
-        // $0 / fully-discounted promo bookings are confirmed immediately → confirmation email.
-        // Deposit-paid bookings stay pending review → acknowledgment email.
+        // $0 promo and successful deposit bookings are confirmed immediately → confirmation email.
         customerEmail: status === "CONFIRMED" ? "confirmation" : "acknowledgment",
       },
     );

@@ -90,10 +90,10 @@ export async function readSucceededCharge(paymentIntentId: string) {
   return { id: intent.id, chargedCents: charged, metadata: intent.metadata ?? {} };
 }
 
-/** Terminal Tap to Pay is not available from this web app alone. */
+/** Terminal Tap to Pay is not wired in the web app (v1 is out-of-band + manual Fully Paid). */
 export async function createTerminalConnectionToken(): Promise<never> {
   throw new PromoError(
     "terminal",
-    "Stripe Terminal Tap to Pay requires a native iOS app with Apple entitlement. This web admin cannot collect Tap to Pay. Use Record Cash or Send Payment Link instead.",
+    "Tap to Pay is out-of-band in v1. Collect on the phone outside this app, then use Mark Fully Paid (Tap to Pay) in admin — or Record Cash / Send Link.",
   );
 }

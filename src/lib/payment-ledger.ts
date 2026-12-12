@@ -257,6 +257,84 @@ export async function applySucceededStripePayment(input: {
   });
 }
 
+/**
+ * Record an out-of-band on-site card / Tap to Pay collection done outside this web app.
+ * Credits the remaining balance (or a positive partial) as TERMINAL — never invents Stripe success.
+ */
+export async function recordOutOfBandCardPayment(input: {
+  bookingId: string;
+  adminUserId: string;
+  amountCents?: number;
+  note?: string;
+  idempotencyKey?: string;
+  markFullyPaid?: boolean;
+}) {
+  const idempotencyKey =
+    input.idempotencyKey?.trim()
+    || `oob-card:${input.bookingId}:${input.markFullyPaid ? "full" : "partial"}:${randomUUID()}`;
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.paymentRecord.findUnique({ where: { idempotencyKey } });
+    if (existing) return existing;
+
+    const booking = await tx.booking.findUnique({
+      where: { id: input.bookingId },
+      include: { payments: true },
+    });
+    if (!booking) throw new Error("Booking not found.");
+
+    const summary = summarizePayments({
+      totalCents: booking.totalCents,
+      depositCents: booking.depositCents,
+      records: booking.payments,
+      bookingStatus: booking.status,
+      legacyPaymentStatus: booking.paymentStatus,
+    });
+    if (summary.remainingCents < 1) {
+      throw new Error("This booking has no remaining balance.");
+    }
+
+    const amountCents = input.markFullyPaid
+      ? summary.remainingCents
+      : (input.amountCents ?? summary.remainingCents);
+    if (!Number.isInteger(amountCents) || amountCents < 1) {
+      throw new Error("Amount must be at least 1 cent.");
+    }
+    if (amountCents > summary.remainingCents) {
+      throw new Error(`Amount exceeds remaining balance (${summary.remainingCents} cents).`);
+    }
+
+    const record = await tx.paymentRecord.create({
+      data: {
+        bookingId: booking.id,
+        kind: summary.paidCents > 0 ? "BALANCE" : "DEPOSIT",
+        method: "TERMINAL",
+        status: "SUCCEEDED",
+        amountCents,
+        note:
+          input.note?.trim().slice(0, 500)
+          || "Out-of-band Tap to Pay / on-site card collected outside web app; admin marked paid.",
+        paidAt: new Date(),
+        recordedByAdminId: input.adminUserId,
+        idempotencyKey,
+      },
+    });
+
+    const next = summarizePayments({
+      totalCents: booking.totalCents,
+      depositCents: booking.depositCents,
+      records: [...booking.payments, record],
+      bookingStatus: booking.status,
+      legacyPaymentStatus: booking.paymentStatus,
+    });
+    await tx.booking.update({
+      where: { id: booking.id },
+      data: { paymentStatus: next.paymentStatus },
+    });
+    return record;
+  });
+}
+
 export async function recordRefund(input: {
   bookingId: string;
   amountCents: number;

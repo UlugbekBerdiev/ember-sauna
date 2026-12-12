@@ -141,9 +141,10 @@ Coverage already includes pricing, calendar blocks, booking time/buffer, promo, 
 - [x] Docs: `PAYMENT_IMPLEMENTATION.md`, `STRIPE_TESTING_GUIDE.md`, `PRODUCTION_DEPLOYMENT_GUIDE.md`, Tap to Pay section
 - [ ] PR (no merge without approval; live payments off)
 
-## 6. Incomplete / blockers for Ulugbek
+## 6. Decisions locked (Ulugbek) + remaining
 
-1. **Tap to Pay on iPhone** needs a native iOS app + Apple entitlement — cannot be completed in this web repo. Decision: accept cash/link for on-site balance for now, or commission an iOS Terminal app.
-2. **Live Stripe activation** — intentionally not done; leave mode=`test`.
-3. Balance-link **SMS body with URL** — customer email sent when Resend is configured; Twilio owner alert does not yet include the Checkout URL in the SMS body.
-4. Do **not merge** without Ulugbek’s approval.
+1. **Post-deposit status:** auto-`CONFIRMED` after successful deposit (implemented).
+2. **Tap to Pay:** no native iOS app in v1. Collect outside the web app, then admin **Mark Fully Paid (Tap to Pay)**. Cash + payment link remain the automated balance paths.
+3. **Live Stripe** — intentionally not activated; leave mode=`test`.
+4. Balance-link SMS body with Checkout URL still incomplete (email works when Resend is configured).
+5. Do **not merge** without Ulugbek’s approval.

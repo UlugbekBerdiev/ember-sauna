@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import {
   listPaymentRecords,
   recordCashPayment,
+  recordOutOfBandCardPayment,
   recordRefund,
   refreshBookingPaymentStatus,
   summarizePayments,
@@ -205,12 +206,21 @@ export async function issueRefundAction(bookingId: string, formData: FormData) {
   revalidateBooking(bookingId);
 }
 
-export async function createTerminalTokenAction() {
-  await requireAdmin();
-  // Honest failure — never fake Tap to Pay success from the web admin.
-  throw new Error(
-    "Tap to Pay on iPhone requires a native iOS app with Stripe Terminal and Apple entitlement. Use Record Cash or Send Link instead.",
-  );
+/**
+ * v1: Tap to Pay / on-site card is collected outside this web app.
+ * After Ulugbek collects payment on the phone (or elsewhere), mark the remaining balance fully paid here.
+ * Does not call Stripe Terminal and never fakes a Stripe charge.
+ */
+export async function markFullyPaidOutOfBandAction(bookingId: string) {
+  const admin = await requireAdmin();
+  await recordOutOfBandCardPayment({
+    bookingId,
+    adminUserId: admin.id,
+    markFullyPaid: true,
+    note: "Manual Fully Paid after out-of-band Tap to Pay / on-site card (no native iOS Terminal in v1).",
+    idempotencyKey: `oob-full:${bookingId}:${admin.id}:${Date.now()}`,
+  });
+  revalidateBooking(bookingId);
 }
 
 export async function getBookingPaymentHistoryAction(bookingId: string) {

@@ -75,4 +75,19 @@ describe("multi-partial ledger scenario", () => {
       }),
     ).toBe("BALANCE_DUE");
   });
+
+  it("treats out-of-band terminal credit of remaining balance as Fully Paid", () => {
+    const records = [
+      { kind: "DEPOSIT" as const, status: "SUCCEEDED" as const, amountCents: 12000 },
+      { kind: "BALANCE" as const, status: "SUCCEEDED" as const, amountCents: 28000 },
+    ];
+    expect(
+      derivePaymentStatus({
+        totalCents: 40000,
+        depositCents: 12000,
+        records,
+        delivered: true,
+      }),
+    ).toBe("FULLY_PAID");
+  });
 });

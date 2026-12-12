@@ -4,8 +4,8 @@ import { formatAdminDateTime, PaymentBadge } from "@/components/admin/admin-ui";
 import { StatusActionForm } from "@/components/admin/status-action-form";
 import type { PaymentStatus } from "@/generated/prisma/enums";
 import {
-  createTerminalTokenAction,
   issueRefundAction,
+  markFullyPaidOutOfBandAction,
   recordCashAction,
   sendBalancePaymentLinkAction,
 } from "@/app/admin/(protected)/bookings/payment-actions";
@@ -51,8 +51,8 @@ export function BookingPaymentPanel({
     await sendBalancePaymentLinkAction(bookingId);
   };
   const refund = issueRefundAction.bind(null, bookingId);
-  const collectCard = async () => {
-    await createTerminalTokenAction();
+  const markFullyPaid = async () => {
+    await markFullyPaidOutOfBandAction(bookingId);
   };
 
   return (
@@ -73,7 +73,14 @@ export function BookingPaymentPanel({
 
       <h3>Actions</h3>
       <div className="admin-action-row">
-        <StatusActionForm action={collectCard} label="Collect Card" />
+        {remainingCents > 0 && (
+          <StatusActionForm
+            action={markFullyPaid}
+            label="Mark Fully Paid (Tap to Pay)"
+            requireConfirm
+            confirmMessage="Confirm you already collected the remaining balance outside this app (Tap to Pay / on-site card), then mark Fully Paid?"
+          />
+        )}
         <StatusActionForm action={sendLink} label="Send Link" />
       </div>
       <form action={recordCash} className="admin-inline-form" style={{ marginTop: "1rem" }}>
@@ -122,8 +129,9 @@ export function BookingPaymentPanel({
         <p className="admin-empty">No payment history yet.</p>
       )}
       <p className="placeholder-note">
-        Display status: {paymentStatusLabel(paymentStatus)}. Tap to Pay is not available in this web
-        admin — Collect Card explains the iOS requirement.
+        Display status: {paymentStatusLabel(paymentStatus)}. Tap to Pay is out-of-band in v1: collect
+        on the phone outside this app, then use <strong>Mark Fully Paid (Tap to Pay)</strong>. Automated
+        remaining-balance paths are Record Cash and Send Link.
       </p>
     </section>
   );

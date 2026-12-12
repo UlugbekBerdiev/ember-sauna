@@ -30,7 +30,7 @@ Copy the webhook signing secret into `STRIPE_WEBHOOK_SECRET_TEST`.
 2. Confirm summary shows total, 30% deposit, remaining.
 3. Accept agreement → **PAY 30% DEPOSIT**.
 4. Use test card `4242 4242 4242 4242`, any future expiry, any CVC.
-5. Expect confirmation page + admin booking `Deposit Paid` with a deposit `PaymentRecord`.
+5. Expect confirmation page + admin booking **Confirmed** with payment `Deposit Paid` and a deposit `PaymentRecord` (no pending-review step after deposit).
 
 ### Failure cases
 
@@ -39,7 +39,7 @@ Copy the webhook signing secret into `STRIPE_WEBHOOK_SECRET_TEST`.
 
 ## Balance after delivery
 
-1. Approve booking → mark delivered/setup.
+1. Booking is already Confirmed after deposit → mark delivered/setup.
 2. Payment status becomes **Balance Due** (if remainder exists). Delivery status stays delivered — not paid.
 3. **Record Cash** partial → Partially Paid + receipt number.
 4. **Send Link** → customer email (Resend) with Checkout URL; complete with test card → Fully Paid.

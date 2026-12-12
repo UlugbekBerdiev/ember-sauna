@@ -47,4 +47,4 @@ Only when Ulugbek approves:
 
 ## Tap to Pay
 
-Native iOS work is out of band. Production web deploy does not enable Tap to Pay. See `docs/PAYMENT_IMPLEMENTATION.md`.
+v1: no native iOS app. Collect on-site card / Tap to Pay outside the web app, then use admin **Mark Fully Paid (Tap to Pay)**. See `docs/PAYMENT_IMPLEMENTATION.md`.
