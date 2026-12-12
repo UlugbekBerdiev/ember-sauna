@@ -3,6 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
+import { splitSqlStatements } from "@/lib/split-sql-statements";
 
 let pending: Promise<void> | undefined;
 
@@ -133,11 +134,7 @@ async function applyMigrationFile(client: pg.Client, directory: string) {
     path.join(process.cwd(), "prisma", "migrations", directory, "migration.sql"),
     "utf8",
   );
-  const statements = sql
-    .split(/;\s*(?:\r?\n|$)/)
-    .map((statement) => statement.trim())
-    .filter((statement) => statement.replace(/--.*$/gm, "").trim().length > 0);
-  for (const statement of statements) {
+  for (const statement of splitSqlStatements(sql)) {
     await client.query(statement);
   }
 }

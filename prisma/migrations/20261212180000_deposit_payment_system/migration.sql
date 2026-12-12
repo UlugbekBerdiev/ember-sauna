@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS "AppSetting" (
 );
 
 INSERT INTO "AppSetting" ("id", "depositPercent", "paymentMode", "updatedAt")
-VALUES (1, 30, 'test', CURRENT_TIMESTAMP)
+VALUES (1, 30, 'test'::"PaymentMode", CURRENT_TIMESTAMP)
 ON CONFLICT ("id") DO NOTHING;
 
 -- Backfill ledger rows for legacy full card payments (idempotent).
@@ -121,9 +121,12 @@ INSERT INTO "PaymentRecord" (
 SELECT
   gen_random_uuid()::text,
   b.id,
-  'DEPOSIT',
-  CASE WHEN b."stripeReference" IS NULL THEN 'CASH' ELSE 'CARD' END,
-  'SUCCEEDED',
+  'DEPOSIT'::"PaymentKind",
+  CASE
+    WHEN b."stripeReference" IS NULL THEN 'CASH'::"PaymentMethod"
+    ELSE 'CARD'::"PaymentMethod"
+  END,
+  'SUCCEEDED'::"PaymentRecordStatus",
   b."totalCents",
   'usd',
   b."stripeReference",
