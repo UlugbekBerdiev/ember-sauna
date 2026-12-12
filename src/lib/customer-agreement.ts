@@ -144,5 +144,13 @@ export function bookingReadyForUse(input: {
   paymentStatus: string;
   agreementAccepted: boolean;
 }) {
-  return input.paymentStatus === "PAID" && input.agreementAccepted;
+  const paidEnough = [
+    "PAID",
+    "FULLY_PAID",
+    "DEPOSIT_PAID",
+    "BALANCE_DUE",
+    "PARTIALLY_PAID",
+    "PARTIALLY_REFUNDED",
+  ].includes(input.paymentStatus);
+  return paidEnough && input.agreementAccepted;
 }

@@ -21,6 +21,7 @@ import {
   normalizePromoCode,
   promoExpiresInOneMonth,
 } from "@/lib/promo-code";
+import { calculateDepositCents, DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
 
 export {
   applyPercentDiscount,
@@ -201,6 +202,9 @@ export async function redeemFreePromo(input: RedeemInput) {
         schedule,
         pricing,
         totalCents: 0,
+        depositCents: 0,
+        depositPercent: 100,
+        paymentStatus: "FULLY_PAID",
         stripeReference: null,
         promoCode: row.code,
         promoDiscountCents: discount.discountCents,
@@ -227,7 +231,7 @@ export async function redeemFreePromo(input: RedeemInput) {
   });
 
   // Email after commit so Resend failures never roll back a saved $0 booking.
-  await notifyBookingCreatedEmails(created.reference, guest, created.schedule, 0, "CONFIRMED");
+  await notifyBookingCreatedEmails(created.reference, guest, created.schedule, 0, "CONFIRMED", "FULLY_PAID");
   return { reference: created.reference, code: created.code };
 }
 
@@ -330,18 +334,31 @@ export async function previewCheckout(input: RedeemInput) {
 export async function rememberCheckout(
   paymentIntentId: string,
   input: RedeemInput,
-  amountCents: number,
-  promoCode: string | null,
+  amounts: {
+    depositCents: number;
+    totalCents: number;
+    depositPercent: number;
+    promoCode: string | null;
+  },
 ) {
   return withClient(async (client) => {
     await client.query(
-      `insert into "CheckoutDraft" ("paymentIntentId", payload, "amountCents", "promoCode")
-       values ($1, $2::jsonb, $3, $4)
+      `insert into "CheckoutDraft" ("paymentIntentId", payload, "amountCents", "promoCode", "totalCents", "depositPercent")
+       values ($1, $2::jsonb, $3, $4, $5, $6)
        on conflict ("paymentIntentId") do update
        set payload = excluded.payload,
            "amountCents" = excluded."amountCents",
-           "promoCode" = excluded."promoCode"`,
-      [paymentIntentId, JSON.stringify(input), amountCents, promoCode],
+           "promoCode" = excluded."promoCode",
+           "totalCents" = excluded."totalCents",
+           "depositPercent" = excluded."depositPercent"`,
+      [
+        paymentIntentId,
+        JSON.stringify(input),
+        amounts.depositCents,
+        amounts.promoCode,
+        amounts.totalCents,
+        amounts.depositPercent,
+      ],
     );
   });
 }
@@ -354,9 +371,22 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
     throw new PromoError("balance", "The amount charged does not match this booking.");
   }
 
-const created = await withClient(async (client) => {
+  const created = await withClient(async (client) => {
     await client.query("begin");
     try {
+      const existingPayment = await client.query<{ bookingId: string; reference: string }>(
+        `select p."bookingId", b.reference
+         from "PaymentRecord" p
+         join "Booking" b on b.id = p."bookingId"
+         where p."stripePaymentIntentId" = $1
+         limit 1`,
+        [paymentIntentId],
+      );
+      if (existingPayment.rows[0]) {
+        await client.query("commit");
+        return { kind: "existing" as const, reference: existingPayment.rows[0].reference };
+      }
+
       const existing = await client.query<{ reference: string }>(
         `select reference from "Booking" where "stripeReference" = $1`,
         [paymentIntentId],
@@ -370,8 +400,10 @@ const created = await withClient(async (client) => {
         payload: RedeemInput;
         amountCents: number;
         promoCode: string | null;
+        totalCents: number | null;
+        depositPercent: number | null;
       }>(
-        `select payload, "amountCents", "promoCode"
+        `select payload, "amountCents", "promoCode", "totalCents", "depositPercent"
          from "CheckoutDraft"
          where "paymentIntentId" = $1
          for update`,
@@ -397,6 +429,7 @@ const created = await withClient(async (client) => {
       let promoDiscountCents = 0;
 
       let promoReusable = false;
+      let expectedTotal = pricing.total;
       if (saved.promoCode) {
         const promo = await client.query<PromoRow>(
           `select id, code, "percentOff", "redeemedAt", reusable, "expiresAt"
@@ -421,30 +454,58 @@ const created = await withClient(async (client) => {
           throw error;
         }
         const discount = applyPercentDiscount(pricing.total, row.percentOff);
-        if (discount.totalCents !== chargedCents) {
-          throw new PromoError("balance", "The amount charged does not match this booking.");
-        }
+        expectedTotal = discount.totalCents;
         promoCode = row.code;
         promoId = row.id;
         promoReusable = row.reusable;
         promoDiscountCents = discount.discountCents;
-      } else if (pricing.total !== chargedCents) {
-        throw new PromoError("balance", "The amount charged does not match this booking.");
       }
 
+      const depositPercent = saved.depositPercent ?? DEFAULT_DEPOSIT_PERCENT;
+      const totalCents = saved.totalCents ?? expectedTotal;
+      if (totalCents !== expectedTotal) {
+        throw new PromoError("balance", "The amount charged does not match this booking.");
+      }
+      const expectedDeposit = calculateDepositCents(totalCents, depositPercent);
+      if (chargedCents !== expectedDeposit && chargedCents !== saved.amountCents) {
+        throw new PromoError("balance", "The amount charged does not match this booking.");
+      }
+      if (chargedCents !== expectedDeposit) {
+        throw new PromoError("balance", "The deposit charged does not match this booking.");
+      }
+
+      const paymentStatus = chargedCents >= totalCents ? "FULLY_PAID" : "DEPOSIT_PAID";
+      // Successful deposit secures the reservation — auto-confirm (no pending review).
+      const bookingStatus = "CONFIRMED" as const;
       const bookingId = randomUUID();
       const reference = await insertBooking(client, {
         id: bookingId,
         guest,
         schedule,
         pricing,
-        totalCents: chargedCents,
+        totalCents,
+        depositCents: chargedCents,
+        depositPercent,
+        paymentStatus,
         stripeReference: paymentIntentId,
         promoCode,
         promoDiscountCents,
-        status: "PENDING_REVIEW",
+        status: bookingStatus,
         agreement,
       });
+
+      await client.query(
+        `insert into "PaymentRecord" (
+           id, "bookingId", kind, method, status, "amountCents", currency,
+           "stripePaymentIntentId", "paidAt", "idempotencyKey", "createdAt", "updatedAt"
+         ) values (
+           $1, $2, 'DEPOSIT', 'CARD', 'SUCCEEDED', $3, 'usd',
+           $4, now(), $5, now(), now()
+         )
+         on conflict ("idempotencyKey") do nothing`,
+        [randomUUID(), bookingId, chargedCents, paymentIntentId, `pi:${paymentIntentId}`],
+      );
+
       if (promoId && !promoReusable) {
         const redeemed = await client.query(
           `update "PromoCode"
@@ -462,7 +523,8 @@ const created = await withClient(async (client) => {
         reference,
         guest,
         schedule,
-        totalCents: chargedCents,
+        totalCents,
+        paymentStatus,
       };
     } catch (error) {
       await client.query("rollback").catch(() => undefined);
@@ -472,6 +534,15 @@ const created = await withClient(async (client) => {
           [paymentIntentId],
         );
         if (saved.rows[0]) return { kind: "existing" as const, reference: saved.rows[0].reference };
+        const byPayment = await client.query<{ reference: string }>(
+          `select b.reference
+           from "PaymentRecord" p
+           join "Booking" b on b.id = p."bookingId"
+           where p."stripePaymentIntentId" = $1
+           limit 1`,
+          [paymentIntentId],
+        );
+        if (byPayment.rows[0]) return { kind: "existing" as const, reference: byPayment.rows[0].reference };
       }
       throw error;
     }
@@ -483,7 +554,8 @@ const created = await withClient(async (client) => {
       created.guest,
       created.schedule,
       created.totalCents,
-      "PENDING_REVIEW",
+      "CONFIRMED",
+      created.paymentStatus,
     );
   }
   return { reference: created.reference };
@@ -524,6 +596,9 @@ async function insertBooking(
     schedule: { checkInAt: string; checkOutAt: string };
     pricing: ReturnType<typeof calculateRentalPrice>;
     totalCents: number;
+    depositCents: number;
+    depositPercent: number;
+    paymentStatus: "DEPOSIT_PAID" | "FULLY_PAID" | "PAID";
     stripeReference: string | null;
     promoCode: string | null;
     promoDiscountCents: number;
@@ -543,6 +618,7 @@ async function insertBooking(
            id, reference, "customerName", phone, email, "deliveryAddress", city, state, "postalCode",
            "deliveryNotes", "selectedDates", "checkInAt", "checkOutAt", "durationDays",
            "perDayPriceSnapshot", "subtotalCents", "discountCents", "totalCents",
+           "depositPercentSnapshot", "depositCents",
            "paymentStatus", "stripeReference", "promoCode", "promoDiscountCents", status,
            "agreementAccepted", "agreementVersion", "agreementTitle", "agreementAcceptedAt",
            "agreementTextSnapshot", "updatedAt"
@@ -550,8 +626,9 @@ async function insertBooking(
            $1, $2, $3, $4, $5, $6, $7, $8, $9,
            $10, $11::timestamp[], $12, $13, $14,
            $15::jsonb, $16, $17, $18,
-           'PAID', $19, $20, $21, $22,
-           true, $23, $24, $25::timestamptz, $26, now()
+           $19, $20,
+           $21::"PaymentStatus", $22, $23, $24, $25,
+           true, $26, $27, $28::timestamptz, $29, now()
          )`,
         [
           input.id,
@@ -573,6 +650,9 @@ async function insertBooking(
           input.pricing.subtotal,
           input.pricing.discount,
           input.totalCents,
+          input.depositPercent,
+          input.depositCents,
+          input.paymentStatus,
           input.stripeReference,
           input.promoCode,
           input.promoDiscountCents,
@@ -622,6 +702,7 @@ async function notifyBookingCreatedEmails(
   schedule: { checkInAt: string; checkOutAt: string },
   totalCents: number,
   status: Extract<BookingStatus, "PENDING_REVIEW" | "CONFIRMED">,
+  paymentStatus: string,
 ) {
   const name = `${guest.firstName} ${guest.lastName}`;
   const address = `${guest.address}, ${guest.city}, ${guest.state} ${guest.zip}`;
@@ -652,12 +733,11 @@ async function notifyBookingCreatedEmails(
         state: guest.state,
         postalCode: guest.zip,
         totalCents,
-        paymentStatus: "PAID",
+        paymentStatus,
         statusLabel: getAdminStatusLabel(status),
       }),
       {
-        // $0 / fully-discounted promo bookings are confirmed immediately → confirmation email.
-        // Card-paid bookings stay pending review → acknowledgment email.
+        // $0 promo and successful deposit bookings are confirmed immediately → confirmation email.
         customerEmail: status === "CONFIRMED" ? "confirmation" : "acknowledgment",
       },
     );

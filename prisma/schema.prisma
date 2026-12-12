@@ -11,6 +11,9 @@ enum BookingStatus {
   PENDING_REVIEW
   CONFIRMED
   AWAITING_DELIVERY
+  SCHEDULED_FOR_DELIVERY
+  OUT_FOR_DELIVERY
+  DELIVERED_SETUP_COMPLETED
   ACTIVE_ON_SITE
   COMPLETED
   CANCELED
@@ -19,61 +22,129 @@ enum BookingStatus {
 
 enum PaymentStatus {
   PENDING
+  PENDING_DEPOSIT
+  DEPOSIT_PAID
+  BALANCE_DUE
+  PARTIALLY_PAID
   PAID
+  FULLY_PAID
   REFUNDED
+  PARTIALLY_REFUNDED
   FAILED
 }
 
+enum PaymentKind {
+  DEPOSIT
+  BALANCE
+  REFUND
+}
+
+enum PaymentMethod {
+  CARD
+  CASH
+  PAYMENT_LINK
+  TERMINAL
+}
+
+enum PaymentRecordStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
+enum PaymentMode {
+  test
+  live
+}
+
 model AdminUser {
-  id                  String    @id @default(cuid())
-  username            String    @unique
-  email               String?   @unique
+  id                  String          @id @default(cuid())
+  username            String          @unique
+  email               String?         @unique
   passwordHash        String
-  sessionVersion      Int       @default(0)
-  failedLoginAttempts Int       @default(0)
+  sessionVersion      Int             @default(0)
+  failedLoginAttempts Int             @default(0)
   lockedUntil         DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
   auditLogs           AuditLog[]
+  paymentRecords      PaymentRecord[]
 }
 
 model Booking {
-  id                  String        @id @default(cuid())
-  reference           String        @unique
-  customerName        String
-  phone               String
-  email               String
-  deliveryAddress     String
-  city                String
-  state               String        @default("MD")
-  postalCode          String
-  deliveryNotes       String?
-  selectedDates       DateTime[]
-  checkInAt           DateTime
-  checkOutAt          DateTime
-  durationDays        Int
-  perDayPriceSnapshot Json
-  subtotalCents       Int
-  discountCents       Int
-  totalCents          Int
-  paymentStatus       PaymentStatus @default(PENDING)
-  stripeReference     String?       @unique
-  promoCode           String?
-  promoDiscountCents  Int           @default(0)
-  status              BookingStatus @default(PENDING_REVIEW)
-  agreementAccepted     Boolean   @default(false)
+  id                    String           @id @default(cuid())
+  reference             String           @unique
+  customerName           String
+  phone                 String
+  email                 String
+  deliveryAddress       String
+  city                  String
+  state                 String           @default("MD")
+  postalCode            String
+  deliveryNotes         String?
+  selectedDates         DateTime[]
+  checkInAt             DateTime
+  checkOutAt            DateTime
+  durationDays          Int
+  perDayPriceSnapshot   Json
+  subtotalCents         Int
+  discountCents         Int
+  totalCents            Int
+  depositPercentSnapshot Int             @default(30)
+  depositCents          Int             @default(0)
+  paymentStatus         PaymentStatus   @default(PENDING)
+  stripeReference       String?         @unique
+  promoCode             String?
+  promoDiscountCents    Int             @default(0)
+  status                BookingStatus   @default(PENDING_REVIEW)
+  agreementAccepted     Boolean         @default(false)
   agreementVersion      String?
   agreementTitle        String?
   agreementAcceptedAt   DateTime?
   agreementTextSnapshot String?
-  agreementInviteToken  String?   @unique
+  agreementInviteToken  String?         @unique
   agreementInviteSentAt DateTime?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-  auditLogs           AuditLog[]
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  auditLogs             AuditLog[]
+  payments              PaymentRecord[]
 
   @@index([checkInAt])
   @@index([status])
+  @@index([paymentStatus])
+}
+
+model PaymentRecord {
+  id                      String              @id @default(cuid())
+  bookingId               String
+  kind                    PaymentKind
+  method                  PaymentMethod
+  status                  PaymentRecordStatus @default(PENDING)
+  amountCents             Int
+  currency                String              @default("usd")
+  stripePaymentIntentId   String?             @unique
+  stripeCheckoutSessionId String?             @unique
+  stripeChargeId          String?
+  cashReceiptNumber       String?             @unique
+  note                    String?
+  paidAt                  DateTime?
+  recordedByAdminId       String?
+  idempotencyKey          String              @unique
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+  booking                 Booking             @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  recordedByAdmin         AdminUser?          @relation(fields: [recordedByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId, createdAt])
+  @@index([status])
+}
+
+model AppSetting {
+  id             Int         @id @default(1)
+  depositPercent Int         @default(30)
+  paymentMode    PaymentMode @default(test)
+  updatedAt      DateTime    @updatedAt
 }
 
 model PromoCode {
@@ -98,14 +169,14 @@ model CalendarBlock {
 }
 
 model AuditLog {
-  id           String         @id @default(cuid())
-  bookingId    String
-  adminUserId  String
+  id             String        @id @default(cuid())
+  bookingId      String
+  adminUserId    String
   previousStatus BookingStatus
-  newStatus    BookingStatus
-  createdAt    DateTime       @default(now())
-  booking      Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  adminUser    AdminUser      @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
+  newStatus      BookingStatus
+  createdAt      DateTime      @default(now())
+  booking        Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  adminUser      AdminUser     @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
 
   @@index([bookingId, createdAt])
 }

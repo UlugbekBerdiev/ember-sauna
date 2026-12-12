@@ -1,36 +1,63 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import type { BookingDetails } from "@/lib/booking-store";
+import { calculateDepositCents, DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
 import { formatCurrency } from "@/lib/pricing";
 
-function getStripePromise() {
-  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
-  return publishableKey.startsWith("pk_") ? loadStripe(publishableKey) : null;
+let stripePromiseCache: { key: string; promise: Promise<Stripe | null> } | null = null;
+
+function getStripePromise(publishableKey: string) {
+  if (!publishableKey.startsWith("pk_")) return null;
+  if (stripePromiseCache?.key === publishableKey) return stripePromiseCache.promise;
+  const promise = loadStripe(publishableKey);
+  stripePromiseCache = { key: publishableKey, promise };
+  return promise;
 }
 
 export function CardCheckout({
   booking,
   code,
   amountCents,
+  depositPercent = DEFAULT_DEPOSIT_PERCENT,
   agreementAccepted,
   onAgreementBlocked,
 }: {
   booking: BookingDetails;
   code: string;
   amountCents: number;
+  depositPercent?: number;
   agreementAccepted: boolean;
   onAgreementBlocked?: () => void;
 }) {
   const [clientSecret, setClientSecret] = useState("");
+  const [publishableKey, setPublishableKey] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
-  const stripePromise = getStripePromise();
+  const [resolvedPercent, setResolvedPercent] = useState(depositPercent);
+  const depositCents = calculateDepositCents(amountCents, resolvedPercent);
+  const remainingCents = Math.max(0, amountCents - depositCents);
+  const stripePromise = publishableKey ? getStripePromise(publishableKey) : null;
 
-  if (!stripePromise) {
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/checkout/config")
+      .then((response) => response.json())
+      .then((data: { publishableKey?: string; depositPercent?: number }) => {
+        if (cancelled) return;
+        if (typeof data.publishableKey === "string") setPublishableKey(data.publishableKey);
+        if (typeof data.depositPercent === "number") setResolvedPercent(data.depositPercent);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!publishableKey) {
     return <p className="placeholder-note">Card payment is not configured on this deployment.</p>;
   }
 
@@ -47,10 +74,15 @@ export function CardCheckout({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...booking, code, agreementAccepted: true }),
       });
-      const result = await response.json().catch(() => ({})) as { message?: string; clientSecret?: string };
+      const result = await response.json().catch(() => ({})) as {
+        message?: string;
+        clientSecret?: string;
+        depositPercent?: number;
+      };
       if (!response.ok || !result.clientSecret) {
         throw new Error(result.message || "Card payment could not be started.");
       }
+      if (typeof result.depositPercent === "number") setResolvedPercent(result.depositPercent);
       setClientSecret(result.clientSecret);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Card payment could not be started.");
@@ -67,13 +99,22 @@ export function CardCheckout({
           if (!agreementAccepted) onAgreementBlocked?.();
         }}
       >
+        <div className="deposit-breakdown" style={{ marginBottom: "1rem" }}>
+          <p className="placeholder-note">
+            A {resolvedPercent}% deposit secures your reservation. The remaining balance is due after
+            delivery and setup.
+          </p>
+          <div className="summary-line"><p>Rental total</p><p>{formatCurrency(amountCents)}</p></div>
+          <div className="summary-line"><p>Deposit ({resolvedPercent}%)</p><p>{formatCurrency(depositCents)}</p></div>
+          <div className="summary-line"><p>Remaining after delivery</p><p>{formatCurrency(remainingCents)}</p></div>
+        </div>
         <button
           className="button button-call"
           type="button"
-          disabled={pending || !agreementAccepted || booking.dates.length === 0}
+          disabled={pending || !agreementAccepted || booking.dates.length === 0 || !stripePromise}
           onClick={start}
         >
-          {pending ? "Starting payment" : `Pay ${formatCurrency(amountCents)}`}
+          {pending ? "Starting payment" : `PAY ${resolvedPercent}% DEPOSIT`}
         </button>
         {message && <p className="placeholder-note">{message}</p>}
       </div>
@@ -82,12 +123,12 @@ export function CardCheckout({
 
   return (
     <Elements stripe={stripePromise} options={{ clientSecret, appearance: { theme: "night" } }}>
-      <PayForm />
+      <PayForm depositLabel={`Pay ${resolvedPercent}% deposit ${formatCurrency(depositCents)}`} />
     </Elements>
   );
 }
 
-function PayForm() {
+function PayForm({ depositLabel }: { depositLabel: string }) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -133,7 +174,7 @@ function PayForm() {
       <PaymentElement />
       <div className="booking-actions">
         <button className="button button-call" type="submit" disabled={pending || !stripe || !elements}>
-          {pending ? "Confirming payment" : "Pay and confirm booking"}
+          {pending ? "Confirming deposit" : depositLabel}
         </button>
       </div>
       {message && <p className="placeholder-note">{message}</p>}

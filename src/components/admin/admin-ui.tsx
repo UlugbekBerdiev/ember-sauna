@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { BookingStatus, PaymentStatus } from "@/generated/prisma/enums";
 import { getAdminStatusLabel } from "@/lib/booking-status";
+import { paymentStatusLabel } from "@/lib/payment-math";
 import { formatCurrency } from "@/lib/pricing";
 
 export function StatusBadge({ status }: { status: BookingStatus }) {
@@ -8,7 +9,11 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
 }
 
 export function PaymentBadge({ status }: { status: PaymentStatus }) {
-  return <span className={`admin-payment payment-${status.toLowerCase()}`}>{status === "PAID" ? "Paid" : titleCase(status)}</span>;
+  return (
+    <span className={`admin-payment payment-${status.toLowerCase()}`}>
+      {paymentStatusLabel(status)}
+    </span>
+  );
 }
 
 export function formatAdminDateTime(date: Date) {
