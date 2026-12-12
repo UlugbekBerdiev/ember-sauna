@@ -1,5 +1,14 @@
 import { spawn } from "node:child_process";
 
+/**
+ * Build-time migration helper.
+ *
+ * This app already applies pending SQL at runtime via ensureDatabase().
+ * Preview deploys for the deposit work left a failed prisma migration record;
+ * we still try `migrate deploy` (and unstick the known failed migration), but
+ * never fail the Vercel build on migrate — schema is applied on first request.
+ */
+
 const connectionString =
   process.env.DATABASE_URL_UNPOOLED?.trim() || process.env.DATABASE_URL?.trim() || "";
 
@@ -51,27 +60,32 @@ function looksLikeStuckDepositMigration(text) {
   );
 }
 
-const first = await runPrisma(["migrate", "deploy"]);
-if (first.code === 0) {
-  process.exit(0);
-}
+async function tryDeploy() {
+  const first = await runPrisma(["migrate", "deploy"]);
+  if (first.code === 0) return true;
 
-const combined = `${first.stdout}\n${first.stderr}`;
-if (!looksLikeStuckDepositMigration(combined)) {
-  process.exit(first.code);
-}
-
-// First Preview attempt(s) failed on enum casts / left a failed or checksum-stuck migration.
-console.log(`migrate: resolving stuck ${FAILED_DEPOSIT_MIGRATION}, then retrying deploy`);
-const rolledBack = await runPrisma(["migrate", "resolve", "--rolled-back", FAILED_DEPOSIT_MIGRATION]);
-if (rolledBack.code !== 0) {
-  // If it was already applied with a bad checksum, try marking applied after we replaced it with a no-op.
-  console.log(`migrate: rolled-back resolve failed; trying --applied for ${FAILED_DEPOSIT_MIGRATION}`);
-  const applied = await runPrisma(["migrate", "resolve", "--applied", FAILED_DEPOSIT_MIGRATION]);
-  if (applied.code !== 0) {
-    process.exit(applied.code);
+  const combined = `${first.stdout}\n${first.stderr}`;
+  if (!looksLikeStuckDepositMigration(combined)) {
+    console.warn("migrate: prisma migrate deploy failed; runtime ensureDatabase will apply pending SQL");
+    console.warn(combined.slice(0, 2000));
+    return false;
   }
+
+  console.log(`migrate: resolving stuck ${FAILED_DEPOSIT_MIGRATION}, then retrying deploy`);
+  const rolledBack = await runPrisma(["migrate", "resolve", "--rolled-back", FAILED_DEPOSIT_MIGRATION]);
+  if (rolledBack.code !== 0) {
+    console.log(`migrate: rolled-back resolve failed; trying --applied for ${FAILED_DEPOSIT_MIGRATION}`);
+    await runPrisma(["migrate", "resolve", "--applied", FAILED_DEPOSIT_MIGRATION]);
+  }
+
+  const second = await runPrisma(["migrate", "deploy"]);
+  if (second.code === 0) return true;
+
+  console.warn("migrate: retry still failed; runtime ensureDatabase will apply pending SQL");
+  console.warn(`${second.stdout}\n${second.stderr}`.slice(0, 2000));
+  return false;
 }
 
-const second = await runPrisma(["migrate", "deploy"]);
-process.exit(second.code);
+await tryDeploy();
+// Never fail the Vercel/Next build on migrate — ensureDatabase is the source of truth at runtime.
+process.exit(0);

@@ -151,4 +151,4 @@ Coverage already includes pricing, calendar blocks, booking time/buffer, promo, 
 
 ### Vercel note (2026-12-12)
 
-Preview deploys failed because `prisma migrate deploy` rejected untyped enum literals in the ledger backfill (`PaymentMethod` text vs enum). Fixed with explicit casts; `scripts/migrate.mjs` also resolves a once-failed `20261212180000_deposit_payment_system` as rolled-back then retries.
+Preview deploys failed because `prisma migrate deploy` rejected untyped enum literals in the ledger backfill (`PaymentMethod` text vs enum). Fixed with explicit casts in `20261212193000_deposit_payment_system_v2`; the original `20261212180000` is a no-op supersession. `scripts/migrate.mjs` tries deploy + resolve/retry, then **exits 0** so a stuck `_prisma_migrations` row cannot block Preview — runtime `ensureDatabase()` applies the v2 SQL on first request (same pattern as prior additive migrations).
