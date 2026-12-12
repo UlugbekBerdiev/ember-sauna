@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
+import { BookingTimeSelect } from "@/components/booking-time-select";
 import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, getDailyRate, stayLengthNote, toDateKey } from "@/lib/pricing";
 import { useBooking } from "@/lib/booking-store";
 import {
@@ -14,7 +15,6 @@ import {
   DEFAULT_CHECK_IN_TIME,
   defaultCheckOutTime,
   defaultStaySchedule,
-  formatClock,
   isBookingDateSelectable,
   isDateOccupied,
   type StayWindow,
@@ -275,17 +275,24 @@ export function BookingCalendar() {
             <>
               <div className="field booking-time-field">
                 <label htmlFor="check-in-time">Check-in time</label>
-                <select className="input" id="check-in-time" value={checkInTime} required onChange={(event) => changeCheckInTime(event.target.value)}>
-                  <option value="">Select a time</option>
-                  {availableCheckInOptions.map((time) => <option value={time} key={time}>{formatClock(time)}</option>)}
-                </select>
+                <BookingTimeSelect
+                  id="check-in-time"
+                  value={checkInTime}
+                  options={availableCheckInOptions}
+                  required
+                  onChange={changeCheckInTime}
+                />
               </div>
               <div className="field booking-time-field">
                 <label htmlFor="check-out-time">Check-out time{checkoutLabel ? ` · ${checkoutLabel}` : ""}</label>
-                <select className="input" id="check-out-time" value={checkOutTime} required disabled={!checkInTime} onChange={(event) => changeCheckOutTime(event.target.value)}>
-                  <option value="">Select a time</option>
-                  {availableCheckOutOptions.map((time) => <option value={time} key={time}>{formatClock(time)}</option>)}
-                </select>
+                <BookingTimeSelect
+                  id="check-out-time"
+                  value={checkOutTime}
+                  options={availableCheckOutOptions}
+                  required
+                  disabled={!checkInTime}
+                  onChange={changeCheckOutTime}
+                />
               </div>
               {schedule && (
                 <BookingScheduleSummary checkInAt={schedule.checkInAt} checkOutAt={schedule.checkOutAt} />
