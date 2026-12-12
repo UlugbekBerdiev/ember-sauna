@@ -148,3 +148,7 @@ Coverage already includes pricing, calendar blocks, booking time/buffer, promo, 
 3. **Live Stripe** — intentionally not activated; leave mode=`test`.
 4. Balance-link SMS body with Checkout URL still incomplete (email works when Resend is configured).
 5. Do **not merge** without Ulugbek’s approval.
+
+### Vercel note (2026-12-12)
+
+Preview deploys failed because `prisma migrate deploy` rejected untyped enum literals in the ledger backfill (`PaymentMethod` text vs enum). Fixed with explicit casts; `scripts/migrate.mjs` also resolves a once-failed `20261212180000_deposit_payment_system` as rolled-back then retries.
