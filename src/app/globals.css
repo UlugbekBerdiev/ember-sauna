@@ -300,6 +300,76 @@ textarea.input { min-height: 120px; resize: vertical; }
 .summary-line { display: flex; justify-content: space-between; gap: 18px; }
 .summary-line p { margin: 4px 0; }
 .booking-time-field { margin-bottom: 20px; }
+.booking-time-select { position: relative; }
+/* Closed control + open list: translucent charcoal glass, muted gold accents */
+.booking-time-select-control {
+  color: var(--cream);
+  border-color: #6a5638;
+  background: rgba(16, 17, 15, 0.38);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  color-scheme: dark;
+  cursor: pointer;
+}
+.booking-time-select-control:hover,
+.booking-time-select.is-open .booking-time-select-control,
+.booking-time-select-control:focus {
+  border-color: var(--gold);
+  background: rgba(24, 20, 14, 0.48);
+}
+.booking-time-select-control:disabled {
+  cursor: not-allowed;
+  background: rgba(16, 17, 15, 0.22);
+  border-color: #3f3428;
+  color: #9a958c;
+}
+.booking-time-select-control option {
+  /* Fallback if a browser still opens the native menu */
+  color: var(--cream);
+  background-color: rgba(14, 15, 13, 0.88);
+}
+.booking-time-select-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: min(280px, 46vh);
+  overflow: auto;
+  border: 1px solid rgba(195, 138, 75, 0.55);
+  /* Frosted charcoal glass: alpha keeps it translucent; blur softens content behind */
+  background: rgba(14, 14, 12, 0.58);
+  backdrop-filter: blur(20px) saturate(1.25);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+}
+.booking-time-select-option {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--cream);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.booking-time-select-option:hover,
+.booking-time-select-option:focus-visible {
+  background: rgba(195, 138, 75, 0.32);
+  color: var(--cream);
+  outline: none;
+}
+.booking-time-select-option.is-selected {
+  background: rgba(195, 138, 75, 0.42);
+  color: var(--cream);
+  font-weight: 700;
+}
 .schedule-summary { display: grid; gap: 12px; margin: 0; }
 .schedule-summary div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: baseline; }
 .schedule-summary dt { color: var(--gold-light); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
