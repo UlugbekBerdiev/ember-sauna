@@ -14,7 +14,7 @@ import {
   summarizePayments,
 } from "@/lib/payment-ledger";
 import { getStripe } from "@/lib/stripe-server";
-import { sendBookingAlert } from "@/lib/booking-alert";
+import { sendBalancePaymentLinkSms } from "@/lib/booking-alert";
 import { formatCurrency } from "@/lib/pricing";
 
 function revalidateBooking(bookingId: string) {
@@ -113,6 +113,7 @@ export async function sendBalancePaymentLinkAction(bookingId: string) {
 
   if (!session.url) throw new Error("Stripe did not return a payment link.");
 
+  const amountLabel = formatCurrency(summary.remainingCents);
   await prisma.paymentRecord.create({
     data: {
       bookingId: booking.id,
@@ -123,23 +124,12 @@ export async function sendBalancePaymentLinkAction(bookingId: string) {
       stripeCheckoutSessionId: session.id,
       recordedByAdminId: admin.id,
       idempotencyKey: `link-pending:${session.id}`,
-      note: "Balance payment link sent",
+      note: `Balance payment link: ${session.url}`,
     },
   });
 
-  // Prefer SMS when Twilio is configured; email path uses the same owner alert channel as a fallback log.
-  try {
-    await sendBookingAlert({
-      reference: booking.reference,
-      name: booking.customerName,
-      phone: booking.phone,
-      checkInAt: booking.checkInAt.toISOString(),
-      checkOutAt: booking.checkOutAt.toISOString(),
-      address: `${booking.deliveryAddress}, ${booking.city}, ${booking.state} ${booking.postalCode}`,
-    });
-  } catch (error) {
-    console.error("[balance-link] owner alert failed", error);
-  }
+  let emailSent = false;
+  let smsSent = false;
 
   // Customer email with the Checkout URL (Resend).
   try {
@@ -148,26 +138,48 @@ export async function sendBalancePaymentLinkAction(bookingId: string) {
     const from = process.env.RESEND_FROM_EMAIL?.trim();
     if (apiKey && from) {
       const resend = new Resend(apiKey);
-      await resend.emails.send({
+      const result = await resend.emails.send({
         from,
         to: booking.email,
         subject: `Balance due for Ember Sauna booking ${booking.reference}`,
         text: [
           `Hi ${booking.customerName},`,
           "",
-          `Your remaining balance of ${formatCurrency(summary.remainingCents)} is ready to pay.`,
+          `Your remaining balance of ${amountLabel} is ready to pay.`,
           `Pay securely here: ${session.url}`,
           "",
           "Ember Sauna Co.",
         ].join("\n"),
       });
+      emailSent = !result.error;
+      if (result.error) console.error("[balance-link] customer email failed", result.error);
     }
   } catch (error) {
     console.error("[balance-link] customer email failed", error);
   }
 
+  // Customer SMS with the same Checkout URL when Twilio is configured.
+  try {
+    const sms = await sendBalancePaymentLinkSms({
+      phone: booking.phone,
+      reference: booking.reference,
+      amountLabel,
+      checkoutUrl: session.url,
+    });
+    smsSent = sms.sent;
+  } catch (error) {
+    console.error("[balance-link] customer SMS failed", error);
+  }
+
   revalidateBooking(bookingId);
-  return { url: session.url };
+  return {
+    url: session.url,
+    amountCents: summary.remainingCents,
+    emailSent,
+    smsSent,
+    customerEmail: booking.email,
+    customerPhone: booking.phone,
+  };
 }
 
 export async function issueRefundAction(bookingId: string, formData: FormData) {

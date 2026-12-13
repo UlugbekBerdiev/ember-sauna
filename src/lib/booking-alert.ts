@@ -26,15 +26,15 @@ export function toE164(phone: string) {
   return null;
 }
 
-export async function sendBookingAlert(
-  alert: BookingAlert,
+export async function sendTwilioSms(
+  input: { to: string; body: string },
   env: AlertEnv = process.env as AlertEnv,
   fetchImpl: typeof fetch = fetch,
 ) {
   const accountSid = env.TWILIO_ACCOUNT_SID?.trim() ?? "";
   const token = env.TWILIO_AUTH_TOKEN?.trim() ?? "";
   const from = toE164(env.TWILIO_FROM_NUMBER ?? "");
-  const to = toE164(env.BOOKING_ALERT_PHONE ?? "");
+  const to = toE164(input.to);
   if (!/^AC[0-9a-z]{32}$/i.test(accountSid) || !token || !from || !to) return { sent: false };
 
   try {
@@ -46,7 +46,7 @@ export async function sendBookingAlert(
           Authorization: `Basic ${Buffer.from(`${accountSid}:${token}`).toString("base64")}`,
           "Content-Type": "application/x-www-form-urlencoded",
         },
-        body: new URLSearchParams({ To: to, From: from, Body: bookingAlertText(alert) }),
+        body: new URLSearchParams({ To: to, From: from, Body: input.body }),
         signal: AbortSignal.timeout(5000),
       },
     );
@@ -54,6 +54,28 @@ export async function sendBookingAlert(
   } catch {
     return { sent: false };
   }
+}
+
+export async function sendBookingAlert(
+  alert: BookingAlert,
+  env: AlertEnv = process.env as AlertEnv,
+  fetchImpl: typeof fetch = fetch,
+) {
+  const to = env.BOOKING_ALERT_PHONE ?? "";
+  return sendTwilioSms({ to, body: bookingAlertText(alert) }, env, fetchImpl);
+}
+
+/** Customer SMS with Stripe Checkout URL for remaining balance. */
+export async function sendBalancePaymentLinkSms(
+  input: { phone: string; reference: string; amountLabel: string; checkoutUrl: string },
+  env: AlertEnv = process.env as AlertEnv,
+  fetchImpl: typeof fetch = fetch,
+) {
+  const body = [
+    `Ember Sauna balance due for ${input.reference}: ${input.amountLabel}.`,
+    `Pay securely: ${input.checkoutUrl}`,
+  ].join(" ");
+  return sendTwilioSms({ to: input.phone, body }, env, fetchImpl);
 }
 
 function formatWall(value: string) {
