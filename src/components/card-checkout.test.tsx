@@ -142,6 +142,74 @@ describe("CardCheckout agreement gate", () => {
   });
 });
 
+describe("CardCheckout promo total sync", () => {
+  it("discards a started PaymentIntent when the promo total changes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/checkout/config")) {
+          return {
+            ok: true,
+            json: async () => ({
+              publishableKey: "pk_test_ember",
+              depositPercent: 30,
+              testMode: true,
+            }),
+          };
+        }
+        if (url.includes("/api/checkout/payment-intent")) {
+          return {
+            ok: true,
+            json: async () => ({
+              clientSecret: "cs_test_full_price",
+              depositCents: 13500,
+              totalCents: 45000,
+              depositPercent: 30,
+              remainingCents: 31500,
+            }),
+          };
+        }
+        return { ok: false, json: async () => ({}) };
+      }),
+    );
+
+    vi.resetModules();
+    const { CardCheckout } = await import("./card-checkout");
+    const view = render(
+      <CardCheckout
+        booking={booking}
+        code=""
+        amountCents={45000}
+        agreementAccepted={true}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /pay 30% deposit/i })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /pay 30% deposit/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("payment-element")).toBeTruthy();
+    });
+
+    view.rerender(
+      <CardCheckout
+        booking={booking}
+        code="EMBER-99"
+        amountCents={450}
+        agreementAccepted={true}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("payment-element")).toBeNull();
+      expect(screen.getByRole("button", { name: /pay 30% deposit/i })).toBeTruthy();
+    });
+    expect(screen.getByText("$5")).toBeTruthy();
+  });
+});
+
 describe("CardCheckout pay confirmation", () => {
   it("opens confirmation as soon as deposit payment completes", async () => {
     confirmPayment.mockResolvedValue({

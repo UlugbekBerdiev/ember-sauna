@@ -21,7 +21,8 @@ import {
   normalizePromoCode,
   promoExpiresInOneMonth,
 } from "@/lib/promo-code";
-import { calculateDepositCents, DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
+import { finalizeCheckoutMoney, resolveDraftPromoCode } from "@/lib/checkout-money";
+import { DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
 
 export {
   applyPercentDiscount,
@@ -30,6 +31,7 @@ export {
   normalizePromoCode,
   promoExpiresInOneMonth,
 };
+export { finalizeCheckoutMoney, resolveDraftPromoCode } from "@/lib/checkout-money";
 
 export type PromoQuote = {
   code: string;
@@ -429,14 +431,18 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
       let promoDiscountCents = 0;
 
       let promoReusable = false;
-      let expectedTotal = pricing.total;
-      if (saved.promoCode) {
+      let percentOff: number | null = null;
+      const draftPromoCode = resolveDraftPromoCode({
+        promoCode: saved.promoCode,
+        payloadCode: saved.payload.code,
+      });
+      if (draftPromoCode) {
         const promo = await client.query<PromoRow>(
           `select id, code, "percentOff", "redeemedAt", reusable, "expiresAt"
            from "PromoCode"
            where code = $1
            for update`,
-          [saved.promoCode],
+          [draftPromoCode],
         );
         const row = promo.rows[0];
         if (!row) {
@@ -453,24 +459,26 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
           }
           throw error;
         }
-        const discount = applyPercentDiscount(pricing.total, row.percentOff);
-        expectedTotal = discount.totalCents;
+        percentOff = row.percentOff;
         promoCode = row.code;
         promoId = row.id;
         promoReusable = row.reusable;
-        promoDiscountCents = discount.discountCents;
       }
 
       const depositPercent = saved.depositPercent ?? DEFAULT_DEPOSIT_PERCENT;
-      const totalCents = saved.totalCents ?? expectedTotal;
-      if (totalCents !== expectedTotal) {
+      const money = finalizeCheckoutMoney({
+        pricedTotalCents: pricing.total,
+        percentOff,
+        depositPercent,
+      });
+      const totalCents = money.totalCents;
+      promoDiscountCents = money.promoDiscountCents;
+      // Draft totals must match the recomputed discounted rental; refuse stale full-price drafts.
+      if (saved.totalCents != null && saved.totalCents !== totalCents) {
         throw new PromoError("balance", "The amount charged does not match this booking.");
       }
-      const expectedDeposit = calculateDepositCents(totalCents, depositPercent);
-      if (chargedCents !== expectedDeposit && chargedCents !== saved.amountCents) {
-        throw new PromoError("balance", "The amount charged does not match this booking.");
-      }
-      if (chargedCents !== expectedDeposit) {
+      const expectedDeposit = money.depositCents;
+      if (chargedCents !== expectedDeposit || chargedCents !== saved.amountCents) {
         throw new PromoError("balance", "The deposit charged does not match this booking.");
       }
 
