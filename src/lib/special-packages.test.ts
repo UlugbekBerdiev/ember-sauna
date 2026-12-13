@@ -23,18 +23,18 @@ describe("special packages config", () => {
   });
 
   it("formats fixed and range add-on prices", () => {
-    expect(formatPackageRate(SPECIAL_ADD_ONS[0])).toBe("$25");
-    expect(formatPackageRate(SPECIAL_ADD_ONS[2])).toBe("$49");
+    expect(formatPackageRate(SPECIAL_ADD_ONS[0])).toBe("$25.00");
+    expect(formatPackageRate(SPECIAL_ADD_ONS[2])).toBe("$49.00");
     expect(formatPackageRate(SPECIAL_ADD_ONS[3])).toBe("$75–$100/hr (availability)");
   });
 
   it("prefixes From for compact marketing prices", () => {
     expect(formatPackageRateFromParts(SPECIAL_PACKAGES[0]!.rates[0]!)).toEqual({
       prefix: "From",
-      amount: "$249",
+      amount: "$249.00",
     });
-    expect(formatPackageRateFrom(SPECIAL_PACKAGES[0]!.rates[0]!)).toBe("From $249");
-    expect(formatPackageRateFrom(SPECIAL_ADD_ONS[0]!)).toBe("From $25");
+    expect(formatPackageRateFrom(SPECIAL_PACKAGES[0]!.rates[0]!)).toBe("From $249.00");
+    expect(formatPackageRateFrom(SPECIAL_ADD_ONS[0]!)).toBe("From $25.00");
     expect(formatPackageRateFromParts(SPECIAL_ADD_ONS[3]!)).toEqual({
       prefix: "From",
       amount: "$75–$100/hr",

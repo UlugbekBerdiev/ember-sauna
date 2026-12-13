@@ -9,27 +9,27 @@ describe("HomePricingBand", () => {
 
     expect(screen.getByRole("heading", { name: /daily rental/i })).toBeTruthy();
     expect(screen.getByText("Monday—Thursday")).toBeTruthy();
-    expect(screen.getByText("$350")).toBeTruthy();
-    expect(screen.getByText("$400")).toBeTruthy();
-    expect(screen.getByText("$450")).toBeTruthy();
+    expect(screen.getByText("$350.00")).toBeTruthy();
+    expect(screen.getByText("$400.00")).toBeTruthy();
+    expect(screen.getByText("$450.00")).toBeTruthy();
     expect(screen.getByText(/2 days 20% off · 3 days 30% off · 4\+ days 40% off/i)).toBeTruthy();
 
     expect(screen.getByRole("heading", { name: /private sauna sessions/i })).toBeTruthy();
     expect(screen.getAllByText("From")).toHaveLength(11);
-    expect(screen.getAllByText("$249")).toHaveLength(2);
-    expect(screen.getByText("$299")).toBeTruthy();
-    expect(screen.getByText("$349")).toBeTruthy();
+    expect(screen.getAllByText("$249.00")).toHaveLength(2);
+    expect(screen.getByText("$299.00")).toBeTruthy();
+    expect(screen.getByText("$349.00")).toBeTruthy();
     expect(screen.getByText(/request booking/i)).toBeTruthy();
 
     expect(screen.getByRole("heading", { name: /self-pickup rental/i })).toBeTruthy();
-    expect(screen.getByText("$179")).toBeTruthy();
-    expect(screen.getByText("$399")).toBeTruthy();
-    expect(screen.getByText("$799")).toBeTruthy();
+    expect(screen.getByText("$179.00")).toBeTruthy();
+    expect(screen.getByText("$399.00")).toBeTruthy();
+    expect(screen.getByText("$799.00")).toBeTruthy();
     expect(screen.getByText(/no automatic booking/i)).toBeTruthy();
 
     expect(screen.getByRole("heading", { name: /add-ons/i })).toBeTruthy();
-    expect(screen.getAllByText("$25")).toHaveLength(2);
-    expect(screen.getByText("$49")).toBeTruthy();
+    expect(screen.getAllByText("$25.00")).toHaveLength(2);
+    expect(screen.getByText("$49.00")).toBeTruthy();
     expect(screen.getByText("$75–$100/hr")).toBeTruthy();
     expect(document.querySelectorAll(".home-pricing-from")).toHaveLength(11);
     expect(
