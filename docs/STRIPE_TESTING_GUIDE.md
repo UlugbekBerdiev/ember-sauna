@@ -48,7 +48,7 @@ Marking delivered is **optional** for collecting the remainder (it only flips th
 3. Confirm **Balance remaining** is greater than $0 (Deposit Paid is fine; delivery not required).
 4. Find the **Send Payment Link** heading (same style block as Record Cash) and click the **Send Payment Link** button (`data-testid="admin-send-payment-link-button"`).
 5. Customer gets Resend email (and Twilio SMS when configured). Admin also sees a copyable Checkout URL + **Copy link**.
-6. Customer pays with test card → webhook → Fully Paid.
+6. Customer pays with test card → lands on `/book/confirmation?reference=…&balance=1` with **Balance paid / Fully Paid** copy (not “pending Ember review”) → webhook → Fully Paid in admin.
 7. Alternatives: **Record Cash**, or **Mark Fully Paid (Tap to Pay)** after collecting outside the app.
 8. Replaying the same webhook must not double-credit (idempotent).
 
