@@ -15,6 +15,7 @@ describe("AppSetting KV clash repair migration", () => {
   it("renames legacy key/value AppSetting to AppKv before creating payment settings", () => {
     expect(sql).toMatch(/column_name = 'key'/);
     expect(sql).toMatch(/RENAME TO "AppKv"/);
+    expect(sql).toMatch(/RENAME CONSTRAINT "AppSetting_pkey" TO "AppKv_pkey"/);
     expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS "AppSetting"/);
     expect(sql).toMatch(/depositPercent/);
     expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS "AppKv"/);
@@ -22,8 +23,9 @@ describe("AppSetting KV clash repair migration", () => {
 
   it("splits into executable statements with DO blocks intact", () => {
     const statements = splitSqlStatements(sql);
-    expect(statements.length).toBeGreaterThanOrEqual(4);
+    expect(statements.length).toBeGreaterThanOrEqual(5);
     expect(statements.some((s) => s.includes("RENAME TO \"AppKv\""))).toBe(true);
+    expect(statements.some((s) => s.includes('RENAME CONSTRAINT "AppSetting_pkey"'))).toBe(true);
     expect(statements.some((s) => s.includes("CREATE TABLE IF NOT EXISTS \"AppSetting\""))).toBe(
       true,
     );

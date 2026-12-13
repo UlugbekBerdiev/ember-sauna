@@ -2,6 +2,10 @@
 -- Deposit payments need "AppSetting"(id, depositPercent, paymentMode).
 -- CREATE TABLE IF NOT EXISTS was a no-op on the KV table, so Prisma upserts failed
 -- and /api/checkout/payment-intent returned "booking database is unavailable".
+--
+-- Important: RENAME TABLE keeps the old primary-key constraint name
+-- ("AppSetting_pkey" on AppKv). Recreating "AppSetting" with the same
+-- constraint name fails — rename the constraint first.
 
 DO $$ BEGIN
   IF EXISTS (
@@ -19,6 +23,21 @@ DO $$ BEGIN
       ON CONFLICT (key) DO NOTHING;
       DROP TABLE "AppSetting";
     END IF;
+  END IF;
+END $$;
+
+-- After rename (or a prior partial repair), free the payment table's PK name.
+DO $$ BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_constraint c
+    JOIN pg_class t ON t.oid = c.conrelid
+    JOIN pg_namespace n ON n.oid = t.relnamespace
+    WHERE n.nspname = 'public'
+      AND t.relname = 'AppKv'
+      AND c.conname = 'AppSetting_pkey'
+  ) THEN
+    ALTER TABLE "AppKv" RENAME CONSTRAINT "AppSetting_pkey" TO "AppKv_pkey";
   END IF;
 END $$;
 
