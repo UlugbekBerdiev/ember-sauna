@@ -150,12 +150,35 @@ Prefer Option B (`migrate resolve`) over hand-editing `_prisma_migrations`.
 2. Events: `payment_intent.succeeded`, `checkout.session.completed`
 3. Use the **test** signing secret in `STRIPE_WEBHOOK_SECRET_TEST`
 
-## Cutover to live (future — requires explicit approval)
+## Cutover to live (requires explicit approval)
 
-Only when Ulugbek approves:
+Exact env names the server reads (Vercel → Project → Settings → Environment Variables → **Production**):
+
+| Purpose | Variable (exact) | Value must start with |
+|---------|------------------|------------------------|
+| Mode fallback | `PAYMENT_MODE` | `live` (admin Payments UI can also set DB mode) |
+| Secret (required) | `STRIPE_SECRET_KEY_LIVE` | `sk_live_` or `rk_live_` |
+| Publishable (preferred) | `STRIPE_PUBLISHABLE_KEY_LIVE` | `pk_live_` |
+| Publishable (also ok) | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_LIVE` | `pk_live_` |
+| Webhook | `STRIPE_WEBHOOK_SECRET_LIVE` | `whsec_` |
+
+**Do not** put the secret in a `NEXT_PUBLIC_*` name. Legacy `STRIPE_SECRET_KEY` is only used if it is already a live secret; a leftover `sk_test_` legacy key will not work in live mode.
+
+### Vercel checklist before flipping live
+
+1. Scope = **Production** (not Preview-only).
+2. Names match the table exactly (including `_KEY_` and `_LIVE`).
+3. `STRIPE_SECRET_KEY_LIVE` value is `sk_live_…` (or `rk_live_…`), not `pk_live_…`, not `sk_test_…`.
+4. No wrapping quotes in the Vercel UI value field.
+5. **Redeploy** Production after saving env vars (env changes do not apply to old deployments).
+6. Create a **live** Stripe webhook → `https://www.mobilesaunarent.com/api/stripe/webhook` → put signing secret in `STRIPE_WEBHOOK_SECRET_LIVE`.
+7. Flip admin **Payments** mode to `live` (and/or `PAYMENT_MODE=live`) only after the LIVE secret is set.
+8. Confirm `GET /api/checkout/config` shows `paymentMode: "live"`, `publishableKey` starting with `pk_live_`, and `stripeSecrets.secretKeyLiveLooksLive: true`.
+
+Steps:
 
 1. Create live webhook endpoint + secrets.
-2. Set `STRIPE_SECRET_KEY_LIVE`, `STRIPE_WEBHOOK_SECRET_LIVE`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_LIVE`.
+2. Set `STRIPE_SECRET_KEY_LIVE`, `STRIPE_WEBHOOK_SECRET_LIVE`, `STRIPE_PUBLISHABLE_KEY_LIVE` (or `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_LIVE`).
 3. Flip admin Payments mode to `live` (or `PAYMENT_MODE=live`) **after** keys are present.
 4. Smoke-test one low-value booking, then deposit + balance link.
 5. Do **not** leave test and live keys mixed on the same mode.

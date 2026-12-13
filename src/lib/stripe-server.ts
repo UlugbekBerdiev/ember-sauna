@@ -4,51 +4,39 @@ import Stripe from "stripe";
 import { PromoError } from "@/lib/promo";
 import { getAppPaymentSettings, type PaymentModeValue } from "@/lib/payment-settings";
 import { resolvePublishableKey } from "@/lib/stripe-publishable-key";
+import {
+  describeSecretKeyConfig,
+  resolveSecretKey,
+} from "@/lib/stripe-secret-key";
 
 function clean(value: string | undefined) {
   return (value ?? "").trim().replace(/^['"]|['"]$/g, "");
 }
 
-/** Bracket access avoids Next.js build-time inlining of empty NEXT_PUBLIC_* literals. */
-function envGet(name: string) {
-  return clean(process.env[name]);
+/** Bracket access — same pattern as publishable keys (#77) for Vercel runtime env. */
+function readSecretEnv() {
+  return {
+    STRIPE_SECRET_KEY_TEST: process.env["STRIPE_SECRET_KEY_TEST"],
+    STRIPE_SECRET_KEY_LIVE: process.env["STRIPE_SECRET_KEY_LIVE"],
+    STRIPE_SECRET_KEY: process.env["STRIPE_SECRET_KEY"],
+  };
 }
 
 function pickSecret(mode: PaymentModeValue) {
-  const named =
-    mode === "live"
-      ? envGet("STRIPE_SECRET_KEY_LIVE")
-      : envGet("STRIPE_SECRET_KEY_TEST");
-  const legacy = envGet("STRIPE_SECRET_KEY");
-  const key = named || legacy;
-  if (!key) {
-    throw new PromoError("stripe", "Card payment is not configured.");
+  const resolved = resolveSecretKey(mode, readSecretEnv());
+  if ("error" in resolved) {
+    throw new PromoError("stripe", resolved.error);
   }
-  const expected = mode === "live" ? /^(sk|rk)_live_/ : /^(sk|rk)_test_/;
-  if (!expected.test(key)) {
-    throw new PromoError(
-      "stripe",
-      mode === "live"
-        ? "PAYMENT_MODE is live but no live Stripe secret key is configured."
-        : "TEST MODE requires a Stripe test secret key (sk_test_… / rk_test_…).",
-    );
-  }
-  // Never allow a live key while mode is test (or the reverse) via the legacy fallback.
-  if (mode === "test" && /^(sk|rk)_live_/.test(key)) {
-    throw new PromoError("stripe", "Refusing to use a live Stripe key while PAYMENT_MODE is test.");
-  }
-  if (mode === "live" && /^(sk|rk)_test_/.test(key)) {
-    throw new PromoError("stripe", "Refusing to use a test Stripe key while PAYMENT_MODE is live.");
-  }
-  return key;
+  return resolved.key;
 }
 
 function pickWebhookSecret(mode: PaymentModeValue) {
+  // Static bracket reads — do not use process.env[dynamicName].
   const named =
     mode === "live"
-      ? envGet("STRIPE_WEBHOOK_SECRET_LIVE")
-      : envGet("STRIPE_WEBHOOK_SECRET_TEST");
-  return named || envGet("STRIPE_WEBHOOK_SECRET");
+      ? clean(process.env["STRIPE_WEBHOOK_SECRET_LIVE"])
+      : clean(process.env["STRIPE_WEBHOOK_SECRET_TEST"]);
+  return named || clean(process.env["STRIPE_WEBHOOK_SECRET"]);
 }
 
 export function getPublishableKeyForMode(mode: PaymentModeValue) {
@@ -63,12 +51,17 @@ export function getPublishableKeyForMode(mode: PaymentModeValue) {
   });
 }
 
+/** Non-secret flags so Production misconfig is visible without leaking key material. */
+export function getStripeSecretDiagnostics() {
+  return describeSecretKeyConfig(readSecretEnv());
+}
+
 export async function getPaymentMode(): Promise<PaymentModeValue> {
   try {
     const settings = await getAppPaymentSettings();
     return settings.paymentMode;
   } catch {
-    const envMode = envGet("PAYMENT_MODE").toLowerCase();
+    const envMode = clean(process.env["PAYMENT_MODE"]).toLowerCase();
     return envMode === "live" ? "live" : "test";
   }
 }
