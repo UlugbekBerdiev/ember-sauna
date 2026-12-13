@@ -106,6 +106,10 @@ async function applyMigrations() {
       await applyMigrationFile(client, "20261203010000_promo_reusable_ember20");
     }
 
+    // Rename legacy session-secret KV "AppSetting" before deposit SQL, otherwise
+    // CREATE TABLE IF NOT EXISTS is a no-op and payment settings upserts fail.
+    await repairAppSettingKvClash(client);
+
     const depositColumn = await client.query(
       `select 1
        from information_schema.columns
@@ -120,10 +124,19 @@ async function applyMigrations() {
       // Prefer the fixed v2 migration (enum casts). The 180000 file is a no-op supersession.
       await applyMigrationFile(client, "20261212193000_deposit_payment_system_v2");
     }
+
+    // Always re-check: v2 may have been skipped after a partial apply left PaymentRecord
+    // in place while AppSetting was still the KV table.
+    await repairAppSettingKvClash(client);
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
     await client.end().catch(() => undefined);
   }
+}
+
+/** Move session-secret KV off AppSetting and ensure payment settings singleton exists. */
+async function repairAppSettingKvClash(client: pg.Client) {
+  await applyMigrationFile(client, "20261213023000_fix_app_setting_kv_clash");
 }
 
 async function applyMigrationFile(client: pg.Client, directory: string) {

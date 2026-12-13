@@ -32,6 +32,12 @@ Schema is additive. Preferred migrations:
 
 Runtime `ensureDatabase()` also applies the v2 SQL on first request if columns/tables are missing.
 
+### AppSetting name clash (Pay → “booking database is unavailable”)
+
+`session-secret` used to create `"AppSetting"(key, value)`. Deposit payments need `"AppSetting"(id, depositPercent, paymentMode)`. On Production the KV table blocked `CREATE TABLE IF NOT EXISTS`, so Prisma settings upserts failed while `/api/checkout/config` still showed a fallback 30%.
+
+Migration `20261213023000_fix_app_setting_kv_clash` (and the same SQL in `ensureDatabase`) renames the KV table to `"AppKv"` and creates the payment settings row. No data drop / no migrate reset. After deploy, Pay should start a test PaymentIntent instead of returning 503.
+
 ## Recover Prisma P3009 on Production (safe — no data drop)
 
 Error shape:

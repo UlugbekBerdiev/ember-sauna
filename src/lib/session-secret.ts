@@ -28,16 +28,17 @@ async function loadOrCreate() {
   client.on("error", () => undefined);
   await client.connect();
   try {
+    // Use AppKv — "AppSetting" is the payment settings singleton (depositPercent / mode).
     await client.query(
-      `create table if not exists "AppSetting" (key text primary key, value text not null)`,
+      `create table if not exists "AppKv" (key text primary key, value text not null)`,
     );
     const created = randomBytes(32).toString("base64url");
     await client.query(
-      `insert into "AppSetting" (key, value) values ('session_secret', $1) on conflict (key) do nothing`,
+      `insert into "AppKv" (key, value) values ('session_secret', $1) on conflict (key) do nothing`,
       [created],
     );
     const result = await client.query<{ value: string }>(
-      `select value from "AppSetting" where key = 'session_secret'`,
+      `select value from "AppKv" where key = 'session_secret'`,
     );
     const value = result.rows[0]?.value ?? "";
     if (value.length < 32) throw new Error("Session secret could not be stored.");

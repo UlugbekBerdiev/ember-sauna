@@ -37,6 +37,7 @@ Delivery workflow labels (separate from payment): Booking Confirmed → Schedule
 | Setting | Source |
 |---------|--------|
 | Mode | `AppSetting.paymentMode` (admin Payments page) + env `PAYMENT_MODE` fallback |
+| Session fallback KV | `"AppKv"` (not `AppSetting` — that name is payment settings only) |
 | Test secrets | `STRIPE_SECRET_KEY_TEST`, `STRIPE_WEBHOOK_SECRET_TEST`, `STRIPE_PUBLISHABLE_KEY_TEST` (preferred) or `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST` |
 | Live secrets | `STRIPE_*_LIVE` / publishable live — **do not activate without approval** |
 
