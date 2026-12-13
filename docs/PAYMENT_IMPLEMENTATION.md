@@ -37,8 +37,10 @@ Delivery workflow labels (separate from payment): Booking Confirmed → Schedule
 | Setting | Source |
 |---------|--------|
 | Mode | `AppSetting.paymentMode` (admin Payments page) + env `PAYMENT_MODE` fallback |
-| Test secrets | `STRIPE_SECRET_KEY_TEST`, `STRIPE_WEBHOOK_SECRET_TEST`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST` |
+| Test secrets | `STRIPE_SECRET_KEY_TEST`, `STRIPE_WEBHOOK_SECRET_TEST`, `STRIPE_PUBLISHABLE_KEY_TEST` (preferred) or `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST` |
 | Live secrets | `STRIPE_*_LIVE` / publishable live — **do not activate without approval** |
+
+Checkout loads the publishable key from `/api/checkout/config` at runtime (not from a client-bundled NEXT_PUBLIC constant), so server-only `STRIPE_PUBLISHABLE_KEY_TEST` is enough for the Pay button.
 
 Server refuses mismatched key prefixes (no live key while mode=test).
 

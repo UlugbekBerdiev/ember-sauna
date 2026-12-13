@@ -5,22 +5,26 @@ import { getPaymentMode, getPublishableKeyForMode } from "@/lib/stripe-server";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const mode = await getPaymentMode().catch((): "test" | "live" => "test");
+  const publishableKey = getPublishableKeyForMode(mode);
+
   try {
     const settings = await getAppPaymentSettings();
-    const mode = await getPaymentMode();
-    const publishableKey = getPublishableKeyForMode(mode);
     return NextResponse.json({
       depositPercent: settings.depositPercent,
       paymentMode: mode,
       publishableKey,
       testMode: mode === "test",
+      publishableKeyConfigured: Boolean(publishableKey),
     });
   } catch {
+    // Still return the publishable key if present — DB settings failure must not hide Stripe config.
     return NextResponse.json({
       depositPercent: 30,
-      paymentMode: "test",
-      publishableKey: "",
-      testMode: true,
+      paymentMode: mode,
+      publishableKey,
+      testMode: mode === "test",
+      publishableKeyConfigured: Boolean(publishableKey),
     });
   }
 }
