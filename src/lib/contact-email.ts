@@ -21,6 +21,8 @@ export type ContactEmailResult = {
   skipped?: "unconfigured" | "missing_recipient" | "invalid";
   error?: string;
   reason?: ResendFailureReason;
+  /** Non-secret domain portion of RESEND_FROM_EMAIL for ops diagnosis. */
+  fromDomain?: string | null;
 };
 
 type EmailEnv = Record<string, string | undefined>;
@@ -121,21 +123,22 @@ export async function sendContactMessage(
     return { sent: false, skipped: "invalid" };
   }
 
+  const fromDomain = resolveFromDomain(env);
+
   if (!isBookingEmailConfigured(env)) {
     console.info("[contact-email] skip: Resend is not configured");
-    return { sent: false, skipped: "unconfigured" };
+    return { sent: false, skipped: "unconfigured", fromDomain };
   }
 
   const to = resolveOwnerNotifyEmail(env);
   const from = resolveFromEmail(env);
   if (!to || !from) {
     console.info("[contact-email] skip: missing owner recipient or from address");
-    return { sent: false, skipped: "missing_recipient" };
+    return { sent: false, skipped: "missing_recipient", fromDomain };
   }
 
   const apiKey = env.RESEND_API_KEY?.trim() ?? "";
   const mailer = options.mailer ?? new Resend(apiKey);
-  const fromDomain = resolveFromDomain(env);
 
   try {
     const response = await mailer.emails.send({
@@ -157,9 +160,9 @@ export async function sendContactMessage(
           toHost: to.split("@")[1] ?? null,
         }),
       );
-      return { sent: false, error: response.error.message, reason };
+      return { sent: false, error: response.error.message, reason, fromDomain };
     }
-    return { sent: true };
+    return { sent: true, fromDomain };
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown email error";
     const reason = classifyResendFailure({ message });
@@ -169,7 +172,7 @@ export async function sendContactMessage(
         toHost: to.split("@")[1] ?? null,
       }),
     );
-    return { sent: false, error: message, reason };
+    return { sent: false, error: message, reason, fromDomain };
   }
 }
 

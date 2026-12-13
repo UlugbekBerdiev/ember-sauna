@@ -56,7 +56,7 @@ describe("contact emails", () => {
       },
     );
 
-    expect(result).toEqual({ sent: true });
+    expect(result).toEqual({ sent: true, fromDomain: "mobilesaunarent.com" });
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "owner@ember.test",
@@ -76,7 +76,7 @@ describe("contact emails", () => {
       },
       { env: {} },
     );
-    expect(result).toEqual({ sent: false, skipped: "unconfigured" });
+    expect(result).toEqual({ sent: false, skipped: "unconfigured", fromDomain: null });
   });
 
   it("skips when owner notify email is missing or invalid", async () => {
@@ -94,7 +94,11 @@ describe("contact emails", () => {
         },
       },
     );
-    expect(result).toEqual({ sent: false, skipped: "missing_recipient" });
+    expect(result).toEqual({
+      sent: false,
+      skipped: "missing_recipient",
+      fromDomain: "mobilesaunarent.com",
+    });
   });
 
   it("classifies Resend domain verification failures", async () => {
@@ -126,6 +130,7 @@ describe("contact emails", () => {
 
     expect(result.sent).toBe(false);
     expect(result.reason).toBe("domain_not_verified");
+    expect(result.fromDomain).toBe("mobilesaunarent.com");
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "owner@ember.test",

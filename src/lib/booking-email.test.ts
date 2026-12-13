@@ -59,10 +59,14 @@ describe("booking emails", () => {
   it("resolves owner and from addresses from env", () => {
     expect(resolveOwnerNotifyEmail({ BOOKING_NOTIFY_EMAIL: " Owner@Ember.test " })).toBe("owner@ember.test");
     expect(resolveOwnerNotifyEmail({ BOOKING_NOTIFY_EMAIL: "Owner <Owner@Ember.test>" })).toBe("owner@ember.test");
+    expect(resolveOwnerNotifyEmail({ BOOKING_NOTIFY_EMAIL: '"Owner <Owner@Ember.test>"' })).toBe("owner@ember.test");
     expect(resolveOwnerNotifyEmail({ BOOKING_NOTIFY_EMAIL: "not-an-email" })).toBeNull();
     expect(resolveOwnerNotifyEmail({ ADMIN_EMAIL: "admin@ember.test" })).toBe("admin@ember.test");
     expect(resolveFromEmail({ RESEND_FROM_EMAIL: "Ember <bookings@mobilesaunarent.com>" })).toBe(
       "Ember <bookings@mobilesaunarent.com>",
+    );
+    expect(resolveFromEmail({ RESEND_FROM_EMAIL: '"Ember Sauna Co. <bookings@mobilesaunarent.com>"' })).toBe(
+      "Ember Sauna Co. <bookings@mobilesaunarent.com>",
     );
     expect(resolveFromEmail({ RESEND_FROM_EMAIL: "bad-from" })).toBeNull();
   });
@@ -84,7 +88,11 @@ describe("booking emails", () => {
       mailer,
     });
 
-    expect(result).toEqual({ kind: "customer_rejection", sent: true });
+    expect(result).toEqual({
+      kind: "customer_rejection",
+      sent: true,
+      fromDomain: "mobilesaunarent.com",
+    });
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -110,8 +118,8 @@ describe("booking emails", () => {
     });
 
     expect(results).toEqual([
-      { kind: "owner_new_booking", sent: true },
-      { kind: "customer_acknowledgment", sent: true },
+      { kind: "owner_new_booking", sent: true, fromDomain: "mobilesaunarent.com" },
+      { kind: "customer_acknowledgment", sent: true, fromDomain: "mobilesaunarent.com" },
     ]);
     expect(send).toHaveBeenCalledTimes(2);
     expect(send).toHaveBeenNthCalledWith(
@@ -146,8 +154,8 @@ describe("booking emails", () => {
     });
 
     expect(results).toEqual([
-      { kind: "owner_new_booking", sent: true },
-      { kind: "customer_confirmation", sent: true },
+      { kind: "owner_new_booking", sent: true, fromDomain: "mobilesaunarent.com" },
+      { kind: "customer_confirmation", sent: true, fromDomain: "mobilesaunarent.com" },
     ]);
     expect(send).toHaveBeenNthCalledWith(
       1,
@@ -210,7 +218,12 @@ describe("booking emails", () => {
       kind: "owner_cancellation",
       sent: false,
       error: "rate limited",
+      reason: "rate_limited",
+      fromDomain: "mobilesaunarent.com",
     });
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("reason=rate_limited"),
+    );
     error.mockRestore();
   });
 });
