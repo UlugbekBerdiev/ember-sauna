@@ -3,6 +3,7 @@ import { defaultStaySchedule } from "./booking-time";
 import {
   billableDateKeys,
   calculateRentalPrice,
+  formatCurrency,
   formatMultiDayDiscountSummary,
   fromDateKey,
   getDailyRate,
@@ -12,11 +13,27 @@ import {
   stayLengthNote,
   toDateKey,
 } from "./pricing";
+import { finalizeCheckoutMoney } from "./checkout-money";
 
 function quoteStay(selected: string[], checkInAt: string, checkOutAt: string) {
   const dates = billableDateKeys(selected, checkInAt, checkOutAt);
   return { dates, quote: calculateRentalPrice(dates.map(fromDateKey)) };
 }
+
+describe("formatCurrency", () => {
+  it("keeps cents on promo deposit summary amounts", () => {
+    const money = finalizeCheckoutMoney({
+      pricedTotalCents: 45000,
+      percentOff: 99,
+      depositPercent: 30,
+    });
+    expect(formatCurrency(money.promoDiscountCents)).toBe("$445.50");
+    expect(formatCurrency(money.totalCents)).toBe("$4.50");
+    expect(formatCurrency(money.depositCents)).toBe("$1.35");
+    expect(formatCurrency(money.remainingCents)).toBe("$3.15");
+    expect(formatCurrency(45000)).toBe("$450.00");
+  });
+});
 
 describe("daily pricing", () => {
   it("uses weekday, Friday, and weekend rates", () => {

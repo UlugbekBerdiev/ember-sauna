@@ -206,7 +206,7 @@ describe("CardCheckout promo total sync", () => {
       expect(screen.queryByTestId("payment-element")).toBeNull();
       expect(screen.getByRole("button", { name: /pay 30% deposit/i })).toBeTruthy();
     });
-    expect(screen.getByText("$5")).toBeTruthy();
+    expect(screen.getByText("$4.50")).toBeTruthy();
   });
 });
 
