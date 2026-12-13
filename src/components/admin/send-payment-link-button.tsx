@@ -1,20 +1,30 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { sendBalancePaymentLinkAction } from "@/app/admin/(protected)/bookings/payment-actions";
 import { formatCurrency } from "@/lib/pricing";
 
-export function SendPaymentLinkButton({ bookingId }: { bookingId: string }) {
+export type SendBalanceLinkResult = {
+  url: string;
+  amountCents: number;
+  emailSent: boolean;
+  smsSent: boolean;
+  customerEmail: string;
+  customerPhone: string;
+};
+
+/**
+ * Client UI only — receive the server action as a prop from a Server Component.
+ * Do not import `@/app/admin/.../payment-actions` here: that module pulls
+ * `server-only` deps (ledger/stripe) and can take down the booking detail page.
+ */
+export function SendPaymentLinkButton({
+  sendAction,
+}: {
+  sendAction: () => Promise<SendBalanceLinkResult>;
+}) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{
-    url: string;
-    amountCents: number;
-    emailSent: boolean;
-    smsSent: boolean;
-    customerEmail: string;
-    customerPhone: string;
-  } | null>(null);
+  const [result, setResult] = useState<SendBalanceLinkResult | null>(null);
   const [copied, setCopied] = useState(false);
 
   function onSend() {
@@ -22,7 +32,7 @@ export function SendPaymentLinkButton({ bookingId }: { bookingId: string }) {
     setCopied(false);
     startTransition(async () => {
       try {
-        const next = await sendBalancePaymentLinkAction(bookingId);
+        const next = await sendAction();
         setResult(next);
       } catch (err) {
         setResult(null);
@@ -42,8 +52,15 @@ export function SendPaymentLinkButton({ bookingId }: { bookingId: string }) {
   }
 
   return (
-    <div className="admin-send-link">
-      <button className="button" type="button" disabled={pending} onClick={onSend}>
+    <div className="admin-send-link" data-testid="admin-send-payment-link-controls">
+      <button
+        className="button"
+        type="button"
+        disabled={pending}
+        onClick={onSend}
+        data-testid="admin-send-payment-link-button"
+        aria-label="Send Payment Link for remaining balance"
+      >
         {pending ? "Creating link…" : "Send Payment Link"}
       </button>
       {error && <p className="admin-danger placeholder-note">{error}</p>}

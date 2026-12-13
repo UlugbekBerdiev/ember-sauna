@@ -17,10 +17,15 @@ import {
   updateBookingStatusAction,
 } from "@/app/admin/(protected)/bookings/actions";
 import { deliveryWorkflowSteps } from "@/lib/booking-status";
-import { summarizePayments } from "@/lib/payment-ledger";
+import {
+  formatAdminPriceSnapshotDate,
+  normalizeAdminPriceSnapshot,
+} from "@/lib/admin-price-snapshot";
+import { summarizePaymentState } from "@/lib/payment-math";
+import { ensureDatabase } from "@/lib/ensure-database";
 import { getAppPaymentSettings } from "@/lib/payment-settings";
 
-type PriceSnapshot = Array<{ date: string; amountCents: number }>;
+export const dynamic = "force-dynamic";
 
 export default async function AdminBookingDetailPage({
   params,
@@ -28,7 +33,12 @@ export default async function AdminBookingDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const booking = await prisma.booking.findUnique({
+
+  // SESSION_SECRET env can skip ensureDatabase in requireAdmin — run it before
+  // any PaymentRecord include so deposit schema repairs apply first.
+  await ensureDatabase();
+
+  let booking = await prisma.booking.findUnique({
     where: { id },
     include: {
       auditLogs: {
@@ -40,19 +50,37 @@ export default async function AdminBookingDetailPage({
         include: { recordedByAdmin: { select: { username: true } } },
       },
     },
+  }).catch(async (error: unknown) => {
+    console.error("[admin-booking-detail] payments include failed; retrying without ledger", error);
+    return prisma.booking.findUnique({
+      where: { id },
+      include: {
+        auditLogs: {
+          orderBy: { createdAt: "desc" },
+          include: { adminUser: { select: { username: true } } },
+        },
+      },
+    }).then((row) => (row ? { ...row, payments: [] } : null));
   });
   if (!booking) notFound();
 
-  const settings = await getAppPaymentSettings();
-  const paymentSummary = summarizePayments({
+  let paymentMode: "test" | "live" | null = null;
+  try {
+    const settings = await getAppPaymentSettings();
+    paymentMode = settings.paymentMode;
+  } catch (error) {
+    console.error("[admin-booking-detail] payment settings unavailable", error);
+  }
+
+  const paymentSummary = summarizePaymentState({
     totalCents: booking.totalCents,
     depositCents: booking.depositCents,
-    records: booking.payments,
+    records: booking.payments ?? [],
     bookingStatus: booking.status,
     legacyPaymentStatus: booking.paymentStatus,
   });
 
-  const priceSnapshot = booking.perDayPriceSnapshot as PriceSnapshot;
+  const priceSnapshot = normalizeAdminPriceSnapshot(booking.perDayPriceSnapshot);
   const selectedRange = booking.selectedDates
     .map(formatAdminDate)
     .join(booking.selectedDates.length > 1 ? " – " : "");
@@ -73,6 +101,7 @@ export default async function AdminBookingDetailPage({
     agreementAccepted: booking.agreementAccepted,
   });
   const workflow = deliveryWorkflowSteps(booking.status);
+  const depositCents = booking.depositCents || paymentSummary.paidCents;
 
   return (
     <>
@@ -80,7 +109,7 @@ export default async function AdminBookingDetailPage({
         <Link href="/admin/bookings" aria-label="Back to bookings">‹</Link>
         <h1>Booking #{booking.reference}</h1>
         <StatusBadge status={booking.status} />
-        {settings.paymentMode === "test" && <span className="admin-payment payment-pending">TEST MODE</span>}
+        {paymentMode === "test" && <span className="admin-payment payment-pending">TEST MODE</span>}
       </div>
 
       <div className="admin-detail-grid">
@@ -107,7 +136,11 @@ export default async function AdminBookingDetailPage({
         </div>
         <p className="placeholder-note">The customer chooses both times. A one-day rental checks out the next day. A longer rental checks out on the last selected day.</p>
         <div className="admin-price-lines">
-          {priceSnapshot.map((line) => <span key={line.date}>{formatAdminDate(new Date(`${line.date}T12:00:00-05:00`))} {formatCurrency(line.amountCents)}</span>)}
+          {priceSnapshot.map((line) => (
+            <span key={line.date}>
+              {formatAdminPriceSnapshotDate(line.date)} {formatCurrency(line.amountCents)}
+            </span>
+          ))}
         </div>
         <p><strong>Subtotal {formatCurrency(booking.subtotalCents)}</strong> · Multi-day discount −{formatCurrency(booking.discountCents)}{booking.promoCode ? <> · Promo {booking.promoCode} −{formatCurrency(booking.promoDiscountCents)}</> : null} · <strong>Total {formatCurrency(booking.totalCents)}</strong></p>
         <p>
@@ -115,7 +148,7 @@ export default async function AdminBookingDetailPage({
           <AdminPaymentMoney
             paymentStatus={booking.paymentStatus}
             totalCents={booking.totalCents}
-            depositCents={booking.depositCents || paymentSummary.paidCents}
+            depositCents={depositCents}
             netPaidCents={paymentSummary.netPaidCents}
             remainingCents={paymentSummary.remainingCents}
           />
@@ -126,11 +159,11 @@ export default async function AdminBookingDetailPage({
         bookingId={booking.id}
         paymentStatus={booking.paymentStatus}
         totalCents={booking.totalCents}
-        depositCents={booking.depositCents || paymentSummary.paidCents}
+        depositCents={depositCents}
         depositPercent={booking.depositPercentSnapshot}
         paidCents={paymentSummary.netPaidCents}
         remainingCents={paymentSummary.remainingCents}
-        payments={booking.payments}
+        payments={booking.payments ?? []}
         stripeReference={booking.stripeReference}
       />
 
@@ -216,7 +249,11 @@ export default async function AdminBookingDetailPage({
       <section className="admin-panel admin-audit">
         <h2>Audit log</h2>
         {booking.auditLogs.length ? booking.auditLogs.map((entry) => (
-          <p key={entry.id}>{formatAdminDateTime(entry.createdAt)} · {entry.adminUser.username} changed {entry.previousStatus.toLowerCase().replaceAll("_", " ")} to {entry.newStatus.toLowerCase().replaceAll("_", " ")}.</p>
+          <p key={entry.id}>
+            {formatAdminDateTime(entry.createdAt)} · {entry.adminUser?.username ?? "admin"} changed{" "}
+            {entry.previousStatus.toLowerCase().replaceAll("_", " ")} to{" "}
+            {entry.newStatus.toLowerCase().replaceAll("_", " ")}.
+          </p>
         )) : <p className="admin-empty">No status changes recorded yet.</p>}
       </section>
     </>
