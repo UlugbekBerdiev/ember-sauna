@@ -46,15 +46,30 @@ afterEach(() => {
 beforeEach(() => {
   push.mockReset();
   confirmPayment.mockReset();
-  vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "pk_test_ember");
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes("/api/checkout/config")) {
+        return {
+          ok: true,
+          json: async () => ({
+            publishableKey: "pk_test_ember",
+            depositPercent: 30,
+            testMode: true,
+          }),
+        };
+      }
       if (url.includes("/api/checkout/payment-intent")) {
         return {
           ok: true,
-          json: async () => ({ clientSecret: "cs_test_secret" }),
+          json: async () => ({
+            clientSecret: "cs_test_secret",
+            depositCents: 10500,
+            totalCents: 35000,
+            depositPercent: 30,
+            remainingCents: 24500,
+          }),
         };
       }
       if (url.includes("/api/checkout/complete")) {
@@ -96,39 +111,54 @@ describe("CardCheckout agreement gate", () => {
       />,
     );
 
-    const pay = screen.getByRole("button", { name: /pay \$350/i });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /pay 30% deposit/i })).toBeTruthy();
+    });
+    const pay = screen.getByRole("button", { name: /pay 30% deposit/i });
     expect(pay).toHaveProperty("disabled", true);
     fireEvent.click(pay.parentElement!);
     expect(onAgreementBlocked).toHaveBeenCalled();
-    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    expect(
+      vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("/api/checkout/payment-intent")),
+    ).toBe(false);
   });
 
   it("sends agreementAccepted when starting payment", async () => {
     await renderCheckout(true);
-    fireEvent.click(screen.getByRole("button", { name: /pay \$350/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /pay 30% deposit/i })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /pay 30% deposit/i }));
 
     await waitFor(() => {
-      expect(vi.mocked(fetch)).toHaveBeenCalled();
+      expect(
+        vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("/api/checkout/payment-intent")),
+      ).toBe(true);
     });
-    const [, init] = vi.mocked(fetch).mock.calls[0]!;
-    expect(JSON.parse(String(init?.body))).toMatchObject({ agreementAccepted: true });
+    const intentCall = vi.mocked(fetch).mock.calls.find(([url]) =>
+      String(url).includes("/api/checkout/payment-intent")
+    )!;
+    expect(JSON.parse(String(intentCall[1]?.body))).toMatchObject({ agreementAccepted: true });
   });
 });
 
 describe("CardCheckout pay confirmation", () => {
-  it("opens confirmation as soon as payment completes", async () => {
+  it("opens confirmation as soon as deposit payment completes", async () => {
     confirmPayment.mockResolvedValue({
       paymentIntent: { id: "pi_test_123" },
     });
 
     await renderCheckout();
-    fireEvent.click(screen.getByRole("button", { name: /pay \$350/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /pay 30% deposit/i })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /pay 30% deposit/i }));
 
     await waitFor(() => {
       expect(screen.getByTestId("payment-element")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /pay and confirm booking/i }));
+    fireEvent.click(screen.getByRole("button", { name: /pay 30% deposit/i }));
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith("/book/confirmation?reference=ES-2040-001");
@@ -142,12 +172,15 @@ describe("CardCheckout pay confirmation", () => {
     });
 
     await renderCheckout();
-    fireEvent.click(screen.getByRole("button", { name: /pay \$350/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /pay 30% deposit/i })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /pay 30% deposit/i }));
     await waitFor(() => {
       expect(screen.getByTestId("payment-element")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /pay and confirm booking/i }));
+    fireEvent.click(screen.getByRole("button", { name: /pay 30% deposit/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/your card was declined/i)).toBeTruthy();

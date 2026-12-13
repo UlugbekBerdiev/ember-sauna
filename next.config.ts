@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
     "/api/checkout/redeem": ["./prisma/migrations/**/*"],
     "/api/checkout/payment-intent": ["./prisma/migrations/**/*"],
     "/api/checkout/complete": ["./prisma/migrations/**/*"],
+    "/api/checkout/config": ["./prisma/migrations/**/*"],
     "/api/stripe/webhook": ["./prisma/migrations/**/*"],
   },
 };

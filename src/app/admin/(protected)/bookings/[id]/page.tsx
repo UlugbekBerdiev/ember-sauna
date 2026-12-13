@@ -9,11 +9,15 @@ import {
   formatAdminDate,
   formatAdminDateTime,
 } from "@/components/admin/admin-ui";
+import { BookingPaymentPanel } from "@/components/admin/booking-payment-panel";
 import { StatusActionForm } from "@/components/admin/status-action-form";
 import {
   sendAgreementInviteAction,
   updateBookingStatusAction,
 } from "@/app/admin/(protected)/bookings/actions";
+import { deliveryWorkflowSteps } from "@/lib/booking-status";
+import { summarizePayments } from "@/lib/payment-ledger";
+import { getAppPaymentSettings } from "@/lib/payment-settings";
 
 type PriceSnapshot = Array<{ date: string; amountCents: number }>;
 
@@ -30,9 +34,22 @@ export default async function AdminBookingDetailPage({
         orderBy: { createdAt: "desc" },
         include: { adminUser: { select: { username: true } } },
       },
+      payments: {
+        orderBy: { createdAt: "asc" },
+        include: { recordedByAdmin: { select: { username: true } } },
+      },
     },
   });
   if (!booking) notFound();
+
+  const settings = await getAppPaymentSettings();
+  const paymentSummary = summarizePayments({
+    totalCents: booking.totalCents,
+    depositCents: booking.depositCents,
+    records: booking.payments,
+    bookingStatus: booking.status,
+    legacyPaymentStatus: booking.paymentStatus,
+  });
 
   const priceSnapshot = booking.perDayPriceSnapshot as PriceSnapshot;
   const selectedRange = booking.selectedDates
@@ -43,6 +60,8 @@ export default async function AdminBookingDetailPage({
   );
   const approve = updateBookingStatusAction.bind(null, booking.id, "APPROVE");
   const reject = updateBookingStatusAction.bind(null, booking.id, "REJECT");
+  const scheduleDelivery = updateBookingStatusAction.bind(null, booking.id, "SCHEDULE_DELIVERY");
+  const markOut = updateBookingStatusAction.bind(null, booking.id, "MARK_OUT_FOR_DELIVERY");
   const markDelivered = updateBookingStatusAction.bind(null, booking.id, "MARK_DELIVERED");
   const markPickedUp = updateBookingStatusAction.bind(null, booking.id, "MARK_PICKED_UP");
   const cancel = updateBookingStatusAction.bind(null, booking.id, "CANCEL");
@@ -52,6 +71,7 @@ export default async function AdminBookingDetailPage({
     paymentStatus: booking.paymentStatus,
     agreementAccepted: booking.agreementAccepted,
   });
+  const workflow = deliveryWorkflowSteps(booking.status);
 
   return (
     <>
@@ -59,6 +79,7 @@ export default async function AdminBookingDetailPage({
         <Link href="/admin/bookings" aria-label="Back to bookings">‹</Link>
         <h1>Booking #{booking.reference}</h1>
         <StatusBadge status={booking.status} />
+        {settings.paymentMode === "test" && <span className="admin-payment payment-pending">TEST MODE</span>}
       </div>
 
       <div className="admin-detail-grid">
@@ -88,8 +109,20 @@ export default async function AdminBookingDetailPage({
           {priceSnapshot.map((line) => <span key={line.date}>{formatAdminDate(new Date(`${line.date}T12:00:00-05:00`))} {formatCurrency(line.amountCents)}</span>)}
         </div>
         <p><strong>Subtotal {formatCurrency(booking.subtotalCents)}</strong> · Multi-day discount −{formatCurrency(booking.discountCents)}{booking.promoCode ? <> · Promo {booking.promoCode} −{formatCurrency(booking.promoDiscountCents)}</> : null} · <strong>Total {formatCurrency(booking.totalCents)}</strong></p>
-        <p><span className="admin-label">Stripe</span> <PaymentBadge status={booking.paymentStatus} /> {booking.stripeReference && <> · <code>{booking.stripeReference}</code></>}</p>
+        <p><span className="admin-label">Payment</span> <PaymentBadge status={booking.paymentStatus} /></p>
       </section>
+
+      <BookingPaymentPanel
+        bookingId={booking.id}
+        paymentStatus={booking.paymentStatus}
+        totalCents={booking.totalCents}
+        depositCents={booking.depositCents || paymentSummary.paidCents}
+        depositPercent={booking.depositPercentSnapshot}
+        paidCents={paymentSummary.netPaidCents}
+        remainingCents={paymentSummary.remainingCents}
+        payments={booking.payments}
+        stripeReference={booking.stripeReference}
+      />
 
       <section className="admin-panel">
         <h2>Agreement Acceptance</h2>
@@ -99,7 +132,7 @@ export default async function AdminBookingDetailPage({
         </p>
         <p>
           <span className="admin-label">Ready for use</span>{" "}
-          {readyForUse ? "Yes — payment and agreement on file" : "No — needs payment and/or agreement"}
+          {readyForUse ? "Yes — deposit/payment and agreement on file" : "No — needs payment and/or agreement"}
         </p>
         {booking.agreementAccepted ? (
           <>
@@ -137,19 +170,35 @@ export default async function AdminBookingDetailPage({
       </section>
 
       <section className="admin-panel admin-status-panel">
-        <h2>Status &amp; actions</h2>
+        <h2>Delivery workflow</h2>
         <ol className="admin-status-path">
-          <li className={booking.status === "PENDING_REVIEW" ? "current" : booking.status !== "REJECTED" && booking.status !== "CANCELED" ? "done" : ""}>Pending review</li>
-          <li className={["CONFIRMED", "AWAITING_DELIVERY"].includes(booking.status) ? "current" : ["ACTIVE_ON_SITE", "COMPLETED"].includes(booking.status) ? "done" : ""}>Confirmed</li>
-          <li className={booking.status === "ACTIVE_ON_SITE" ? "current" : booking.status === "COMPLETED" ? "done" : ""}>Active on site</li>
-          <li className={booking.status === "COMPLETED" ? "current" : ""}>Mark picked up</li>
+          {workflow.map((step) => (
+            <li key={step.id} className={step.current ? "current" : step.done ? "done" : ""}>
+              {step.label}
+            </li>
+          ))}
         </ol>
+        {paymentSummary.remainingCents > 0 && ["DELIVERED_SETUP_COMPLETED", "ACTIVE_ON_SITE"].includes(booking.status) && (
+          <p className="placeholder-note">
+            Balance due {formatCurrency(paymentSummary.remainingCents)} — delivery does not mark the booking paid.
+          </p>
+        )}
         <div className="admin-action-row">
           <a className="button" href={`mailto:${booking.email}`}>Message customer</a>
           {booking.status === "PENDING_REVIEW" && <StatusActionForm action={approve} label="Approve" />}
           {booking.status === "PENDING_REVIEW" && <StatusActionForm action={reject} label="Reject" destructive confirmMessage="Reject this booking request? The customer will be emailed." />}
-          {["CONFIRMED", "AWAITING_DELIVERY"].includes(booking.status) && <StatusActionForm action={markDelivered} label="Mark delivered" />}
-          {booking.status === "ACTIVE_ON_SITE" && <StatusActionForm action={markPickedUp} label="Mark picked up" />}
+          {["CONFIRMED", "AWAITING_DELIVERY"].includes(booking.status) && (
+            <StatusActionForm action={scheduleDelivery} label="Schedule delivery" />
+          )}
+          {["CONFIRMED", "AWAITING_DELIVERY", "SCHEDULED_FOR_DELIVERY"].includes(booking.status) && (
+            <StatusActionForm action={markOut} label="Out for delivery" />
+          )}
+          {["CONFIRMED", "AWAITING_DELIVERY", "SCHEDULED_FOR_DELIVERY", "OUT_FOR_DELIVERY"].includes(booking.status) && (
+            <StatusActionForm action={markDelivered} label="Mark delivered/setup" />
+          )}
+          {["DELIVERED_SETUP_COMPLETED", "ACTIVE_ON_SITE"].includes(booking.status) && (
+            <StatusActionForm action={markPickedUp} label="Mark rental completed" />
+          )}
           {!closed && <StatusActionForm action={cancel} label="Cancel" destructive />}
         </div>
       </section>

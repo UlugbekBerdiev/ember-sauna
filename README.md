@@ -93,6 +93,15 @@ Set these on **Vercel → Project → Settings → Environment Variables → Pro
 
 Failed sends log a stable `reason` (`domain_not_verified`, `testing_recipient_only`, `invalid_api_key`, …) and return the same `reason` in the JSON body for operators inspecting Network/logs. User-facing copy stays generic.
 
-## Stripe follow-up
+## Payments (deposit system)
 
-Production payment support still requires Stripe account configuration, environment variables, a server-side PaymentIntent endpoint, idempotent booking/price snapshot creation, webhook signature verification, and Payment Element mounting. Live availability, delivery zones, taxes, deposits, legal agreements, and final policies also remain intentionally unimplemented until approved.
+Checkout collects an admin-configurable **deposit** (default 30%) via Stripe Payment Element. Remaining balance is collected after delivery (cash ledger and/or Stripe Checkout link). Keep `PAYMENT_MODE=test` until live activation is explicitly approved.
+
+Docs:
+
+- `docs/IMPLEMENTATION_AUDIT.md`
+- `docs/PAYMENT_IMPLEMENTATION.md`
+- `docs/STRIPE_TESTING_GUIDE.md`
+- `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`
+
+See `.env.example` for Stripe test/live variable names. Never commit secrets.

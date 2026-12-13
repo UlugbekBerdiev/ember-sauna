@@ -3,6 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
+import { splitSqlStatements } from "@/lib/split-sql-statements";
 
 let pending: Promise<void> | undefined;
 
@@ -104,6 +105,21 @@ async function applyMigrations() {
     if (promoReusable.rowCount === 0) {
       await applyMigrationFile(client, "20261203010000_promo_reusable_ember20");
     }
+
+    const depositColumn = await client.query(
+      `select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'Booking'
+         and column_name = 'depositCents'`,
+    );
+    const paymentRecord = await client.query<{ name: string | null }>(
+      `select to_regclass('public."PaymentRecord"') as name`,
+    );
+    if (depositColumn.rowCount === 0 || !paymentRecord.rows[0]?.name) {
+      // Prefer the fixed v2 migration (enum casts). The 180000 file is a no-op supersession.
+      await applyMigrationFile(client, "20261212193000_deposit_payment_system_v2");
+    }
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
     await client.end().catch(() => undefined);
@@ -115,11 +131,7 @@ async function applyMigrationFile(client: pg.Client, directory: string) {
     path.join(process.cwd(), "prisma", "migrations", directory, "migration.sql"),
     "utf8",
   );
-  const statements = sql
-    .split(/;\s*(?:\r?\n|$)/)
-    .map((statement) => statement.trim())
-    .filter((statement) => statement.replace(/--.*$/gm, "").trim().length > 0);
-  for (const statement of statements) {
+  for (const statement of splitSqlStatements(sql)) {
     await client.query(statement);
   }
 }

@@ -1,0 +1,65 @@
+# Stripe Testing Guide
+
+## Prerequisites
+
+1. Stripe account in **Test mode**.
+2. Env vars (local `.env` or Vercel Preview):
+
+```bash
+PAYMENT_MODE=test
+STRIPE_SECRET_KEY_TEST=sk_test_...
+STRIPE_WEBHOOK_SECRET_TEST=whsec_...
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST=pk_test_...
+```
+
+Legacy single-key vars still work if they are test-prefixed and mode is `test`.
+
+3. Admin → Payments shows **TEST MODE**. Deposit percent defaults to 30.
+
+## Local webhook forwarding
+
+```bash
+stripe listen --forward-to localhost:3000/api/stripe/webhook
+```
+
+Copy the webhook signing secret into `STRIPE_WEBHOOK_SECRET_TEST`.
+
+## Deposit checkout
+
+1. Book a stay through `/book` → details → payment.
+2. Confirm summary shows total, 30% deposit, remaining.
+3. Accept agreement → **PAY 30% DEPOSIT**.
+4. Use test card `4242 4242 4242 4242`, any future expiry, any CVC.
+5. Expect confirmation page + admin booking **Confirmed** with payment `Deposit Paid` and a deposit `PaymentRecord` (no pending-review step after deposit).
+
+### Failure cases
+
+- Decline: `4000 0000 0000 0002` — booking must **not** be created.
+- Skip agreement — pay button stays disabled / blocked.
+
+## Balance after delivery
+
+1. Booking is already Confirmed after deposit → mark delivered/setup.
+2. Payment status becomes **Balance Due** (if remainder exists). Delivery status stays delivered — not paid.
+3. **Record Cash** partial → Partially Paid + receipt number.
+4. **Send Link** → customer email (Resend) with Checkout URL; complete with test card → Fully Paid.
+5. Replaying the same webhook must not double-credit (idempotent).
+
+## Multi-partial scenario ($400)
+
+| Step | Amount | Expected status |
+|------|--------|-----------------|
+| Deposit 30% | $120 | Deposit Paid |
+| Deliver | — | Balance Due |
+| Cash | $100 | Partially Paid |
+| Card/link | $180 | Fully Paid |
+
+## Refunds
+
+Admin **Issue Refund** calls Stripe Refunds API when a PaymentIntent exists, then writes a `REFUND` ledger row. Remaining / status become Partially Refunded or Refunded.
+
+## Do not
+
+- Point test webhooks at live keys (or the reverse).
+- Commit secrets.
+- Switch admin mode to `live` without Ulugbek’s approval and live webhook endpoints.
