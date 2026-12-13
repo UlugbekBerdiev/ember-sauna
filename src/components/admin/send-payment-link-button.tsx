@@ -42,8 +42,15 @@ export function SendPaymentLinkButton({ bookingId }: { bookingId: string }) {
   }
 
   return (
-    <div className="admin-send-link">
-      <button className="button" type="button" disabled={pending} onClick={onSend}>
+    <div className="admin-send-link" data-testid="admin-send-payment-link-controls">
+      <button
+        className="button"
+        type="button"
+        disabled={pending}
+        onClick={onSend}
+        data-testid="admin-send-payment-link-button"
+        aria-label="Send Payment Link for remaining balance"
+      >
         {pending ? "Creating link…" : "Send Payment Link"}
       </button>
       {error && <p className="admin-danger placeholder-note">{error}</p>}

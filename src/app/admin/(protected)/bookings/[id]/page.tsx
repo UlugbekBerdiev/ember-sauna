@@ -22,6 +22,8 @@ import { getAppPaymentSettings } from "@/lib/payment-settings";
 
 type PriceSnapshot = Array<{ date: string; amountCents: number }>;
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminBookingDetailPage({
   params,
 }: {
