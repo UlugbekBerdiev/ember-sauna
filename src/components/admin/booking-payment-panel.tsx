@@ -62,11 +62,18 @@ export function BookingPaymentPanel({
         <PaymentBadge status={paymentStatus} /> · status is independent of delivery
       </p>
       <div className="admin-time-grid">
-        <div><span>Total</span><strong>{formatCurrency(totalCents)}</strong></div>
+        <div><span>Rental total</span><strong>{formatCurrency(totalCents)}</strong></div>
         <div><span>Deposit ({depositPercent}%)</span><strong>{formatCurrency(depositCents)}</strong></div>
-        <div><span>Paid</span><strong>{formatCurrency(paidCents)}</strong></div>
-        <div><span>Remaining</span><strong>{formatCurrency(remainingCents)}</strong></div>
+        <div><span>Received</span><strong>{formatCurrency(paidCents)}</strong></div>
+        <div><span>Balance remaining</span><strong>{formatCurrency(remainingCents)}</strong></div>
       </div>
+      {remainingCents > 0 && paidCents > 0 && (
+        <p className="placeholder-note">
+          Deposit/partial collected: {formatCurrency(paidCents)}. Customer still owes{" "}
+          {formatCurrency(remainingCents)} of {formatCurrency(totalCents)} total — do not treat the
+          rental total as already paid.
+        </p>
+      )}
       {stripeReference && (
         <p><span className="admin-label">Primary Stripe ref</span> <code>{stripeReference}</code></p>
       )}

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { bookingReadyForUse } from "@/lib/customer-agreement";
 import { formatCurrency } from "@/lib/pricing";
 import {
+  AdminPaymentMoney,
   PaymentBadge,
   StatusBadge,
   formatAdminDate,
@@ -109,7 +110,16 @@ export default async function AdminBookingDetailPage({
           {priceSnapshot.map((line) => <span key={line.date}>{formatAdminDate(new Date(`${line.date}T12:00:00-05:00`))} {formatCurrency(line.amountCents)}</span>)}
         </div>
         <p><strong>Subtotal {formatCurrency(booking.subtotalCents)}</strong> · Multi-day discount −{formatCurrency(booking.discountCents)}{booking.promoCode ? <> · Promo {booking.promoCode} −{formatCurrency(booking.promoDiscountCents)}</> : null} · <strong>Total {formatCurrency(booking.totalCents)}</strong></p>
-        <p><span className="admin-label">Payment</span> <PaymentBadge status={booking.paymentStatus} /></p>
+        <p>
+          <span className="admin-label">Payment</span> <PaymentBadge status={booking.paymentStatus} />{" "}
+          <AdminPaymentMoney
+            paymentStatus={booking.paymentStatus}
+            totalCents={booking.totalCents}
+            depositCents={booking.depositCents || paymentSummary.paidCents}
+            netPaidCents={paymentSummary.netPaidCents}
+            remainingCents={paymentSummary.remainingCents}
+          />
+        </p>
       </section>
 
       <BookingPaymentPanel

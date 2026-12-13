@@ -163,3 +163,82 @@ export function summarizePaymentState(input: {
     fullyPaid: isFullyPaidStatus(paymentStatus) || remainingCents === 0,
   };
 }
+
+/**
+ * Admin list/detail copy for money — never treat rental total as "amount paid"
+ * when only a deposit (or partial) has been collected.
+ */
+export function describeAdminPaymentAmounts(input: {
+  totalCents: number;
+  depositCents: number;
+  netPaidCents: number;
+  remainingCents: number;
+}) {
+  const totalCents = Math.max(0, input.totalCents);
+  const depositCents = Math.max(0, input.depositCents);
+  const netPaidCents = Math.max(0, input.netPaidCents);
+  const remainingCents = Math.max(0, input.remainingCents);
+  return {
+    totalCents,
+    depositCents,
+    netPaidCents,
+    remainingCents,
+    /** True when the customer still owes a balance after deposit/partials. */
+    hasBalanceDue: remainingCents > 0,
+    /** True when nothing has been collected yet. */
+    unpaid: netPaidCents <= 0 && remainingCents > 0,
+  };
+}
+
+/** Infer paid/remaining from booking columns when ledger rows are not loaded. */
+export function inferPaymentAmountsFromBooking(input: {
+  totalCents: number;
+  depositCents: number;
+  paymentStatus: string;
+}) {
+  const totalCents = Math.max(0, input.totalCents);
+  const depositCents = Math.max(
+    0,
+    input.depositCents > 0
+      ? input.depositCents
+      : calculateDepositCents(totalCents, DEFAULT_DEPOSIT_PERCENT),
+  );
+  if (isFullyPaidStatus(input.paymentStatus) || input.paymentStatus === "REFUNDED") {
+    const netPaidCents = input.paymentStatus === "REFUNDED" ? 0 : totalCents;
+    return describeAdminPaymentAmounts({
+      totalCents,
+      depositCents,
+      netPaidCents,
+      remainingCents: 0,
+    });
+  }
+  if (
+    input.paymentStatus === "DEPOSIT_PAID"
+    || input.paymentStatus === "BALANCE_DUE"
+  ) {
+    return describeAdminPaymentAmounts({
+      totalCents,
+      depositCents,
+      netPaidCents: Math.min(depositCents, totalCents),
+      remainingCents: calculateRemainingCents(totalCents, Math.min(depositCents, totalCents)),
+    });
+  }
+  if (input.paymentStatus === "PARTIALLY_PAID" || input.paymentStatus === "PARTIALLY_REFUNDED") {
+    // Without the ledger we cannot know exact partials — show deposit as a floor paid estimate
+    // only when depositCents is set; otherwise treat as unknown paid with full remaining caution.
+    const netPaidCents = depositCents > 0 && depositCents < totalCents ? depositCents : 0;
+    return describeAdminPaymentAmounts({
+      totalCents,
+      depositCents,
+      netPaidCents,
+      remainingCents: calculateRemainingCents(totalCents, netPaidCents),
+    });
+  }
+  // Pending / failed / unknown — nothing received yet.
+  return describeAdminPaymentAmounts({
+    totalCents,
+    depositCents,
+    netPaidCents: 0,
+    remainingCents: totalCents,
+  });
+}
