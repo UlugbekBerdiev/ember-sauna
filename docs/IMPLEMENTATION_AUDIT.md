@@ -92,7 +92,7 @@ Coverage already includes pricing, calendar blocks, booking time/buffer, promo, 
 
 ### Proposed data model (high level)
 
-- `AppSetting` singleton: `depositPercent` (default 30), `paymentMode` (`test`|`live`).
+- `AppSetting` singleton: `depositPercent` (default 30), `paymentMode` (`test`|`live`). Do not reuse this name for KV/session storage (`AppKv`).
 - `Booking`: `depositPercentSnapshot`, `depositCents`, keep `totalCents` as **final discounted rental total** (not merely amount charged today).
 - `PaymentRecord`: bookingId, kind (`DEPOSIT`|`BALANCE`|`REFUND`), method (`CARD`|`CASH`|`PAYMENT_LINK`|`TERMINAL`), amountCents, status, stripe ids, cash receipt, adminUserId, paidAt, idempotencyKey.
 - Expand `PaymentStatus` with deposit/balance/partial/refund variants.
