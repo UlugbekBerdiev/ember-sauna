@@ -47,12 +47,15 @@ export function BookingPaymentPanel({
   payments: PaymentRow[];
   stripeReference: string | null;
 }) {
+  // Always .bind() imported Server Actions — never pass an inline async closure
+  // into a Client Component (StatusActionForm / SendPaymentLinkButton). That
+  // throws during RSC serialization: "Functions cannot be passed directly to
+  // Client Components unless you explicitly expose it by marking it with use server"
+  // and blanks the whole booking detail page (Admin page unavailable).
   const recordCash = recordCashAction.bind(null, bookingId);
   const refund = issueRefundAction.bind(null, bookingId);
   const sendBalanceLink = sendBalancePaymentLinkAction.bind(null, bookingId);
-  const markFullyPaid = async () => {
-    await markFullyPaidOutOfBandAction(bookingId);
-  };
+  const markFullyPaid = markFullyPaidOutOfBandAction.bind(null, bookingId);
   // Same visibility rule as Mark Fully Paid / cash: any positive remaining balance.
   // Stripe's $0.50 floor is enforced when creating the Checkout session, not by hiding the UI.
   const hasRemainingBalance = remainingCents > 0;

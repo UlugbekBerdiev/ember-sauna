@@ -34,9 +34,13 @@ export default async function AdminBookingDetailPage({
 }) {
   const { id } = await params;
 
-  // SESSION_SECRET env can skip ensureDatabase in requireAdmin — run it before
-  // any PaymentRecord include so deposit schema repairs apply first.
-  await ensureDatabase();
+  // Prefer schema repairs before PaymentRecord include; never blank the page if
+  // ensureDatabase fails (layout/session path usually already ran it).
+  try {
+    await ensureDatabase();
+  } catch (error) {
+    console.error("[admin-booking-detail] ensureDatabase failed", error);
+  }
 
   let booking = await prisma.booking.findUnique({
     where: { id },
