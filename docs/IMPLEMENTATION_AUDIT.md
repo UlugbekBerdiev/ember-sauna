@@ -149,6 +149,10 @@ Coverage already includes pricing, calendar blocks, booking time/buffer, promo, 
 4. Balance-link SMS body with Checkout URL still incomplete (email works when Resend is configured).
 5. Do **not merge** without Ulugbek’s approval.
 
-### Vercel note (2026-12-12)
+### Vercel / Production migrate note (2026-12-12)
 
-Preview deploys failed because `prisma migrate deploy` rejected untyped enum literals in the ledger backfill (`PaymentMethod` text vs enum). Fixed with explicit casts in `20261212193000_deposit_payment_system_v2`; the original `20261212180000` is a no-op supersession. `scripts/migrate.mjs` tries deploy + resolve/retry, then **exits 0** so a stuck `_prisma_migrations` row cannot block Preview — runtime `ensureDatabase()` applies the v2 SQL on first request (same pattern as prior additive migrations).
+1. First Preview migrate failed on untyped enum literals in the ledger backfill → fixed casts in `20261212193000_deposit_payment_system_v2`; `20261212180000` is a no-op supersession.
+2. Preview and Production share Neon → a failed Preview migrate left **P3009** on Production for `20261212193000_deposit_payment_system_v2`.
+3. `scripts/migrate.mjs` now inspects whether `PaymentRecord` / `depositCents` exist and runs `migrate resolve --applied` or `--rolled-back`, then retries deploy (never drops data). Backfill skips existing Stripe PI rows.
+4. Manual steps for Ulugbek: `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` → **Recover Prisma P3009**.
+5. Runtime `ensureDatabase()` still applies v2 SQL if columns/tables are missing.

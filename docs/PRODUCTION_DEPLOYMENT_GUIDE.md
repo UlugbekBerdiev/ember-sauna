@@ -12,7 +12,8 @@ This guide covers deploying the deposit payment system **without activating live
 
 | Variable | Required now | Notes |
 |----------|--------------|-------|
-| `DATABASE_URL` | yes | Existing |
+| `DATABASE_URL` | yes | Existing Neon (Preview and Production often share this) |
+| `DATABASE_URL_UNPOOLED` | recommended | Same DB direct URL for migrations |
 | `SESSION_SECRET` / admin vars | yes | Existing |
 | `PAYMENT_MODE` | yes | `test` |
 | `STRIPE_SECRET_KEY_TEST` | yes for deposits | Server only |
@@ -21,7 +22,118 @@ This guide covers deploying the deposit payment system **without activating live
 | `RESEND_*` / Twilio | as today | Balance-link email + alerts |
 | `STRIPE_*_LIVE` | **no** | Leave unset |
 
-Migration `20261212180000_deposit_payment_system` applies through `ensureDatabase()` on first request (same pattern as prior SQL migrations). It is additive and backfills ledger rows for legacy `PAID` bookings.
+Schema is additive. Preferred migrations:
+
+- `20261212180000_deposit_payment_system` — no-op supersession (older failed Preview attempt)
+- `20261212193000_deposit_payment_system_v2` — real deposit/ledger SQL (idempotent)
+
+Runtime `ensureDatabase()` also applies the v2 SQL on first request if columns/tables are missing.
+
+## Recover Prisma P3009 on Production (safe — no data drop)
+
+Error shape:
+
+```text
+Error: P3009
+migrate found failed migrations in the target database
+The `20261212193000_deposit_payment_system_v2` migration ... failed
+```
+
+(or the older `20261212180000_deposit_payment_system` name)
+
+**Do not** run `prisma migrate reset`, drop tables, or delete bookings/customers.
+
+### Option A — Redeploy this branch (automated)
+
+`scripts/migrate.mjs` inspects whether `"PaymentRecord"` / `Booking.depositCents` already exist:
+
+- **Schema already present** → `prisma migrate resolve --applied <failed_name>`
+- **Schema missing** → `prisma migrate resolve --rolled-back <failed_name>` then `prisma migrate deploy`
+
+Redeploy Production from the fixed PR / commit. First HTTP request also runs `ensureDatabase()` as a backup.
+
+### Option B — Manual resolve from Ulugbek’s machine (Neon Production URL)
+
+Use the **Production** `DATABASE_URL` / `DATABASE_URL_UNPOOLED` (Vercel → Project → Settings → Environment Variables → Production). Never commit it.
+
+```bash
+cd /path/to/ember-sauna
+git checkout feature/deposit-payment-system
+git pull
+
+export DATABASE_URL="postgresql://…neon.tech/…?sslmode=require"
+# Prefer unpooled for migrate if you have it:
+# export DATABASE_URL="$DATABASE_URL_UNPOOLED"
+```
+
+**1. See what failed**
+
+```bash
+npx prisma migrate status
+```
+
+**2. Check whether deposit schema is already on the DB** (psql, Neon SQL editor, or any Postgres client):
+
+```sql
+SELECT to_regclass('public."PaymentRecord"') AS payment_record;
+SELECT 1
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name = 'Booking'
+  AND column_name = 'depositCents';
+```
+
+**3a. If BOTH exist (table + column) — mark failed migration(s) applied**
+
+Schema was applied by a previous attempt or by `ensureDatabase`. Mark history complete without re-running SQL:
+
+```bash
+npx prisma migrate resolve --applied 20261212180000_deposit_payment_system
+npx prisma migrate resolve --applied 20261212193000_deposit_payment_system_v2
+npx prisma migrate deploy
+npx prisma migrate status
+```
+
+**3b. If schema is missing — roll back the failed record, then deploy**
+
+```bash
+npx prisma migrate resolve --rolled-back 20261212180000_deposit_payment_system
+npx prisma migrate resolve --rolled-back 20261212193000_deposit_payment_system_v2
+npx prisma migrate deploy
+npx prisma migrate status
+```
+
+The v2 SQL is idempotent (`IF NOT EXISTS`, safe backfill). It does **not** delete customer/booking rows.
+
+**4. Redeploy on Vercel**
+
+Trigger a Production redeploy so the build’s migrate step sees a clean history.
+
+### Option C — Neon SQL only (last resort for history row)
+
+Only if Prisma CLI cannot connect, and you have confirmed schema presence with the SELECTs above:
+
+```sql
+-- Inspect
+SELECT migration_name, finished_at, rolled_back_at, logs
+FROM "_prisma_migrations"
+WHERE migration_name LIKE '%deposit_payment%'
+ORDER BY started_at;
+
+-- ONLY if PaymentRecord + depositCents already exist:
+UPDATE "_prisma_migrations"
+SET finished_at = NOW(),
+    rolled_back_at = NULL,
+    logs = NULL,
+    applied_steps_count = 1
+WHERE migration_name IN (
+  '20261212180000_deposit_payment_system',
+  '20261212193000_deposit_payment_system_v2'
+)
+AND finished_at IS NULL;
+```
+
+Prefer Option B (`migrate resolve`) over hand-editing `_prisma_migrations`.
 
 ## Stripe Dashboard (test)
 

@@ -114,6 +114,8 @@ VALUES (1, 30, 'test'::"PaymentMode", CURRENT_TIMESTAMP)
 ON CONFLICT ("id") DO NOTHING;
 
 -- Backfill ledger rows for legacy full card payments (idempotent).
+-- Skip rows that already have the same idempotency key OR the same Stripe PI
+-- (Preview ensureDatabase may have inserted these before prisma migrate ran).
 INSERT INTO "PaymentRecord" (
   "id", "bookingId", "kind", "method", "status", "amountCents", "currency",
   "stripePaymentIntentId", "paidAt", "idempotencyKey", "createdAt", "updatedAt"
@@ -139,5 +141,11 @@ WHERE b."paymentStatus" = 'PAID'
   AND b."totalCents" > 0
   AND NOT EXISTS (
     SELECT 1 FROM "PaymentRecord" p WHERE p."idempotencyKey" = 'legacy-full:' || b.id
+  )
+  AND (
+    b."stripeReference" IS NULL
+    OR NOT EXISTS (
+      SELECT 1 FROM "PaymentRecord" p WHERE p."stripePaymentIntentId" = b."stripeReference"
+    )
   )
 ON CONFLICT ("idempotencyKey") DO NOTHING;
