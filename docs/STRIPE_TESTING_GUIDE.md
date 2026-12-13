@@ -43,13 +43,16 @@ Copy the webhook signing secret into `STRIPE_WEBHOOK_SECRET_TEST`.
 
 Marking delivered is **optional** for collecting the remainder (it only flips the label toward Balance Due). You can send the balance link while status is still Deposit Paid.
 
-1. Admin → **Bookings** → open the booking → **Payments** panel.
-2. Confirm **Balance remaining** &gt; $0.50.
-3. Click **Send Payment Link** (no need to mark delivered first).
-4. Customer gets Resend email (and Twilio SMS when configured). Admin also sees a copyable Checkout URL.
-5. Customer pays with test card → webhook → Fully Paid.
-6. Alternatives: **Record Cash**, or **Mark Fully Paid (Tap to Pay)** after collecting outside the app.
-7. Replaying the same webhook must not double-credit (idempotent).
+1. Admin → **Bookings** → click the booking row (not the Payments list page).
+2. On the booking detail page, scroll to the **Payments** panel (`data-testid="admin-booking-payments"`).
+3. Confirm **Balance remaining** is greater than $0 (Deposit Paid is fine; delivery not required).
+4. Find the **Send Payment Link** heading (same style block as Record Cash) and click the **Send Payment Link** button (`data-testid="admin-send-payment-link-button"`).
+5. Customer gets Resend email (and Twilio SMS when configured). Admin also sees a copyable Checkout URL + **Copy link**.
+6. Customer pays with test card → webhook → Fully Paid.
+7. Alternatives: **Record Cash**, or **Mark Fully Paid (Tap to Pay)** after collecting outside the app.
+8. Replaying the same webhook must not double-credit (idempotent).
+
+Not on `/admin/payments` (settings + booking list only) — only on `/admin/bookings/[id]`.
 
 ## Multi-partial scenario ($400)
 

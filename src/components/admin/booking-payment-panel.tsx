@@ -8,6 +8,7 @@ import {
   issueRefundAction,
   markFullyPaidOutOfBandAction,
   recordCashAction,
+  sendBalancePaymentLinkAction,
 } from "@/app/admin/(protected)/bookings/payment-actions";
 
 type PaymentRow = {
@@ -48,13 +49,17 @@ export function BookingPaymentPanel({
 }) {
   const recordCash = recordCashAction.bind(null, bookingId);
   const refund = issueRefundAction.bind(null, bookingId);
+  const sendBalanceLink = sendBalancePaymentLinkAction.bind(null, bookingId);
   const markFullyPaid = async () => {
     await markFullyPaidOutOfBandAction(bookingId);
   };
-  const canSendBalanceLink = remainingCents >= 50;
+  // Same visibility rule as Mark Fully Paid / cash: any positive remaining balance.
+  // Stripe's $0.50 floor is enforced when creating the Checkout session, not by hiding the UI.
+  const hasRemainingBalance = remainingCents > 0;
+  const meetsCardMinimum = remainingCents >= 50;
 
   return (
-    <section className="admin-panel">
+    <section className="admin-panel" data-testid="admin-booking-payments">
       <h2>Payments</h2>
       <p>
         <PaymentBadge status={paymentStatus} /> · status is independent of delivery
@@ -78,7 +83,7 @@ export function BookingPaymentPanel({
 
       <h3>Actions</h3>
       <div className="admin-action-row">
-        {remainingCents > 0 && (
+        {hasRemainingBalance && (
           <StatusActionForm
             action={markFullyPaid}
             label="Mark Fully Paid (Tap to Pay)"
@@ -86,15 +91,32 @@ export function BookingPaymentPanel({
             confirmMessage="Confirm you already collected the remaining balance outside this app (Tap to Pay / on-site card), then mark Fully Paid?"
           />
         )}
-        {canSendBalanceLink && <SendPaymentLinkButton bookingId={bookingId} />}
       </div>
-      {canSendBalanceLink && (
-        <p className="placeholder-note">
-          <strong>Send Payment Link</strong> creates a Stripe Checkout link for the remaining balance.
-          Delivery does <em>not</em> have to be marked first. Customer email uses Resend; SMS uses Twilio
-          when configured. Always copy the link from the confirmation below if either channel fails.
-        </p>
+
+      {/* Dedicated block (same pattern as Record Cash) so the control is not easy to miss in the action row. */}
+      {hasRemainingBalance && (
+        <div
+          className="admin-inline-form"
+          style={{ marginTop: "1rem" }}
+          data-testid="admin-send-payment-link"
+        >
+          <h3>Send Payment Link</h3>
+          <p className="placeholder-note">
+            Creates a Stripe Checkout link for the <strong>balance remaining</strong>{" "}
+            ({formatCurrency(remainingCents)}). Delivery does <em>not</em> have to be marked first.
+            Works while status is Deposit Paid. Customer email uses Resend; SMS uses Twilio when
+            configured. After you click, a copyable Checkout URL appears below the button.
+          </p>
+          {meetsCardMinimum ? (
+            <SendPaymentLinkButton sendAction={sendBalanceLink} />
+          ) : (
+            <p className="placeholder-note">
+              Remaining balance is below Stripe’s card minimum ($0.50). Use Record Cash instead.
+            </p>
+          )}
+        </div>
       )}
+
       <form action={recordCash} className="admin-inline-form" style={{ marginTop: "1rem" }}>
         <h3>Record Cash</h3>
         <label>
@@ -143,7 +165,7 @@ export function BookingPaymentPanel({
       <p className="placeholder-note">
         Display status: {paymentStatusLabel(paymentStatus)}. Tap to Pay is out-of-band in v1: collect
         on the phone outside this app, then use <strong>Mark Fully Paid (Tap to Pay)</strong>. Automated
-        remaining-balance paths are Record Cash and Send Link.
+        remaining-balance paths are <strong>Record Cash</strong> and <strong>Send Payment Link</strong>.
       </p>
     </section>
   );
