@@ -16,11 +16,14 @@ This guide covers deploying the deposit payment system **without activating live
 | `DATABASE_URL_UNPOOLED` | recommended | Same DB direct URL for migrations |
 | `SESSION_SECRET` / admin vars | yes | Existing |
 | `PAYMENT_MODE` | yes | `test` |
-| `STRIPE_SECRET_KEY_TEST` | yes for deposits | Server only |
+| `STRIPE_SECRET_KEY_TEST` | yes for deposits | Server only (`sk_test_…`) |
 | `STRIPE_WEBHOOK_SECRET_TEST` | yes for webhooks | Server only |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST` | yes | Public |
+| `STRIPE_PUBLISHABLE_KEY_TEST` | **preferred** for Pay button | Server-only `pk_test_…` (runtime; avoids empty NEXT_PUBLIC build inlining) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST` | optional fallback | Also works if set for Production **and** included in a fresh build |
 | `RESEND_*` / Twilio | as today | Balance-link email + alerts |
 | `STRIPE_*_LIVE` | **no** | Leave unset |
+
+After changing Stripe env vars: **Redeploy Production**. Then open `/api/checkout/config` — `publishableKey` must be a non-empty `pk_test_…` and `publishableKeyConfigured` true.
 
 Schema is additive. Preferred migrations:
 

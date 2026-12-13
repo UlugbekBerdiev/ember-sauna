@@ -3,17 +3,23 @@ import "server-only";
 import Stripe from "stripe";
 import { PromoError } from "@/lib/promo";
 import { getAppPaymentSettings, type PaymentModeValue } from "@/lib/payment-settings";
+import { resolvePublishableKey } from "@/lib/stripe-publishable-key";
 
 function clean(value: string | undefined) {
   return (value ?? "").trim().replace(/^['"]|['"]$/g, "");
 }
 
+/** Bracket access avoids Next.js build-time inlining of empty NEXT_PUBLIC_* literals. */
+function envGet(name: string) {
+  return clean(process.env[name]);
+}
+
 function pickSecret(mode: PaymentModeValue) {
   const named =
     mode === "live"
-      ? clean(process.env.STRIPE_SECRET_KEY_LIVE)
-      : clean(process.env.STRIPE_SECRET_KEY_TEST);
-  const legacy = clean(process.env.STRIPE_SECRET_KEY);
+      ? envGet("STRIPE_SECRET_KEY_LIVE")
+      : envGet("STRIPE_SECRET_KEY_TEST");
+  const legacy = envGet("STRIPE_SECRET_KEY");
   const key = named || legacy;
   if (!key) {
     throw new PromoError("stripe", "Card payment is not configured.");
@@ -40,21 +46,21 @@ function pickSecret(mode: PaymentModeValue) {
 function pickWebhookSecret(mode: PaymentModeValue) {
   const named =
     mode === "live"
-      ? clean(process.env.STRIPE_WEBHOOK_SECRET_LIVE)
-      : clean(process.env.STRIPE_WEBHOOK_SECRET_TEST);
-  return named || clean(process.env.STRIPE_WEBHOOK_SECRET);
+      ? envGet("STRIPE_WEBHOOK_SECRET_LIVE")
+      : envGet("STRIPE_WEBHOOK_SECRET_TEST");
+  return named || envGet("STRIPE_WEBHOOK_SECRET");
 }
 
 export function getPublishableKeyForMode(mode: PaymentModeValue) {
-  const named =
-    mode === "live"
-      ? clean(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_LIVE)
-      : clean(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST);
-  const legacy = clean(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
-  const key = named || legacy;
-  const expected = mode === "live" ? /^pk_live_/ : /^pk_test_/;
-  if (!key || !expected.test(key)) return "";
-  return key;
+  // Read via bracket access + prefer non-NEXT_PUBLIC names so Vercel runtime
+  // env is used (NEXT_PUBLIC_* can be baked empty at build if missing then).
+  return resolvePublishableKey(mode, {
+    STRIPE_PUBLISHABLE_KEY_TEST: process.env["STRIPE_PUBLISHABLE_KEY_TEST"],
+    STRIPE_PUBLISHABLE_KEY_LIVE: process.env["STRIPE_PUBLISHABLE_KEY_LIVE"],
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST: process.env["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST"],
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_LIVE: process.env["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_LIVE"],
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"],
+  });
 }
 
 export async function getPaymentMode(): Promise<PaymentModeValue> {
@@ -62,7 +68,7 @@ export async function getPaymentMode(): Promise<PaymentModeValue> {
     const settings = await getAppPaymentSettings();
     return settings.paymentMode;
   } catch {
-    const envMode = clean(process.env.PAYMENT_MODE).toLowerCase();
+    const envMode = envGet("PAYMENT_MODE").toLowerCase();
     return envMode === "live" ? "live" : "test";
   }
 }
