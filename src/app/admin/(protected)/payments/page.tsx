@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { PaymentBadge, formatAdminDateTime } from "@/components/admin/admin-ui";
-import { formatCurrency } from "@/lib/pricing";
+import {
+  AdminPaymentMoney,
+  PaymentBadge,
+  formatAdminDateTime,
+} from "@/components/admin/admin-ui";
 import { getAppPaymentSettings } from "@/lib/payment-settings";
 import {
   updateDepositPercentAction,
@@ -81,7 +84,12 @@ export default async function AdminPaymentsPage() {
             <div><small>Updated</small><span>{formatAdminDateTime(booking.updatedAt)}</span></div>
             <div><small>Stripe</small><span>{booking.stripeReference ?? "—"}</span></div>
             <PaymentBadge status={booking.paymentStatus} />
-            <span>{formatCurrency(booking.totalCents)}</span>
+            <AdminPaymentMoney
+              paymentStatus={booking.paymentStatus}
+              totalCents={booking.totalCents}
+              depositCents={booking.depositCents}
+              compact
+            />
             <span aria-hidden="true">›</span>
           </Link>
         ))}

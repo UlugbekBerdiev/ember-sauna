@@ -1,7 +1,13 @@
 import Link from "next/link";
 import type { BookingStatus, PaymentStatus } from "@/generated/prisma/enums";
 import { getAdminStatusLabel } from "@/lib/booking-status";
-import { paymentStatusLabel } from "@/lib/payment-math";
+import {
+  describeAdminPaymentAmounts,
+  inferPaymentAmountsFromBooking,
+  paymentStatusLabel,
+  type LedgerLike,
+  summarizePaymentState,
+} from "@/lib/payment-math";
 import { formatCurrency } from "@/lib/pricing";
 
 export function StatusBadge({ status }: { status: BookingStatus }) {
@@ -95,6 +101,83 @@ export function BookingPrice({ cents }: { cents: number }) {
   return <>{formatCurrency(cents)}</>;
 }
 
-function titleCase(value: string) {
-  return value.toLowerCase().replace(/(^|_)(\w)/g, (_, space, letter) => `${space ? " " : ""}${letter.toUpperCase()}`);
+/** Compact money line for admin lists — received / remaining / total (not total-as-paid). */
+export function AdminPaymentMoney({
+  paymentStatus,
+  totalCents,
+  depositCents,
+  netPaidCents,
+  remainingCents,
+  records,
+  bookingStatus,
+  compact = false,
+}: {
+  paymentStatus: PaymentStatus | string;
+  totalCents: number;
+  depositCents: number;
+  netPaidCents?: number;
+  remainingCents?: number;
+  records?: LedgerLike[];
+  bookingStatus?: string;
+  compact?: boolean;
+}) {
+  const amounts = records && bookingStatus
+    ? (() => {
+        const summary = summarizePaymentState({
+          totalCents,
+          depositCents,
+          records,
+          bookingStatus,
+          legacyPaymentStatus: paymentStatus,
+        });
+        return describeAdminPaymentAmounts({
+          totalCents,
+          depositCents,
+          netPaidCents: summary.netPaidCents,
+          remainingCents: summary.remainingCents,
+        });
+      })()
+    : netPaidCents !== undefined && remainingCents !== undefined
+      ? describeAdminPaymentAmounts({
+          totalCents,
+          depositCents,
+          netPaidCents,
+          remainingCents,
+        })
+      : inferPaymentAmountsFromBooking({
+          totalCents,
+          depositCents,
+          paymentStatus,
+        });
+
+  const received = formatCurrency(amounts.netPaidCents);
+  const remaining = formatCurrency(amounts.remainingCents);
+  const total = formatCurrency(amounts.totalCents);
+
+  if (amounts.unpaid) {
+    return (
+      <span className="admin-payment-money" title={`Nothing received yet · ${total} total`}>
+        {compact ? `${total} due` : `Nothing received · ${total} total`}
+      </span>
+    );
+  }
+
+  if (!amounts.hasBalanceDue) {
+    return (
+      <span className="admin-payment-money" title={`${received} paid · ${total} total`}>
+        {compact ? `${received} paid` : `${received} paid · ${total} total`}
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className="admin-payment-money"
+      title={`${received} received · ${remaining} remaining · ${total} total`}
+    >
+      {compact
+        ? `${received} · ${remaining} left`
+        : `${received} received · ${remaining} left · ${total} total`}
+    </span>
+  );
 }
