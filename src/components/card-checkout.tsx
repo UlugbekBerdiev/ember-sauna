@@ -38,7 +38,8 @@ export function CardCheckout({
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [resolvedPercent, setResolvedPercent] = useState(depositPercent);
-  const depositCents = calculateDepositCents(amountCents, resolvedPercent);
+  const [lockedDepositCents, setLockedDepositCents] = useState<number | null>(null);
+  const depositCents = lockedDepositCents ?? calculateDepositCents(amountCents, resolvedPercent);
   const remainingCents = Math.max(0, amountCents - depositCents);
   const stripePromise = publishableKey ? getStripePromise(publishableKey) : null;
 
@@ -56,6 +57,17 @@ export function CardCheckout({
       cancelled = true;
     };
   }, []);
+
+  // Promo / total changes must invalidate any PaymentIntent started at the old price.
+  useEffect(() => {
+    setClientSecret("");
+    setLockedDepositCents(null);
+    setMessage("");
+  }, [code, amountCents, depositPercent]);
+
+  useEffect(() => {
+    setResolvedPercent(depositPercent);
+  }, [depositPercent]);
 
   if (!publishableKey) {
     return <p className="placeholder-note">Card payment is not configured on this deployment.</p>;
@@ -78,11 +90,17 @@ export function CardCheckout({
         message?: string;
         clientSecret?: string;
         depositPercent?: number;
+        depositCents?: number;
+        totalCents?: number;
       };
       if (!response.ok || !result.clientSecret) {
         throw new Error(result.message || "Card payment could not be started.");
       }
       if (typeof result.depositPercent === "number") setResolvedPercent(result.depositPercent);
+      if (typeof result.totalCents === "number" && result.totalCents !== amountCents) {
+        throw new Error("Promo totals changed. Refresh and start payment again.");
+      }
+      if (typeof result.depositCents === "number") setLockedDepositCents(result.depositCents);
       setClientSecret(result.clientSecret);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Card payment could not be started.");

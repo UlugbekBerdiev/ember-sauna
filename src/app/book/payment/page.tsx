@@ -79,6 +79,7 @@ export default function PaymentPage() {
           />
           {total > 0 && (
             <CardCheckout
+              key={`${activePromo?.code ?? ""}:${total}:${depositPercent}`}
               booking={booking}
               code={activePromo?.code ?? ""}
               amountCents={total}
