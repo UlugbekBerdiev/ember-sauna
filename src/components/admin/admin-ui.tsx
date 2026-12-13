@@ -11,34 +11,47 @@ import {
 import { formatCurrency } from "@/lib/pricing";
 
 export function StatusBadge({ status }: { status: BookingStatus }) {
-  return <span className={`admin-status status-${status.toLowerCase()}`}>● {getAdminStatusLabel(status)}</span>;
+  const label = getAdminStatusLabel(status) || String(status || "unknown");
+  const cls = status ? String(status).toLowerCase() : "unknown";
+  return <span className={`admin-status status-${cls}`}>● {label}</span>;
 }
 
-export function PaymentBadge({ status }: { status: PaymentStatus }) {
+export function PaymentBadge({ status }: { status: PaymentStatus | string | null | undefined }) {
+  const safe = (status && String(status)) || "PENDING";
   return (
-    <span className={`admin-payment payment-${status.toLowerCase()}`}>
-      {paymentStatusLabel(status)}
+    <span className={`admin-payment payment-${safe.toLowerCase()}`}>
+      {paymentStatusLabel(safe)}
     </span>
   );
 }
 
 export function formatAdminDateTime(date: Date) {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+  try {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(date);
+  } catch {
+    return "—";
+  }
 }
 
 export function formatAdminDate(date: Date) {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
+  try {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }).format(date);
+  } catch {
+    return "—";
+  }
 }
 
 export function AdminMonthCalendar({
