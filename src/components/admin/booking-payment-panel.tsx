@@ -1,13 +1,13 @@
 import { formatCurrency } from "@/lib/pricing";
 import { paymentStatusLabel } from "@/lib/payment-math";
 import { formatAdminDateTime, PaymentBadge } from "@/components/admin/admin-ui";
+import { SendPaymentLinkButton } from "@/components/admin/send-payment-link-button";
 import { StatusActionForm } from "@/components/admin/status-action-form";
 import type { PaymentStatus } from "@/generated/prisma/enums";
 import {
   issueRefundAction,
   markFullyPaidOutOfBandAction,
   recordCashAction,
-  sendBalancePaymentLinkAction,
 } from "@/app/admin/(protected)/bookings/payment-actions";
 
 type PaymentRow = {
@@ -47,13 +47,11 @@ export function BookingPaymentPanel({
   stripeReference: string | null;
 }) {
   const recordCash = recordCashAction.bind(null, bookingId);
-  const sendLink = async () => {
-    await sendBalancePaymentLinkAction(bookingId);
-  };
   const refund = issueRefundAction.bind(null, bookingId);
   const markFullyPaid = async () => {
     await markFullyPaidOutOfBandAction(bookingId);
   };
+  const canSendBalanceLink = remainingCents >= 50;
 
   return (
     <section className="admin-panel">
@@ -88,8 +86,15 @@ export function BookingPaymentPanel({
             confirmMessage="Confirm you already collected the remaining balance outside this app (Tap to Pay / on-site card), then mark Fully Paid?"
           />
         )}
-        <StatusActionForm action={sendLink} label="Send Link" />
+        {canSendBalanceLink && <SendPaymentLinkButton bookingId={bookingId} />}
       </div>
+      {canSendBalanceLink && (
+        <p className="placeholder-note">
+          <strong>Send Payment Link</strong> creates a Stripe Checkout link for the remaining balance.
+          Delivery does <em>not</em> have to be marked first. Customer email uses Resend; SMS uses Twilio
+          when configured. Always copy the link from the confirmation below if either channel fails.
+        </p>
+      )}
       <form action={recordCash} className="admin-inline-form" style={{ marginTop: "1rem" }}>
         <h3>Record Cash</h3>
         <label>

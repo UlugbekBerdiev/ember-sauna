@@ -1,0 +1,73 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { sendBalancePaymentLinkAction } from "@/app/admin/(protected)/bookings/payment-actions";
+import { formatCurrency } from "@/lib/pricing";
+
+export function SendPaymentLinkButton({ bookingId }: { bookingId: string }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{
+    url: string;
+    amountCents: number;
+    emailSent: boolean;
+    smsSent: boolean;
+    customerEmail: string;
+    customerPhone: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  function onSend() {
+    setError(null);
+    setCopied(false);
+    startTransition(async () => {
+      try {
+        const next = await sendBalancePaymentLinkAction(bookingId);
+        setResult(next);
+      } catch (err) {
+        setResult(null);
+        setError(err instanceof Error ? err.message : "Could not create the payment link.");
+      }
+    });
+  }
+
+  async function onCopy() {
+    if (!result?.url) return;
+    try {
+      await navigator.clipboard.writeText(result.url);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="admin-send-link">
+      <button className="button" type="button" disabled={pending} onClick={onSend}>
+        {pending ? "Creating link…" : "Send Payment Link"}
+      </button>
+      {error && <p className="admin-danger placeholder-note">{error}</p>}
+      {result && (
+        <div className="placeholder-note" style={{ marginTop: "0.75rem" }}>
+          <p>
+            Balance link ready for {formatCurrency(result.amountCents)}.
+            {result.emailSent
+              ? ` Email sent to ${result.customerEmail}.`
+              : ` Email not sent (check RESEND_API_KEY / RESEND_FROM_EMAIL) — copy the link for ${result.customerEmail}.`}
+            {result.smsSent
+              ? ` SMS sent to ${result.customerPhone}.`
+              : ` SMS not sent (Twilio env optional) — you can text ${result.customerPhone} manually.`}
+          </p>
+          <p style={{ wordBreak: "break-all" }}>
+            <a href={result.url} target="_blank" rel="noreferrer">
+              {result.url}
+            </a>
+          </p>
+          <button className="button button-outline" type="button" onClick={onCopy}>
+            {copied ? "Copied" : "Copy link"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

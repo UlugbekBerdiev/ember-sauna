@@ -23,7 +23,7 @@ Deposit-first payments for Ember Sauna Co. bookings. Live charges stay disabled 
 - Marking **delivered/setup** recalculates payment status (typically `BALANCE_DUE` when money remains).
 - Collect remaining via:
   - **Record Cash** (partials allowed, receipt number, admin attribution, no duplicates via idempotency).
-  - **Send Link** (Stripe Checkout Session for remaining balance; email to customer; webhook completes ledger).
+  - **Send Payment Link** (Stripe Checkout Session for remaining balance; Resend email + optional Twilio SMS to customer; admin can copy the URL; webhook completes ledger). Delivery mark is not required.
   - **Mark Fully Paid (Tap to Pay)** — out-of-band only; see below.
 
 ## Admin UI
