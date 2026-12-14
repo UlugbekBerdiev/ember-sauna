@@ -8,6 +8,7 @@ import {
   notifyBookingCreated,
   toBookingEmailPayload,
 } from "@/lib/booking-email";
+import { firstDetailError } from "@/lib/booking-details";
 import { calculateBookingSchedule } from "@/lib/booking-time";
 import { getAdminStatusLabel } from "@/lib/booking-status";
 import type { BookingStatus } from "@/generated/prisma/enums";
@@ -163,6 +164,7 @@ export type RedeemInput = {
 export async function redeemFreePromo(input: RedeemInput) {
   const code = normalizePromoCode(input.code);
   if (!code) throw new PromoError("invalid", "That code is not valid.");
+  assertDetails(input);
   const guest = readGuest(input);
 
   const created = await withClient(async (client) => {
@@ -267,6 +269,15 @@ function priceDates(dateKeys: string[]) {
   return pricing;
 }
 
+/**
+ * Strict checks for new checkouts only. finalizePaidCheckout keeps the looser
+ * readGuest so a card that is already charged still gets its booking.
+ */
+function assertDetails(input: RedeemInput) {
+  const message = firstDetailError(input);
+  if (message) throw new PromoError("details", message);
+}
+
 function readGuest(input: RedeemInput) {
   const text = (value: string, max: number) => value.trim().slice(0, max);
   const firstName = text(input.firstName ?? "", 40);
@@ -311,6 +322,7 @@ function readGuest(input: RedeemInput) {
 export async function previewCheckout(input: RedeemInput) {
   const code = input.code?.trim() ? normalizePromoCode(input.code) : "";
   if (input.code?.trim() && !code) throw new PromoError("invalid", "That code is not valid.");
+  assertDetails(input);
   const guest = readGuest({ ...input, code });
   const stays = await listOpenStays();
   const schedule = calculateBookingSchedule(guest.dates, guest.checkInTime, guest.checkOutTime, new Date(), stays);
