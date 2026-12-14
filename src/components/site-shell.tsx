@@ -98,6 +98,9 @@ export function Footer() {
           <p className="eyebrow">Flexible check-in</p>
           <p>Hourly from 8:00 AM–10:00 PM</p>
           <p>
+            <Link href="/book">Book online anytime</Link>
+          </p>
+          <p>
             <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>
           </p>
         </div>
