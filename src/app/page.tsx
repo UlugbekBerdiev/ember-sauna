@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { HomePricingBand } from "@/components/home-pricing-band";
+import { DailyPricing, LOWEST_DAILY_PRICE } from "@/components/daily-pricing";
 import { ServiceAreaLinks } from "@/components/service-area-links";
 import { Footer, Header } from "@/components/site-shell";
-import { INSTAGRAM, SAUNA_CAPACITY, SERVICE_AREA_COPY } from "@/lib/site-contact";
+import { FREE_DELIVERY_MILES, INSTAGRAM, SAUNA_CAPACITY, SERVICE_AREA_COPY } from "@/lib/site-contact";
 
 export default function Home() {
   return (
@@ -13,23 +13,25 @@ export default function Home() {
         <section className="home-hero">
           <div className="home-hero-copy">
             <p className="home-kicker">Wood-fired mobile sauna · Maryland</p>
-            <h1>Private heat.<br /><em>Open air.</em></h1>
-            <p className="home-hero-lead">A mobile sauna delivered to your place—ready for an unhurried ritual under the open sky.</p>
+            <h1>Private heat. <em>Open air.</em></h1>
+            <div className="home-hero-price">
+              <p className="home-hero-price-label">Daily rental from</p>
+              <p className="home-hero-price-amount">
+                <strong>{LOWEST_DAILY_PRICE}</strong> <span>/ day</span>
+              </p>
+              <p className="home-hero-price-save">Save up to 40% when you stay longer</p>
+            </div>
             <div className="home-hero-actions">
-              <div className="home-hero-book">
-                <Link className="home-button home-button-light" href="/book">Book your sauna</Link>
-                <ServiceAreaLinks className="home-hero-service-area" />
-              </div>
-              <Link className="home-text-link" href="/sauna">Explore the experience <span aria-hidden="true">↗</span></Link>
+              <Link className="home-button home-button-light" href="/book">Check dates &amp; book</Link>
+              <a className="home-text-link" href="#pricing">See all prices <span aria-hidden="true">↓</span></a>
+            </div>
+            <p className="home-hero-lead">Delivered to your place and set up, for {SAUNA_CAPACITY.toLowerCase()}. Free delivery up to {FREE_DELIVERY_MILES} miles from Damascus, MD.</p>
+            <div className="home-hero-links">
+              <ServiceAreaLinks className="home-hero-service-area" />
+              <Link className="home-text-link" href="/sauna">Explore the sauna <span aria-hidden="true">↗</span></Link>
               <a className="home-text-link" href={INSTAGRAM.href} rel="noopener noreferrer" target="_blank">
                 {INSTAGRAM.handle} <span aria-hidden="true">↗</span>
               </a>
-            </div>
-            <div className="home-hero-facts" aria-label="Rental details">
-              <div><span>From</span><strong>$350 / day</strong></div>
-              <div><span>Free delivery</span><strong>Up to 30 mi</strong></div>
-              <div><span>Capacity</span><strong>{SAUNA_CAPACITY}</strong></div>
-              <div><span>Stay longer</span><strong>Save up to 40%</strong></div>
             </div>
           </div>
           <figure className="home-hero-visual">
@@ -40,15 +42,11 @@ export default function Home() {
               preload
               sizes="(max-width: 760px) 100vw, 52vw"
             />
-            <div className="home-hero-mobile-cta">
-              <Link className="home-button home-button-light" href="/book">Book your sauna</Link>
-              <ServiceAreaLinks className="home-hero-service-area" />
-            </div>
             <figcaption>Ember No. 01 · Wood-fired in Maryland</figcaption>
           </figure>
         </section>
 
-        <HomePricingBand />
+        <DailyPricing />
 
         <section className="home-intro">
           <div className="home-rule-label">The ritual, rehomed</div>
@@ -110,6 +108,10 @@ export default function Home() {
         </section>
       </main>
       <Footer />
+      <div className="home-sticky-book">
+        <p>From <strong>{LOWEST_DAILY_PRICE}</strong> / day</p>
+        <Link className="home-button home-button-light" href="/book">Book</Link>
+      </div>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 /**
- * Public Contact form. Optional `?subject=` from special-package CTAs seeds the message
+ * Public Contact form. Optional `?subject=` seeds the message
  * (no public mailto inbox is published on the site).
  */
 export function ContactForm() {
