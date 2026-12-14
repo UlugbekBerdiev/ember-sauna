@@ -12,8 +12,8 @@ export default function Home() {
       <main className="home">
         <section className="home-hero">
           <div className="home-hero-copy">
-            <p className="home-kicker">Wood-fired mobile sauna · Maryland</p>
-            <h1>Private heat. <em>Open air.</em></h1>
+            <p className="home-kicker">To your driveway or backyard</p>
+            <h1>A wood-fired sauna <em>on wheels.</em></h1>
             <div className="home-hero-price">
               <p className="home-hero-price-label">Daily rental from</p>
               <p className="home-hero-price-amount">
@@ -36,8 +36,8 @@ export default function Home() {
           </div>
           <figure className="home-hero-visual">
             <Image
-              src="/images/hero-clean.webp"
-              alt="Ember's trailer sauna glowing at sunset."
+              src="/images/sauna-on-wheels.webp"
+              alt="Ember's wood-fired sauna mounted on its trailer, parked on a backyard lawn."
               fill
               preload
               sizes="(max-width: 760px) 100vw, 52vw"
@@ -69,7 +69,7 @@ export default function Home() {
             <figcaption>Two-tier seating</figcaption>
           </figure>
           <figure className="home-gallery-secondary">
-            <Image src="/images/exterior-front.webp" alt="The rounded sauna trailer with a black exterior." fill sizes="(max-width: 760px) 58vw, 26vw" />
+            <Image src="/images/sauna-backyard-ramp.webp" alt="The sauna trailer with its ramp down in a sunny backyard." fill sizes="(max-width: 760px) 58vw, 26vw" />
             <figcaption>Delivered to your setting</figcaption>
           </figure>
           <figure className="home-gallery-detail">
