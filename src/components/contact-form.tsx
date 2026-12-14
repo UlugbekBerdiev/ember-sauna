@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { trackLead } from "@/lib/tracking";
 
 /**
  * Public Contact form. Optional `?subject=` seeds the message
@@ -40,6 +41,7 @@ export function ContactForm() {
         throw new Error(result.message || "Your message could not be sent.");
       }
       setStatus("Thanks — your message was sent. We will get back to you soon.");
+      trackLead();
       setName("");
       setEmail("");
       setPhone("");

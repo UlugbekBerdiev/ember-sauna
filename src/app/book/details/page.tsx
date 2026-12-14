@@ -33,6 +33,7 @@ export default function DetailsPage() {
         <p className="eyebrow">Delivery and contact</p>
         <h1 id="details-heading">Where should we bring the heat?</h1>
         <p>Enter your contact and delivery details. {FREE_DELIVERY_COPY}</p>
+        <p className="placeholder-note">See how we use your details in our <Link className="link-arrow" href="/privacy">privacy policy</Link>.</p>
         <BookingScheduleSummary checkInAt={booking.checkInAt} checkOutAt={booking.checkOutAt} />
         <hr className="gold-rule" />
         <form className="form-grid" onSubmit={submit}>
