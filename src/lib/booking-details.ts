@@ -7,7 +7,6 @@ export const DELIVERY_STATES = [
   { code: "WV", name: "West Virginia" },
 ] as const;
 
-export const ACCESS_NOTES_MIN = 10;
 export const ACCESS_NOTES_MAX = 500;
 
 export const DETAIL_FIELDS = [
@@ -93,7 +92,7 @@ export function detailError(field: DetailField, raw: string) {
     case "zip":
       return /^\d{5}(-\d{4})?$/.test(value) ? "" : "Enter a 5-digit ZIP code.";
     case "notes":
-      return value.length >= ACCESS_NOTES_MIN ? "" : "Tell us where the trailer goes and how we get it there.";
+      return ""; // Delivery access is optional.
   }
 }
 

@@ -18,14 +18,14 @@ describe("booking details", () => {
     expect(detailErrors(good)).toEqual({});
   });
 
-  it("rejects bad email, phone, address and empty access notes", () => {
+  it("rejects bad email, phone and address, and leaves access notes optional", () => {
     expect(Object.keys(detailErrors({
       ...good,
       email: "sam@example",
       phone: "1234567",
       address: "PO Box 12",
       notes: "  ",
-    }))).toEqual(["email", "phone", "address", "notes"]);
+    }))).toEqual(["email", "phone", "address"]);
   });
 
   it("only allows service-area states", () => {

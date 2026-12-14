@@ -108,10 +108,11 @@ export default function DetailsPage() {
           </div>
           {field("zip", "Delivery ZIP", { autoComplete: "postal-code", inputMode: "numeric", maxLength: 10 })}
           <div className="field full">
-            <label htmlFor="notes">Delivery access (required)</label>
+            <label htmlFor="notes">Delivery access (optional)</label>
             <p className="placeholder-note field-hint">Where should the trailer go, driveway or backyard? Tell us about gates and their width, hills or slopes, steps, soft ground, and low branches or wires.</p>
             <textarea
               {...control("notes")}
+              required={false}
               maxLength={ACCESS_NOTES_MAX}
               placeholder="Example: Backyard, through a side gate about 10 ft wide, gentle uphill slope from the driveway."
               value={booking.notes}
