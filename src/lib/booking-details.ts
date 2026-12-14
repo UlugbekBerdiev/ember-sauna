@@ -28,19 +28,45 @@ export function normalizeState(value: string) {
   return match?.code ?? "";
 }
 
-/** Ten US digits, or null when the value is not a usable phone number. */
-export function phoneDigits(value: string) {
-  const trimmed = value.trim();
-  if (!/^\+?[\d\s().-]+$/.test(trimmed)) return null;
-  let digits = trimmed.replace(/\D/g, "");
-  if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
-  return /^[2-9]\d{2}[2-9]\d{6}$/.test(digits) ? digits : null;
+/** Digits only, without the US country code ("+1" from autofill or paste). */
+function typedDigits(value: string) {
+  return value.replace(/\D/g, "").replace(/^1+/, "");
 }
 
+/** Ten digits, or null when the value is not a complete phone number. */
+export function phoneDigits(value: string) {
+  if (!/^\+?[\d\s().-]+$/.test(value.trim())) return null;
+  const digits = typedDigits(value);
+  return digits.length === 10 ? digits : null;
+}
+
+/** "(443) 555-0123", built up as the digits arrive. Never ends on a separator. */
 export function formatPhone(value: string) {
-  const digits = phoneDigits(value);
-  if (!digits) return value;
+  const digits = typedDigits(value).slice(0, 10);
+  if (!digits) return "";
+  if (digits.length <= 3) return `(${digits}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
   return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
+/**
+ * Next value and cursor position after the phone box changes. Keeps the cursor
+ * beside the digit being edited and ignores an eleventh digit.
+ */
+export function applyPhoneEdit(previous: string, raw: string, caret: number) {
+  const rawDigits = raw.replace(/\D/g, "");
+  const skipped = rawDigits.length - typedDigits(raw).length;
+  let before = Math.max(0, raw.slice(0, caret).replace(/\D/g, "").length - skipped);
+  let value = formatPhone(raw);
+  if (typedDigits(raw).length > 10 && typedDigits(previous).length === 10) {
+    value = formatPhone(previous);
+    before = Math.max(0, before - 1);
+  }
+  let position = 0;
+  for (let seen = 0; position < value.length && seen < before; position += 1) {
+    if (/\d/.test(value[position])) seen += 1;
+  }
+  return { value, caret: position };
 }
 
 /** Message for one field, or "" when the value is acceptable. */

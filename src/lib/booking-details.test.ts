@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detailError, detailErrors, formatPhone, normalizeState } from "./booking-details";
+import { applyPhoneEdit, detailError, detailErrors, formatPhone, normalizeState } from "./booking-details";
 
 const good = {
   firstName: "Sam",
@@ -34,7 +34,16 @@ describe("booking details", () => {
     expect(detailError("state", "Maryland")).not.toBe("");
   });
 
-  it("formats US phone numbers", () => {
+  it("formats phone digits as they are typed", () => {
+    expect(formatPhone("443")).toBe("(443");
+    expect(formatPhone("44355")).toBe("(443) 55");
+    expect(formatPhone("4435550123")).toBe("(443) 555-0123");
     expect(formatPhone("+1 443.555.0123")).toBe("(443) 555-0123");
+    expect(formatPhone("abc")).toBe("");
+  });
+
+  it("ignores an eleventh digit and keeps the cursor in place", () => {
+    expect(applyPhoneEdit("(443) 555-0123", "(443) 9555-0123", 7)).toEqual({ value: "(443) 555-0123", caret: 4 });
+    expect(applyPhoneEdit("(443) 55-0123", "(443) 955-0123", 7)).toEqual({ value: "(443) 955-0123", caret: 7 });
   });
 });

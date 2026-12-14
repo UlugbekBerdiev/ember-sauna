@@ -8,6 +8,7 @@ import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
 import { useBooking } from "@/lib/booking-store";
 import {
   ACCESS_NOTES_MAX,
+  applyPhoneEdit,
   DELIVERY_STATES,
   detailErrors,
   formatPhone,
@@ -76,7 +77,25 @@ export default function DetailsPage() {
           {field("firstName", "First name", { autoComplete: "given-name", maxLength: 40 })}
           {field("lastName", "Last name", { autoComplete: "family-name", maxLength: 40 })}
           {field("email", "Email", { type: "email", autoComplete: "email", maxLength: 120, placeholder: "name@example.com" })}
-          {field("phone", "Mobile phone", { type: "tel", autoComplete: "tel", maxLength: 20, placeholder: "(443) 555-0123" })}
+          <div className="field">
+            <label htmlFor="phone">Mobile phone</label>
+            <input
+              {...control("phone")}
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="(443) 555-0123"
+              value={formatPhone(booking.phone)}
+              onChange={(event) => {
+                const input = event.currentTarget;
+                const next = applyPhoneEdit(booking.phone, input.value, input.selectionStart ?? input.value.length);
+                input.value = next.value;
+                input.setSelectionRange(next.caret, next.caret);
+                updateBooking({ phone: next.value });
+              }}
+            />
+            {message("phone")}
+          </div>
           <div className="full">{field("address", "Delivery address", { autoComplete: "street-address", maxLength: 120, placeholder: "House number and street" })}</div>
           {field("city", "City", { autoComplete: "address-level2", maxLength: 60 })}
           <div className="field">
