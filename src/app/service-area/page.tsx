@@ -2,9 +2,7 @@ import Link from "next/link";
 import { PageFrame } from "@/components/page-frame";
 import { ServiceAreaMap } from "@/components/service-area-map";
 import { ServiceAreaRegions } from "@/components/service-area-regions";
-import { SpecialPackageRequestCtas } from "@/components/special-package-request-ctas";
 import {
-  COMPANY_ADDRESS,
   FREE_DELIVERY_COPY,
   FREE_DELIVERY_MILES,
   OVER_RADIUS_FEE_PER_MILE_USD,
@@ -12,7 +10,6 @@ import {
   SERVICE_AREA_HUB,
   SERVICE_AREA_STATES,
 } from "@/lib/site-contact";
-import { SPECIAL_PACKAGES } from "@/lib/special-packages";
 
 export const metadata = {
   title: "Service area",
@@ -31,34 +28,13 @@ const deliverySteps = [
   },
   {
     title: "Check-in",
-    body: "On your start day, settle in during your booked window (hourly from 8:00 AM–10:00 PM). Fire the stove and enjoy private heat at your own pace.",
+    body: "On your start day, settle in during your booked window (any time from 8:00 AM–10:00 PM). Fire the stove and enjoy private heat at your own pace.",
   },
   {
     title: "Check-out",
     body: "Leave Ember ready for pickup by your check-out time. We collect the trailer so you can close the ritual without the logistics.",
   },
 ];
-
-const selfPickupSteps = [
-  {
-    title: "Call or request",
-    body: "Self-pickup is request-only—not available through automatic online checkout. Call, text, or email with your preferred dates and duration.",
-  },
-  {
-    title: "We verify & reserve",
-    body: "We confirm towing capacity, hitch, trailer connection, license, and insurance, then send an invoice. Your reservation is confirmed once payment is received and the booking is on our calendar.",
-  },
-  {
-    title: "Pickup at Damascus",
-    body: `Collect the trailer at ${COMPANY_ADDRESS.formatted} at the agreed time. We walk through hookup and safe towing before you leave.`,
-  },
-  {
-    title: "Return",
-    body: "Bring Ember back on schedule, ready for the next guest. Questions during the rental? Call us anytime.",
-  },
-];
-
-const selfPickup = SPECIAL_PACKAGES.find((pkg) => pkg.id === "self-pickup");
 
 export default function ServiceAreaPage() {
   return (
@@ -119,35 +95,6 @@ export default function ServiceAreaPage() {
             ))}
           </ol>
           <Link className="button" href="/book">Book delivery</Link>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="self-pickup-heading" id="self-pickup">
-        <div className="container">
-          <div className="section-header">
-            <p className="eyebrow">Optional path</p>
-            <h2 className="title" id="self-pickup-heading">Self-pickup</h2>
-            <p className="lead">
-              {selfPickup?.blurb ?? "Pick up the trailer yourself when delivery is not the right fit."}{" "}
-              {selfPickup?.prominentNote}
-            </p>
-          </div>
-          <ol className="service-process-list service-process-list-light">
-            {selfPickupSteps.map((step, index) => (
-              <li key={step.title}>
-                <span className="service-process-index">{String(index + 1).padStart(2, "0")}</span>
-                <div>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <SpecialPackageRequestCtas />
-          <p className="service-area-pickup-link">
-            See rates on the{" "}
-            <Link href="/pricing#self-pickup">Pricing · Self-Pickup</Link> section.
-          </p>
         </div>
       </section>
     </PageFrame>
