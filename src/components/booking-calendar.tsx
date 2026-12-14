@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
 import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, getDailyRate, stayLengthNote, toDateKey } from "@/lib/pricing";
 import { useBooking } from "@/lib/booking-store";
+import { calculateDepositCents, DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
 import {
   businessDateKey,
   calculateBookingSchedule,
@@ -59,6 +60,7 @@ export function BookingCalendar() {
   const now = useMemo(() => new Date(), []);
   const [stays, setStays] = useState<StayWindow[]>([]);
   const [availabilityReady, setAvailabilityReady] = useState(false);
+  const [depositPercent, setDepositPercent] = useState(DEFAULT_DEPOSIT_PERCENT);
   const initial = searchParams.get("date");
   const hasValidInitial = Boolean(
     initial &&
@@ -86,6 +88,20 @@ export function BookingCalendar() {
         setStays(nextStays);
         setAvailabilityReady(true);
       });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/checkout/config")
+      .then(async (response) => {
+        if (!response.ok) return;
+        const body = await response.json() as { depositPercent?: number };
+        if (!cancelled && typeof body.depositPercent === "number") setDepositPercent(body.depositPercent);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -147,6 +163,8 @@ export function BookingCalendar() {
     : [];
   const pricing = calculateRentalPrice(billedKeys.map(fromDateKey));
   const lengthNote = stayLengthNote(selected.length, billedKeys.length);
+  const depositCents = calculateDepositCents(pricing.total, depositPercent);
+  const remainingCents = Math.max(0, pricing.total - depositCents);
   const checkoutKey = checkoutDateKey(selectedDateKeys);
   const checkoutLabel = checkoutKey
     ? fromDateKey(checkoutKey).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
@@ -311,7 +329,18 @@ export function BookingCalendar() {
           {pricing.discount > 0 && <div className="summary-line"><p>{pricing.lineItems.length}-day {pricing.discountRate * 100}% off</p><p>−{formatCurrency(pricing.discount)}</p></div>}
           <hr className="gold-rule" />
           <div className="summary-line summary-total"><p>Total</p><p>{formatCurrency(pricing.total)}</p></div>
+          {pricing.total > 0 ? (
+            <>
+              <div className="due-today">
+                <div className="summary-line"><p>Due today<span className="due-today-note">{depositPercent}% deposit</span></p><p>{formatCurrency(depositCents)}</p></div>
+              </div>
+              {remainingCents > 0 && <div className="summary-line"><p>Due after delivery and setup</p><p>{formatCurrency(remainingCents)}</p></div>}
+            </>
+          ) : (
+            <p className="placeholder-note">Only a {depositPercent}% deposit is due today to reserve your date.</p>
+          )}
           <button className="button" type="button" disabled={!schedule} onClick={continueBooking}>Continue</button>
+          <p className="placeholder-note">Nothing is charged until the payment step. Card payments are processed securely by Stripe.</p>
           <p className="placeholder-note">Rental only. Delivery beyond 30 miles may add a $2 per mile one-way fee. Tax is not included unless listed.</p>
         </div>
       </aside>
