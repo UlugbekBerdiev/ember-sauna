@@ -128,6 +128,24 @@ describe("BookingCalendar closed-day overlap", () => {
     expect(screen.getByRole("button", { name: /continue/i })).toHaveProperty("disabled", false);
   });
 
+  it("shows the deposit due today and the balance for the selected stay", async () => {
+    mockAvailability([]);
+    renderCalendar();
+
+    await waitFor(() => {
+      expect(screen.getByRole("gridcell", { name: /december 20/i })).toHaveProperty("disabled", false);
+    });
+    expect(screen.queryByText(/^Due today/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole("gridcell", { name: /december 20/i }));
+
+    // Sunday rate $450: 30% deposit, rest after setup.
+    expect(screen.getByText(/^Due today$/i)).toBeTruthy();
+    expect(screen.getByText("30% deposit")).toBeTruthy();
+    expect(screen.getByText("$135.00")).toBeTruthy();
+    expect(screen.getByText("$315.00")).toBeTruthy();
+  });
+
   it("blocks dragging a range through a booked day", async () => {
     mockAvailability([
       {
