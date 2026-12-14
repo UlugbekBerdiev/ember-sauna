@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BookingShell } from "@/components/booking-shell";
+import { rememberedBookingTotal, trackBooking } from "@/lib/tracking";
 
 export default function ConfirmationPage() {
   return (
@@ -46,6 +47,9 @@ function Confirmation() {
           setMessage(result.message || "The booking was not saved.");
           return;
         }
+        // Drop the payment secret from the address bar before anything is measured.
+        window.history.replaceState(null, "", `/book/confirmation?reference=${encodeURIComponent(result.reference)}`);
+        trackBooking(result.reference, rememberedBookingTotal());
         setReference(result.reference);
         setMessage("");
       })

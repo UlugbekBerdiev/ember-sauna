@@ -7,6 +7,7 @@ import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import type { BookingDetails } from "@/lib/booking-store";
 import { calculateDepositCents, DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
 import { formatCurrency } from "@/lib/pricing";
+import { rememberBookingTotal, trackBooking, trackBookingStarted } from "@/lib/tracking";
 
 let stripePromiseCache: { key: string; promise: Promise<Stripe | null> } | null = null;
 
@@ -102,6 +103,7 @@ export function CardCheckout({
       }
       if (typeof result.depositCents === "number") setLockedDepositCents(result.depositCents);
       setClientSecret(result.clientSecret);
+      trackBookingStarted(amountCents);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Card payment could not be started.");
     } finally {
@@ -141,12 +143,15 @@ export function CardCheckout({
 
   return (
     <Elements stripe={stripePromise} options={{ clientSecret, appearance: { theme: "night" } }}>
-      <PayForm depositLabel={`Pay ${resolvedPercent}% deposit ${formatCurrency(depositCents)}`} />
+      <PayForm
+        depositLabel={`Pay ${resolvedPercent}% deposit ${formatCurrency(depositCents)}`}
+        totalCents={amountCents}
+      />
     </Elements>
   );
 }
 
-function PayForm({ depositLabel }: { depositLabel: string }) {
+function PayForm({ depositLabel, totalCents }: { depositLabel: string; totalCents: number }) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -159,6 +164,7 @@ function PayForm({ depositLabel }: { depositLabel: string }) {
     setPending(true);
     setMessage("");
 
+    rememberBookingTotal(totalCents);
     const result = await stripe.confirmPayment({
       elements,
       redirect: "if_required",
@@ -180,6 +186,7 @@ function PayForm({ depositLabel }: { depositLabel: string }) {
       if (!response.ok || !saved.reference) {
         throw new Error(saved.message || "The payment succeeded, but the booking was not saved.");
       }
+      trackBooking(saved.reference, totalCents);
       router.push(`/book/confirmation?reference=${encodeURIComponent(saved.reference)}`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The booking was not saved.");

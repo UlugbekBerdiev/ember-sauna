@@ -889,3 +889,10 @@ textarea.input { min-height: 120px; resize: vertical; }
   .admin-action-row, .admin-action-row form { display: grid; width: 100%; }
   .admin-action-row .button { width: 100%; }
 }
+
+.legal h2 { margin: 36px 0 10px; font: 400 26px Georgia, serif; color: var(--cream); }
+.legal p, .legal li { color: var(--muted); line-height: 1.7; }
+.legal ul { padding-left: 20px; list-style: disc; }
+.legal li { margin-bottom: 8px; }
+.legal a { color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; }
+.legal p + p { margin-top: 14px; }
