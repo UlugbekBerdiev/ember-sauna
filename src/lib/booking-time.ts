@@ -1,28 +1,34 @@
 import { fromDateKey, toDateKey } from "./pricing";
 
-export const CHECK_IN_OPTIONS = Array.from({ length: 15 }, (_, index) => {
-  const hour = index + 8;
+/**
+ * Rental rules, hotel style. The customer picks a check-in day and a check-in
+ * hour (10 AM to 6 PM). A one-day rental checks out 4 hours earlier on the next
+ * day, but never before 8 AM, so every day is 20 hours of use plus 4 hours for
+ * cleaning and service. Longer rentals add 24 hours per extra day.
+ */
+
+export const START_TIME_OPTIONS = Array.from({ length: 9 }, (_, index) => {
+  const hour = index + 10;
   return `${String(hour).padStart(2, "0")}:00`;
 });
 
-export const CHECK_OUT_OPTIONS = Array.from({ length: 16 }, (_, index) => {
-  const hour = index + 7;
-  return `${String(hour).padStart(2, "0")}:00`;
-});
+export const DEFAULT_START_TIME = "16:00";
 
-export const DEFAULT_CHECK_IN_TIME = "17:00";
+/** Hours of cleaning and service between one check-out and the next check-in. */
+export const CLEANING_HOURS = 4;
 
-/** One-day stays leave two service hours before the next same-hour check-in. */
-export const ONE_DAY_CHECKOUT_BUFFER_HOURS = 2;
+/** Check-out is never earlier than this hour. */
+export const EARLIEST_CHECKOUT_TIME = "08:00";
 
-/** Multi-day stays keep the existing one-hour buffer before check-in. */
-export const MULTI_DAY_CHECKOUT_BUFFER_HOURS = 1;
+export const SERVICE_GAP_MS = CLEANING_HOURS * 60 * 60 * 1000;
+
+export const MAX_RENTAL_DAYS = 14;
 
 export const BUSINESS_TIME_ZONE = "America/New_York";
 
-export const TURNOVER_MS = 3 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 
-const businessClockFormat = new Intl.DateTimeFormat("en-US", {
+const zoneFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: BUSINESS_TIME_ZONE,
   year: "numeric",
   month: "2-digit",
@@ -42,9 +48,6 @@ const bookingDateTimeFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 
-const clockCache = new Map<number, { dateKey: string; seconds: number }>();
-const instantCache = new Map<string, number>();
-
 export type BookingSchedule = {
   checkInAt: string;
   checkOutAt: string;
@@ -55,153 +58,180 @@ export type StayWindow = {
   checkOutAt: Date;
 };
 
-export function checkoutDateKey(dateKeys: string[]) {
-  const sortedDates = [...new Set(dateKeys)].filter(isValidDateKey).sort();
-  if (!sortedDates.length) return null;
-  const lastDate = fromDateKey(sortedDates.at(-1)!);
-  if (sortedDates.length === 1) lastDate.setDate(lastDate.getDate() + 1);
-  return toDateKey(lastDate);
-}
-
-export function defaultCheckOutTime(checkInTime: string, selectedDayCount = 2) {
-  const hour = Number(checkInTime.slice(0, 2));
-  if (!Number.isInteger(hour) || hour < 1) return "";
-  const buffer = selectedDayCount <= 1
-    ? ONE_DAY_CHECKOUT_BUFFER_HOURS
-    : MULTI_DAY_CHECKOUT_BUFFER_HOURS;
-  const outHour = hour - buffer;
-  if (outHour < 0) return "";
-  return `${String(outHour).padStart(2, "0")}:00`;
-}
-
-/** Latest allowed checkout for the selection, or null when multi-day has no extra cap. */
-export function maxCheckOutTime(dateKeys: string[], checkInTime: string) {
-  const unique = [...new Set(dateKeys)].filter(isValidDateKey);
-  if (unique.length !== 1) return null;
-  return defaultCheckOutTime(checkInTime, 1) || null;
-}
-
-export function defaultStaySchedule(dateKeys: string[], checkInTime = ""): BookingSchedule | null {
-  const sortedDates = [...new Set(dateKeys)].filter(isValidDateKey).sort();
-  if (!sortedDates.length) return null;
-  const inTime = CHECK_IN_OPTIONS.includes(checkInTime) ? checkInTime : DEFAULT_CHECK_IN_TIME;
-  const outTime = defaultCheckOutTime(inTime, sortedDates.length);
-  const checkoutKey = checkoutDateKey(sortedDates);
-  if (!outTime || !checkoutKey) return null;
-  const firstDate = fromDateKey(sortedDates[0]);
-  const checkoutDate = fromDateKey(checkoutKey);
-  const checkIn = new Date(
-    firstDate.getFullYear(),
-    firstDate.getMonth(),
-    firstDate.getDate(),
-    Number(inTime.slice(0, 2)),
-  );
-  const checkOut = new Date(
-    checkoutDate.getFullYear(),
-    checkoutDate.getMonth(),
-    checkoutDate.getDate(),
-    Number(outTime.slice(0, 2)),
-  );
-  if (checkOut.getTime() <= checkIn.getTime()) return null;
+function zoneClock(instantMs: number) {
+  const parts = zoneFormat.formatToParts(new Date(instantMs));
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value ?? "0");
   return {
-    checkInAt: toLocalDateTime(checkIn),
-    checkOutAt: toLocalDateTime(checkOut),
+    dateKey: `${String(value("year")).padStart(4, "0")}-${String(value("month")).padStart(2, "0")}-${String(value("day")).padStart(2, "0")}`,
+    asUtcMs: Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second")),
   };
 }
 
+const instantCache = new Map<string, number>();
+
+/** Instant for a New York wall-clock time like "2027-01-10T17:00:00", daylight saving included. */
+export function wallInstant(wall: string) {
+  const cached = instantCache.get(wall);
+  if (cached !== undefined) return new Date(cached);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(wall);
+  if (!match) return new Date(Number.NaN);
+  const [, year, month, day, hour, minute, second] = match;
+  const asUtc = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second ?? 0));
+  const offset = (guess: number) => zoneClock(guess).asUtcMs - Math.floor(guess / 1000) * 1000;
+  let instant = asUtc - offset(asUtc);
+  instant = asUtc - offset(instant);
+  if (instantCache.size > 4000) instantCache.clear();
+  instantCache.set(wall, instant);
+  return new Date(instant);
+}
+
+export function businessDateKey(now = new Date()) {
+  return zoneClock(now.getTime()).dateKey;
+}
+
+export function addDays(dateKey: string, days: number) {
+  const date = fromDateKey(dateKey);
+  date.setDate(date.getDate() + days);
+  return toDateKey(date);
+}
+
+function isValidDateKey(dateKey: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(dateKey) && toDateKey(fromDateKey(dateKey)) === dateKey;
+}
+
+/** Whole days between two date keys (end minus start). */
+export function daysBetween(startKey: string, endKey: string) {
+  const start = fromDateKey(startKey);
+  const end = fromDateKey(endKey);
+  return Math.round((Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / (24 * HOUR_MS));
+}
+
+/** The N start dates of an N-day rental: [start, start+1, ...]. */
+export function rentalDateKeys(startKey: string, days: number) {
+  return Array.from({ length: days }, (_, index) => addDays(startKey, index));
+}
+
+/** Check-out day for a set of consecutive rental days: the day after the last one. */
+export function checkoutDateKey(dateKeys: string[]) {
+  const sorted = [...new Set(dateKeys)].filter(isValidDateKey).sort();
+  return sorted.length ? addDays(sorted.at(-1)!, 1) : null;
+}
+
+/** Check-out hour for a check-in hour: 4 hours earlier, never before 8 AM. */
+export function checkOutTimeFor(startTime: string) {
+  const hour = Math.max(Number(startTime.slice(0, 2)) - CLEANING_HOURS, Number(EARLIEST_CHECKOUT_TIME.slice(0, 2)));
+  return `${String(hour).padStart(2, "0")}:00`;
+}
+
+/** Wall-clock check-in and check-out for N days starting at startKey and startTime. */
+export function stayWindow(startKey: string, startTime: string, days: number): BookingSchedule {
+  return {
+    checkInAt: `${startKey}T${startTime}:00`,
+    checkOutAt: `${addDays(startKey, days)}T${checkOutTimeFor(startTime)}:00`,
+  };
+}
+
+/** Length of a stay in hours, by wall clock. */
+export function stayHours(checkInAt: string, checkOutAt: string) {
+  const wall = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+    return match ? Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5])) : Number.NaN;
+  };
+  return Math.round((wall(checkOutAt) - wall(checkInAt)) / HOUR_MS);
+}
+
+export function defaultStaySchedule(dateKeys: string[], startTime = ""): BookingSchedule | null {
+  const sorted = [...new Set(dateKeys)].filter(isValidDateKey).sort();
+  if (!sorted.length) return null;
+  const time = START_TIME_OPTIONS.includes(startTime) ? startTime : DEFAULT_START_TIME;
+  return stayWindow(sorted[0], time, sorted.length);
+}
+
+type Hold = { start: number; end: number };
+
+/** Each stay blocks the sauna from its check-in until one service hour after check-out. */
+function holdsFor(stays: StayWindow[]): Hold[] {
+  return stays.map((stay) => ({
+    start: stay.checkInAt.getTime(),
+    end: stay.checkOutAt.getTime() + SERVICE_GAP_MS,
+  }));
+}
+
+function fits(startKey: string, time: string, days: number, now: Date, holds: Hold[]) {
+  const window = stayWindow(startKey, time, days);
+  const start = wallInstant(window.checkInAt).getTime();
+  const end = wallInstant(window.checkOutAt).getTime() + SERVICE_GAP_MS;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < now.getTime()) return false;
+  return holds.every((hold) => start >= hold.end || hold.start >= end);
+}
+
+/** Start hours at which a stay of this many days fits. Same-day starts must still be in the future. */
+export function startTimesFor(startKey: string, days: number, now = new Date(), stays: StayWindow[] = []) {
+  if (!isValidDateKey(startKey) || !Number.isInteger(days) || days < 1 || days > MAX_RENTAL_DAYS) return [];
+  const holds = holdsFor(stays);
+  return START_TIME_OPTIONS.filter((time) => fits(startKey, time, days, now, holds));
+}
+
+/** Schedule for consecutive start days, or null when any rule is broken. Check-out follows from the check-in hour. */
 export function calculateBookingSchedule(
   dateKeys: string[],
-  checkInTime: string,
-  checkOutTime: string,
+  startTime: string,
+  _unusedCheckOutTime?: string,
   now = new Date(),
   stays: StayWindow[] = [],
 ): BookingSchedule | null {
-  if (!dateKeys.length || !checkInTime || !checkOutTime) return null;
-
-  const sortedDates = [...new Set(dateKeys)].sort();
-  const maxOut = maxCheckOutTime(sortedDates, checkInTime);
-  if (
-    sortedDates.some((dateKey) => !isBookingDateSelectable(dateKey, now, stays)) ||
-    !getAvailableCheckInOptions(sortedDates[0], now, stays).includes(checkInTime) ||
-    !CHECK_OUT_OPTIONS.includes(checkOutTime) ||
-    (maxOut !== null && checkOutTime > maxOut)
-  ) {
-    return null;
+  const sorted = [...new Set(dateKeys)].sort();
+  if (!sorted.length || sorted.length > MAX_RENTAL_DAYS || !sorted.every(isValidDateKey)) return null;
+  if (!START_TIME_OPTIONS.includes(startTime)) return null;
+  for (let index = 1; index < sorted.length; index += 1) {
+    if (sorted[index] !== addDays(sorted[index - 1], 1)) return null;
   }
+  if (!startTimesFor(sorted[0], sorted.length, now, stays).includes(startTime)) return null;
+  return stayWindow(sorted[0], startTime, sorted.length);
+}
 
-  const firstDate = fromDateKey(sortedDates[0]);
-  const checkoutKey = checkoutDateKey(sortedDates);
-  if (!checkoutKey) return null;
-  const checkoutDate = fromDateKey(checkoutKey);
-  const checkIn = new Date(
-    firstDate.getFullYear(),
-    firstDate.getMonth(),
-    firstDate.getDate(),
-    Number(checkInTime.slice(0, 2)),
-  );
-  const checkOut = new Date(
-    checkoutDate.getFullYear(),
-    checkoutDate.getMonth(),
-    checkoutDate.getDate(),
-    Number(checkOutTime.slice(0, 2)),
-  );
-  if (checkOut.getTime() <= checkIn.getTime()) return null;
+export type DayKind = "past" | "free" | "partial" | "booked";
 
-  const schedule = {
-    checkInAt: toLocalDateTime(checkIn),
-    checkOutAt: toLocalDateTime(checkOut),
+export type DayStatus = {
+  kind: DayKind;
+  /** A full 24-hour day can start on this date. */
+  canStart: boolean;
+  /** A rental can end on this date (a day before is free for 24 hours). */
+  canEnd: boolean;
+  /** Earliest start time on a partly booked day, such as "17:00". */
+  startFrom: string;
+  /** The booked part of the day comes first, so the free part is later. */
+  freeLater: boolean;
+};
+
+/** Calendar colour for one date: green, partly green, red (booked) or past. */
+export function dayStatus(dateKey: string, now = new Date(), stays: StayWindow[] = []): DayStatus {
+  const none = { canStart: false, canEnd: false, startFrom: "", freeLater: false };
+  if (!isValidDateKey(dateKey)) return { kind: "booked", ...none };
+  const today = businessDateKey(now);
+  if (dateKey < today) return { kind: "past", ...none };
+
+  const holds = holdsFor(stays);
+  const starts = startTimesFor(dateKey, 1, now, stays);
+  const previousDay = addDays(dateKey, -1);
+  const canEnd = START_TIME_OPTIONS.some((time) => fits(previousDay, time, 1, now, holds));
+  const canStart = starts.length > 0;
+  if (dateKey === today && !canStart) return { kind: "past", ...none };
+  if (!canStart && !canEnd) return { kind: "booked", ...none };
+
+  // Show a hold one service hour early too, so the day before a booking reads as partly closed.
+  const dayStart = wallInstant(`${dateKey}T00:00:00`).getTime();
+  const dayEnd = wallInstant(`${addDays(dateKey, 1)}T00:00:00`).getTime();
+  const touches = holds.some((hold) => hold.start - SERVICE_GAP_MS < dayEnd && hold.end > dayStart);
+  const morningTaken = holds.some((hold) => hold.start - SERVICE_GAP_MS <= dayStart && hold.end > dayStart);
+  return {
+    kind: touches || !canStart ? "partial" : "free",
+    canStart,
+    canEnd,
+    startFrom: canStart ? starts[0] : "",
+    freeLater: morningTaken,
   };
-  if (scheduleConflicts(schedule.checkInAt, schedule.checkOutAt, stays)) return null;
-  return schedule;
-}
-
-export function getAvailableCheckInOptions(
-  dateKey: string,
-  now = new Date(),
-  stays: StayWindow[] = [],
-) {
-  if (!isValidDateKey(dateKey) || isDateOccupied(dateKey, stays)) return [];
-  const businessNow = getBusinessClock(now);
-  if (dateKey < businessNow.dateKey) return [];
-  const earliest = earliestCheckInForDate(dateKey, stays);
-  const open = dateKey > businessNow.dateKey
-    ? [...CHECK_IN_OPTIONS]
-    : CHECK_IN_OPTIONS.filter((time) => {
-      const seconds = Number(time.slice(0, 2)) * 60 * 60;
-      return seconds >= businessNow.seconds;
-    });
-  return open.filter((time) => time >= earliest);
-}
-
-export function checkOutOptionsForSelection(
-  dateKeys: string[],
-  checkInTime: string,
-  now = new Date(),
-  stays: StayWindow[] = [],
-) {
-  const window = openSelection(dateKeys, now, stays);
-  if (!window || !window.opening.includes(checkInTime)) return [];
-  const maxOut = maxCheckOutTime(dateKeys, checkInTime);
-  return CHECK_OUT_OPTIONS.filter((time) => {
-    if (maxOut !== null && time > maxOut) return false;
-    return checkoutFits(window.checkInKey, checkInTime, window.checkoutKey, time, window.blocks);
-  });
-}
-
-export function checkInOptionsForSelection(
-  dateKeys: string[],
-  now = new Date(),
-  stays: StayWindow[] = [],
-) {
-  const window = openSelection(dateKeys, now, stays);
-  if (!window) return [];
-  return window.opening.filter((time) => {
-    const maxOut = maxCheckOutTime(dateKeys, time);
-    return CHECK_OUT_OPTIONS.some((checkout) => {
-      if (maxOut !== null && checkout > maxOut) return false;
-      return checkoutFits(window.checkInKey, time, window.checkoutKey, checkout, window.blocks);
-    });
-  });
 }
 
 export function formatClock(time: string) {
@@ -212,175 +242,7 @@ export function formatClock(time: string) {
   return `${hour12}:${minute} ${suffix}`;
 }
 
-export function isBookingDateSelectable(
-  dateKey: string,
-  now = new Date(),
-  stays: StayWindow[] = [],
-) {
-  // A day is selectable only when a full single-day stay can start there.
-  // Occupied days and days with no overnight fit (UI "Closed") cannot join a range.
-  return singleDayStartOptions(dateKey, now, stays).length > 0;
-}
-
-export function isDateOccupied(dateKey: string, stays: StayWindow[]) {
-  return stays.some((stay) => occupancyFor(stay, dateKey) === "blocked");
-}
-
-export function scheduleConflicts(checkInAt: string, checkOutAt: string, stays: StayWindow[]) {
-  const start = wallInstant(checkInAt).getTime();
-  const end = wallInstant(checkOutAt).getTime() + TURNOVER_MS;
-  return stays.some((stay) => {
-    const stayStart = stay.checkInAt.getTime();
-    const stayEnd = stay.checkOutAt.getTime() + TURNOVER_MS;
-    return start < stayEnd && stayStart < end;
-  });
-}
-
 export function formatBookingDateTime(value: string) {
   if (!value) return "";
   return bookingDateTimeFormat.format(new Date(value));
-}
-
-export function businessDateKey(now = new Date()) {
-  return getBusinessClock(now).dateKey;
-}
-
-function getBusinessClock(now: Date) {
-  const cached = clockCache.get(now.getTime());
-  if (cached) return cached;
-  const parts = businessClockFormat.formatToParts(now);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-
-  const clock = {
-    dateKey: `${value("year")}-${value("month")}-${value("day")}`,
-    seconds:
-      Number(value("hour")) * 60 * 60 +
-      Number(value("minute")) * 60 +
-      Number(value("second")),
-  };
-  if (clockCache.size > 4000) clockCache.clear();
-  clockCache.set(now.getTime(), clock);
-  return clock;
-}
-
-function normalizedDateKeys(dateKeys: string[]) {
-  const unique = [...new Set(dateKeys)].sort();
-  if (!unique.length || unique.some((dateKey) => !isValidDateKey(dateKey))) return null;
-  return unique;
-}
-
-function openSelection(dateKeys: string[], now: Date, stays: StayWindow[]) {
-  const sorted = normalizedDateKeys(dateKeys);
-  if (!sorted) return null;
-  // Every highlighted day must itself be a valid start day. That blocks ranges
-  // that pull Closed/Booked days into the selection (e.g. Dec 30–31 when Jan 1 is held).
-  for (const dateKey of sorted) {
-    if (!singleDayStartOptions(dateKey, now, stays).length) return null;
-  }
-  const opening = getAvailableCheckInOptions(sorted[0], now, stays);
-  if (!opening.length) return null;
-  const checkoutKey = checkoutDateKey(sorted);
-  if (!checkoutKey) return null;
-  const blocks = stayBlocks(stays);
-  // Multi-day checkout is on the last selected day; still reject times whose
-  // stay+turnover overlaps the next closed/booked hold.
-  return {
-    checkInKey: sorted[0],
-    checkoutKey,
-    opening,
-    blocks,
-  };
-}
-
-function singleDayStartOptions(dateKey: string, now: Date, stays: StayWindow[]) {
-  const opening = getAvailableCheckInOptions(dateKey, now, stays);
-  if (!opening.length) return [];
-  const checkoutKey = checkoutDateKey([dateKey]);
-  if (!checkoutKey) return [];
-  const blocks = stayBlocks(stays);
-  return opening.filter((time) => {
-    const maxOut = defaultCheckOutTime(time, 1);
-    if (!maxOut) return false;
-    return CHECK_OUT_OPTIONS.some((checkout) =>
-      checkout <= maxOut && checkoutFits(dateKey, time, checkoutKey, checkout, blocks),
-    );
-  });
-}
-
-function stayBlocks(stays: StayWindow[]) {
-  return stays.map((stay) => ({
-    start: stay.checkInAt.getTime(),
-    end: stay.checkOutAt.getTime() + TURNOVER_MS,
-  }));
-}
-
-function hourInstant(dateKey: string, time: string) {
-  const key = `${dateKey}T${time}`;
-  const cached = instantCache.get(key);
-  if (cached !== undefined) return cached;
-  const value = Date.parse(`${key}:00-05:00`);
-  if (instantCache.size > 4000) instantCache.clear();
-  instantCache.set(key, value);
-  return value;
-}
-
-function checkoutFits(
-  checkInKey: string,
-  checkInTime: string,
-  checkoutKey: string,
-  checkoutTime: string,
-  blocks: Array<{ start: number; end: number }>,
-) {
-  const start = hourInstant(checkInKey, checkInTime);
-  const checkout = hourInstant(checkoutKey, checkoutTime);
-  if (!(checkout > start)) return false;
-  const blockedUntil = checkout + TURNOVER_MS;
-  return blocks.every((block) => start >= block.end || block.start >= blockedUntil);
-}
-
-function isValidDateKey(dateKey: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(dateKey) && toDateKey(fromDateKey(dateKey)) === dateKey;
-}
-
-function toLocalDateTime(date: Date) {
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${toDateKey(date)}T${hours}:${minutes}:00`;
-}
-
-function wallInstant(value: string) {
-  return new Date(`${value}-05:00`);
-}
-
-function releaseClock(checkOutAt: Date) {
-  const release = new Date(checkOutAt.getTime() + TURNOVER_MS);
-  const clock = getBusinessClock(release);
-  const hour = Math.floor(clock.seconds / 3600);
-  const minute = Math.floor((clock.seconds % 3600) / 60);
-  const second = clock.seconds % 60;
-  const rounded = hour + (minute > 0 || second > 0 ? 1 : 0);
-  if (rounded >= 24) return { dateKey: clock.dateKey, time: "24:00" };
-  return { dateKey: clock.dateKey, time: `${String(rounded).padStart(2, "0")}:00` };
-}
-
-function occupancyFor(stay: StayWindow, dateKey: string) {
-  const checkInKey = getBusinessClock(stay.checkInAt).dateKey;
-  const checkOutKey = getBusinessClock(stay.checkOutAt).dateKey;
-  const release = releaseClock(stay.checkOutAt);
-  if (dateKey >= checkInKey && dateKey < checkOutKey) return "blocked";
-  if (dateKey !== checkOutKey) return "open";
-  if (release.dateKey !== checkOutKey || release.time > CHECK_IN_OPTIONS.at(-1)!) return "blocked";
-  return "open";
-}
-
-function earliestCheckInForDate(dateKey: string, stays: StayWindow[]) {
-  let earliest = "00:00";
-  for (const stay of stays) {
-    const checkOutKey = getBusinessClock(stay.checkOutAt).dateKey;
-    if (dateKey !== checkOutKey) continue;
-    const release = releaseClock(stay.checkOutAt);
-    if (release.dateKey === dateKey && release.time > earliest) earliest = release.time;
-  }
-  return earliest;
 }
