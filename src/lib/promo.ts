@@ -127,7 +127,7 @@ export async function quotePromoCode(
   if (!code) throw new PromoError("invalid", "That code is not valid.");
   const stays = await listOpenStays();
   const schedule = calculateBookingSchedule(dateKeys, checkInTime, checkOutTime, new Date(), stays);
-  if (!schedule) throw new PromoError("dates", scheduleError({ checkInTime, checkOutTime }));
+  if (!schedule) throw new PromoError("dates", scheduleError({ checkInTime }));
   const pricing = priceSchedule(dateKeys, schedule);
 
   return withClient(async (client) => {
