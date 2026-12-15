@@ -28,7 +28,7 @@ export function HeroCarousel({ photos }: { photos: HeroPhoto[] }) {
     <div className="hero-carousel" aria-roledescription="carousel" aria-label="Photos of the Ember sauna">
       <div className="hero-track" ref={scrollerRef} onScroll={onScroll}>
         {photos.map((photo, photoIndex) => (
-          <div className="hero-slide" key={photo.src} aria-hidden={photoIndex !== index}>
+          <div className="hero-slide" key={`${photo.src}-${photoIndex}`} aria-hidden={photoIndex !== index}>
             <Image className="hero-slide-backdrop" src={photo.src} alt="" fill sizes="20vw" aria-hidden="true" />
             <Image
               className="hero-slide-photo"
@@ -46,7 +46,7 @@ export function HeroCarousel({ photos }: { photos: HeroPhoto[] }) {
       <div className="hero-dots">
         {photos.map((photo, photoIndex) => (
           <button
-            key={photo.src}
+            key={`${photo.src}-${photoIndex}`}
             type="button"
             aria-label={`Show photo ${photoIndex + 1} of ${photos.length}`}
             aria-current={photoIndex === index ? "true" : undefined}
