@@ -15,6 +15,8 @@ const HERO_PHOTOS: HeroPhoto[] = [
   { src: "/images/exterior-side.webp", alt: "Side view of the sauna trailer with its ramp and chimney." },
   { src: "/images/interior-corner-light.webp", alt: "Corner benches lit by a warm glow inside the sauna." },
   { src: "/images/hero-clean.webp", alt: "Ember Sauna Co. wood-fired sauna at sunset." },
+  // Same photo as the first slide, so the last swipe ends where the carousel began.
+  { src: "/images/sauna-hero-full.webp", alt: "Ember's wood-fired sauna on its trailer on a sunny backyard lawn, glass door and cedar interior in view." },
 ];
 
 export default function Home() {
