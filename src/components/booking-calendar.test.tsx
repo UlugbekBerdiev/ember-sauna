@@ -63,10 +63,10 @@ describe("BookingCalendar 24-hour days", () => {
     expect(within(before).getByText(/out only/i)).toBeTruthy();
     const after = screen.getByRole("gridcell", { name: /december 24/i });
     expect(after).toHaveProperty("disabled", false);
-    expect(within(after).getByText(/from 8am/i)).toBeTruthy();
+    expect(within(after).getByText(/from 11am/i)).toBeTruthy();
   });
 
-  it("books one 24-hour day with the same check-out time and the deposit", async () => {
+  it("books one day with a 4 PM check-in, a noon check-out and the deposit", async () => {
     mockAvailability([]);
     renderCalendar();
 
@@ -75,9 +75,9 @@ describe("BookingCalendar 24-hour days", () => {
     });
     fireEvent.click(screen.getByRole("gridcell", { name: /december 20/i }));
 
-    const start = screen.getByLabelText(/start time/i) as HTMLSelectElement;
-    expect(start.value).toBe("17:00");
-    expect(screen.getByText(/1 day · 24 hours/i)).toBeTruthy();
+    const start = screen.getByLabelText(/check-in time/i) as HTMLSelectElement;
+    expect(start.value).toBe("16:00");
+    expect(screen.getByText(/1 day · 20 hours/i)).toBeTruthy();
     expect(screen.getByText(/^Due today$/i)).toBeTruthy();
     expect(screen.getByText("$135.00")).toBeTruthy();
     expect(screen.getByRole("button", { name: /continue/i })).toHaveProperty("disabled", false);
@@ -93,7 +93,7 @@ describe("BookingCalendar 24-hour days", () => {
     fireEvent.click(screen.getByRole("gridcell", { name: /december 20/i }));
     fireEvent.click(screen.getByRole("gridcell", { name: /december 22/i }));
 
-    expect(screen.getByText(/2 days · 48 hours/i)).toBeTruthy();
+    expect(screen.getByText(/2 days · 44 hours/i)).toBeTruthy();
     expect(screen.getByText(/2-day 20% off/i)).toBeTruthy();
     expect(screen.getByRole("gridcell", { name: /december 22/i }).getAttribute("aria-selected")).toBe("true");
   });

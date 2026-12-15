@@ -16,7 +16,10 @@ import {
   formatClock,
   MAX_RENTAL_DAYS,
   rentalDateKeys,
+  START_TIME_OPTIONS,
   startTimesFor,
+  stayHours,
+  checkOutTimeFor,
   type DayStatus,
   type StayWindow,
 } from "@/lib/booking-time";
@@ -31,7 +34,7 @@ function buildMonth(year: number, month: number) {
 
 function dayNote(status: DayStatus) {
   if (status.kind === "booked") return "Booked";
-  if (status.canStart && status.startFrom && (status.kind === "partial" || status.startFrom !== "08:00")) {
+  if (status.canStart && status.startFrom && (status.kind === "partial" || status.startFrom !== START_TIME_OPTIONS[0])) {
     return `from ${formatClock(status.startFrom).replace(":00", "").replace(" ", "").toLowerCase()}`;
   }
   if (status.kind === "partial" && !status.canStart) return "out only";
@@ -111,7 +114,7 @@ export function BookingCalendar() {
     updateBooking({
       dates,
       checkInTime: time,
-      checkOutTime: time,
+      checkOutTime: time ? checkOutTimeFor(time) : "",
       checkInAt: schedule?.checkInAt ?? "",
       checkOutAt: schedule?.checkOutAt ?? "",
     });
@@ -189,7 +192,7 @@ export function BookingCalendar() {
     const nextSchedule = value ? calculateBookingSchedule(dateKeys, value, "", now, stays) : null;
     updateBooking({
       checkInTime: value,
-      checkOutTime: value,
+      checkOutTime: value ? checkOutTimeFor(value) : "",
       checkInAt: nextSchedule?.checkInAt ?? "",
       checkOutAt: nextSchedule?.checkOutAt ?? "",
     });
@@ -200,7 +203,7 @@ export function BookingCalendar() {
     updateBooking({
       dates: dateKeys,
       checkInTime,
-      checkOutTime: checkInTime,
+      checkOutTime: checkOutTimeFor(checkInTime),
       checkInAt: schedule.checkInAt,
       checkOutAt: schedule.checkOutAt,
     });
@@ -217,7 +220,7 @@ export function BookingCalendar() {
           <h1 id="calendar-heading">{monthLabel}</h1>
           <button className="icon-button" type="button" onClick={() => changeMonth(1)} aria-label="Next month">›</button>
         </div>
-        <p className="placeholder-note">Pick your start day, then tap a later day to book more than one day. Each day is 24 hours, so check-out is at the same time you start.</p>
+        <p className="placeholder-note">Pick your check-in day, then tap a later day to book more than one day. Check-out is 4 hours earlier than your check-in time on the last day, and never before 8 AM.</p>
         <div className="calendar-grid" role="grid" aria-label={`${monthLabel} rental calendar`}>
           {weekdays.map((day) => <div className="weekday" role="columnheader" key={day}>{day}</div>)}
           {cells.map((date, index) => {
@@ -259,7 +262,7 @@ export function BookingCalendar() {
           <li><span className="legend-swatch legend-partial" />Partly available (shows the time)</li>
           <li><span className="legend-swatch legend-booked" />Booked</li>
         </ul>
-        <p className="placeholder-note">We keep 1 hour between rentals for service.</p>
+        <p className="placeholder-note">We keep 4 hours between rentals for cleaning and service.</p>
       </section>
 
       <aside className="summary-card" aria-live="polite">
@@ -267,14 +270,14 @@ export function BookingCalendar() {
           {start && (
             <>
               <div className="field booking-time-field">
-                <label htmlFor="check-in-time">Start time{checkoutLabel ? ` · check-out ${checkoutLabel} at the same time` : ""}</label>
+                <label htmlFor="check-in-time">Check-in time{checkoutLabel && checkInTime ? ` · check-out ${checkoutLabel} at ${formatClock(checkOutTimeFor(checkInTime))}` : ""}</label>
                 <select className="input" id="check-in-time" value={checkInTime} required onChange={(event) => changeStartTime(event.target.value)}>
                   <option value="">Select a time</option>
                   {timeOptions.map((time) => <option value={time} key={time}>{formatClock(time)}</option>)}
                 </select>
               </div>
               {schedule && <BookingScheduleSummary checkInAt={schedule.checkInAt} checkOutAt={schedule.checkOutAt} />}
-              {days > 0 && <p className="placeholder-note">{days} {days === 1 ? "day" : "days"} · {days * 24} hours</p>}
+              {schedule && <p className="placeholder-note">{days} {days === 1 ? "day" : "days"} · {stayHours(schedule.checkInAt, schedule.checkOutAt)} hours</p>}
               {!timeOptions.length && <p className="placeholder-note">No start time fits those dates. Choose different dates.</p>}
               <hr className="gold-rule" />
             </>

@@ -29,7 +29,7 @@ describe("calendar blocks", () => {
     expect(dayStatus("2026-12-10", now, [stay]).kind).toBe("booked");
     expect(dayStatus("2026-12-11", now, [stay]).kind).toBe("booked");
     expect(dayStatus("2026-12-12", now, [stay])).toMatchObject({ kind: "free", canStart: true });
-    expect(calculateBookingSchedule(["2026-12-10"], "17:00", "", now, [stay])).toBeNull();
-    expect(calculateBookingSchedule(["2026-12-12"], "08:00", "", now, [stay])).not.toBeNull();
+    expect(calculateBookingSchedule(["2026-12-10"], "16:00", "", now, [stay])).toBeNull();
+    expect(calculateBookingSchedule(["2026-12-12"], "10:00", "", now, [stay])).not.toBeNull();
   });
 });

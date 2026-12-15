@@ -1,19 +1,26 @@
 import { fromDateKey, toDateKey } from "./pricing";
 
 /**
- * Rental rules: a rental day is exactly 24 hours. The customer picks a start
- * day and a start hour; check-out is the same hour N days later. The sauna is
- * held for one service hour after every check-out.
+ * Rental rules, hotel style. The customer picks a check-in day and a check-in
+ * hour (10 AM to 6 PM). A one-day rental checks out 4 hours earlier on the next
+ * day, but never before 8 AM, so every day is 20 hours of use plus 4 hours for
+ * cleaning and service. Longer rentals add 24 hours per extra day.
  */
 
-export const START_TIME_OPTIONS = Array.from({ length: 13 }, (_, index) => {
-  const hour = index + 8;
+export const START_TIME_OPTIONS = Array.from({ length: 9 }, (_, index) => {
+  const hour = index + 10;
   return `${String(hour).padStart(2, "0")}:00`;
 });
 
-export const DEFAULT_START_TIME = "17:00";
+export const DEFAULT_START_TIME = "16:00";
 
-export const SERVICE_GAP_MS = 60 * 60 * 1000;
+/** Hours of cleaning and service between one check-out and the next check-in. */
+export const CLEANING_HOURS = 4;
+
+/** Check-out is never earlier than this hour. */
+export const EARLIEST_CHECKOUT_TIME = "08:00";
+
+export const SERVICE_GAP_MS = CLEANING_HOURS * 60 * 60 * 1000;
 
 export const MAX_RENTAL_DAYS = 14;
 
@@ -111,12 +118,27 @@ export function checkoutDateKey(dateKeys: string[]) {
   return sorted.length ? addDays(sorted.at(-1)!, 1) : null;
 }
 
+/** Check-out hour for a check-in hour: 4 hours earlier, never before 8 AM. */
+export function checkOutTimeFor(startTime: string) {
+  const hour = Math.max(Number(startTime.slice(0, 2)) - CLEANING_HOURS, Number(EARLIEST_CHECKOUT_TIME.slice(0, 2)));
+  return `${String(hour).padStart(2, "0")}:00`;
+}
+
 /** Wall-clock check-in and check-out for N days starting at startKey and startTime. */
 export function stayWindow(startKey: string, startTime: string, days: number): BookingSchedule {
   return {
     checkInAt: `${startKey}T${startTime}:00`,
-    checkOutAt: `${addDays(startKey, days)}T${startTime}:00`,
+    checkOutAt: `${addDays(startKey, days)}T${checkOutTimeFor(startTime)}:00`,
   };
+}
+
+/** Length of a stay in hours, by wall clock. */
+export function stayHours(checkInAt: string, checkOutAt: string) {
+  const wall = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+    return match ? Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5])) : Number.NaN;
+  };
+  return Math.round((wall(checkOutAt) - wall(checkInAt)) / HOUR_MS);
 }
 
 export function defaultStaySchedule(dateKeys: string[], startTime = ""): BookingSchedule | null {
@@ -151,7 +173,7 @@ export function startTimesFor(startKey: string, days: number, now = new Date(), 
   return START_TIME_OPTIONS.filter((time) => fits(startKey, time, days, now, holds));
 }
 
-/** Schedule for consecutive start days, or null when any rule is broken. Check-out is always the same hour. */
+/** Schedule for consecutive start days, or null when any rule is broken. Check-out follows from the check-in hour. */
 export function calculateBookingSchedule(
   dateKeys: string[],
   startTime: string,

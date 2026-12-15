@@ -103,8 +103,8 @@ describe("daily pricing", () => {
   it("prices one highlighted calendar day as one rental day", () => {
     const preview = defaultStaySchedule(["2026-12-04"]);
     expect(preview).toEqual({
-      checkInAt: "2026-12-04T17:00:00",
-      checkOutAt: "2026-12-05T17:00:00",
+      checkInAt: "2026-12-04T16:00:00",
+      checkOutAt: "2026-12-05T12:00:00",
     });
     const { dates, quote } = quoteStay(["2026-12-04"], preview!.checkInAt, preview!.checkOutAt);
     expect(dates).toEqual(["2026-12-04"]);
@@ -118,8 +118,8 @@ describe("daily pricing", () => {
     const selected = ["2026-12-04", "2026-12-05"];
     const preview = defaultStaySchedule(selected);
     expect(preview).toEqual({
-      checkInAt: "2026-12-04T17:00:00",
-      checkOutAt: "2026-12-06T17:00:00",
+      checkInAt: "2026-12-04T16:00:00",
+      checkOutAt: "2026-12-06T12:00:00",
     });
     const { dates, quote } = quoteStay(selected, preview!.checkInAt, preview!.checkOutAt);
     expect(dates).toEqual(["2026-12-04", "2026-12-05"]);
@@ -146,7 +146,7 @@ describe("daily pricing", () => {
     const preview = defaultStaySchedule(selected, "17:00");
     expect(preview).toEqual({
       checkInAt: "2026-11-20T17:00:00",
-      checkOutAt: "2026-11-23T17:00:00",
+      checkOutAt: "2026-11-23T13:00:00",
     });
     const { dates, quote } = quoteStay(selected, preview!.checkInAt, preview!.checkOutAt);
     expect(dates).toEqual(["2026-11-20", "2026-11-21", "2026-11-22"]);
