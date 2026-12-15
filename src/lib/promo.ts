@@ -9,7 +9,7 @@ import {
   toBookingEmailPayload,
 } from "@/lib/booking-email";
 import { firstDetailError } from "@/lib/booking-details";
-import { calculateBookingSchedule } from "@/lib/booking-time";
+import { calculateBookingSchedule, wallInstant } from "@/lib/booking-time";
 import { getAdminStatusLabel } from "@/lib/booking-status";
 import type { BookingStatus } from "@/generated/prisma/enums";
 import { listOpenStays, lockOpenStays } from "@/lib/open-stays";
@@ -239,6 +239,8 @@ export async function redeemFreePromo(input: RedeemInput) {
   return { reference: created.reference, code: created.code };
 }
 
+const PAID_START_GRACE_MS = 2 * 60 * 60 * 1000;
+
 export class PromoError extends Error {
   constructor(
     readonly code: string,
@@ -435,7 +437,8 @@ export async function finalizePaidCheckout(paymentIntentId: string, chargedCents
         throw new PromoError("agreement", "Please review and accept the Customer Agreement before continuing to payment.");
       }
       const stays = await lockOpenStays(client);
-      const schedule = calculateBookingSchedule(guest.dates, guest.checkInTime, guest.checkOutTime, new Date(), stays);
+      // The card is already charged: a start hour that passed while the customer paid must not lose the booking.
+      const schedule = calculateBookingSchedule(guest.dates, guest.checkInTime, guest.checkOutTime, new Date(Date.now() - PAID_START_GRACE_MS), stays);
       if (!schedule) throw new PromoError("dates", scheduleError(guest));
       const pricing = priceSchedule(guest.dates, schedule);
       let promoCode: string | null = null;
@@ -663,8 +666,8 @@ async function insertBooking(
           input.guest.notes || null,
           billableDateKeys(input.guest.dates, input.schedule.checkInAt, input.schedule.checkOutAt)
             .map((date) => `${date}T12:00:00-05:00`),
-          new Date(`${input.schedule.checkInAt}-05:00`),
-          new Date(`${input.schedule.checkOutAt}-05:00`),
+          wallInstant(input.schedule.checkInAt),
+          wallInstant(input.schedule.checkOutAt),
           input.pricing.lineItems.length,
           JSON.stringify(snapshot),
           input.pricing.subtotal,
@@ -711,8 +714,8 @@ async function withClient<T>(run: (client: pg.Client) => Promise<T>) {
   }
 }
 
-function scheduleError(guest: { checkInTime: string; checkOutTime: string }) {
-  if (!guest.checkInTime || !guest.checkOutTime) return "Choose a check-in time and a check-out time.";
+function scheduleError(guest: { checkInTime: string }) {
+  if (!guest.checkInTime) return "Choose a start time.";
   return "Choose dates that are still available.";
 }
 

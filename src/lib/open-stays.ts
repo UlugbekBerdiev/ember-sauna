@@ -28,6 +28,9 @@ export async function listOpenStays() {
 }
 
 export async function lockOpenStays(client: pg.Client) {
+  // Only one booking transaction at a time may check availability and insert.
+  // Without this, two payments at the same moment can both pass the check.
+  await client.query("select pg_advisory_xact_lock(7272742)");
   const [bookings, blocks] = await Promise.all([
     client.query<StayWindow>(`${openStaySql} for update`),
     lockCalendarBlockStays(client),

@@ -4,7 +4,7 @@ import {
   isValidBlockDateKey,
   normalizeBlockRange,
 } from "./calendar-block-range";
-import { isDateOccupied, isBookingDateSelectable } from "./booking-time";
+import { calculateBookingSchedule, dayStatus } from "./booking-time";
 
 describe("calendar blocks", () => {
   it("accepts valid inclusive date ranges", () => {
@@ -21,15 +21,15 @@ describe("calendar blocks", () => {
     expect(() => normalizeBlockRange("2026-12-12", "2026-12-10")).toThrow(/valid start date/i);
   });
 
-  it("maps blocked days to occupied stay windows like held bookings", () => {
+  it("holds the sauna from midnight on the first day to midnight after the last", () => {
     const stay = calendarBlockToStay("2026-12-10", "2026-12-11");
     const now = new Date("2026-12-01T15:00:00Z");
-    expect(isDateOccupied("2026-12-09", [stay])).toBe(false);
-    expect(isDateOccupied("2026-12-10", [stay])).toBe(true);
-    expect(isDateOccupied("2026-12-11", [stay])).toBe(true);
-    expect(isDateOccupied("2026-12-12", [stay])).toBe(false);
-    expect(isBookingDateSelectable("2026-12-10", now, [stay])).toBe(false);
-    expect(isBookingDateSelectable("2026-12-11", now, [stay])).toBe(false);
-    expect(isBookingDateSelectable("2026-12-12", now, [stay])).toBe(true);
+    expect(dayStatus("2026-12-09", now, [stay]).canStart).toBe(false); // a full 24 hours would run into the block
+    expect(dayStatus("2026-12-09", now, [stay]).canEnd).toBe(true);
+    expect(dayStatus("2026-12-10", now, [stay]).kind).toBe("booked");
+    expect(dayStatus("2026-12-11", now, [stay]).kind).toBe("booked");
+    expect(dayStatus("2026-12-12", now, [stay])).toMatchObject({ kind: "free", canStart: true });
+    expect(calculateBookingSchedule(["2026-12-10"], "17:00", "", now, [stay])).toBeNull();
+    expect(calculateBookingSchedule(["2026-12-12"], "08:00", "", now, [stay])).not.toBeNull();
   });
 });
