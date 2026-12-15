@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-session";
 import { listCalendarBlocks } from "@/lib/calendar-blocks";
 import { formatAdminDate } from "@/components/admin/admin-ui";
 
@@ -16,6 +17,7 @@ export default async function AdminCalendarPage({
 }: {
   searchParams: Promise<{ created?: string; removed?: string; error?: string }>;
 }) {
+  await requireAdmin();
   const params = await searchParams;
   const blocks = await listCalendarBlocks();
   const notice = params.error ? errors[params.error] ?? errors.database : "";

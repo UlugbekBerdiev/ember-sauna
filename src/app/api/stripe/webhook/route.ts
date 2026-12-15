@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import type Stripe from "stripe";
 import { applySucceededStripePayment } from "@/lib/payment-ledger";
-import { finalizePaidCheckout } from "@/lib/promo";
+import { finalizePaidCheckoutSafely } from "@/lib/paid-checkout";
+import { classifyPaidFailure } from "@/lib/paid-checkout-rescue";
 import { getStripe, getStripeWebhookSecret } from "@/lib/stripe-server";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +14,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "stripe" }, { status: 400 });
   }
   const payload = await request.text();
+  let event: Stripe.Event;
   try {
     const stripe = await getStripe();
-    const event = stripe.webhooks.constructEvent(payload, signature, secret);
+    event = stripe.webhooks.constructEvent(payload, signature, secret);
+  } catch {
+    return NextResponse.json({ error: "stripe" }, { status: 400 });
+  }
+
+  try {
 
     if (event.type === "payment_intent.succeeded") {
       const intent = event.data.object;
@@ -30,7 +38,7 @@ export async function POST(request: Request) {
           idempotencyKey: `pi:${intent.id}`,
         });
       } else {
-        await finalizePaidCheckout(intent.id, charged);
+        await finalizePaidCheckoutSafely(intent.id, charged);
       }
     }
 
@@ -56,7 +64,11 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ received: true });
-  } catch {
-    return NextResponse.json({ error: "stripe" }, { status: 400 });
+  } catch (error) {
+    // Cases that retrying cannot fix were already logged and sent to the owner; stop Stripe's retries.
+    if (classifyPaidFailure(error) === "alert") return NextResponse.json({ received: true });
+    // Anything else (database or Stripe trouble): fail so Stripe retries later. Already logged.
+    console.error(`[stripe-webhook] ${event.type} ${event.id} failed`, error);
+    return NextResponse.json({ error: "stripe" }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-session";
 import { notFound } from "next/navigation";
 
 const sections: Record<string, { title: string; description: string }> = {
@@ -12,6 +13,7 @@ export default async function AdminPlaceholderPage({
 }: {
   params: Promise<{ section: string }>;
 }) {
+  await requireAdmin();
   const { section } = await params;
   const content = sections[section];
   if (!content) notFound();
