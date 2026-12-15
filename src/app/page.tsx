@@ -1,10 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
+import { HeroCarousel, type HeroPhoto } from "@/components/hero-carousel";
 import { DailyPricing, LOWEST_DAILY_PRICE } from "@/components/daily-pricing";
 import { ServiceAreaLinks } from "@/components/service-area-links";
 import { Footer, Header } from "@/components/site-shell";
 import { DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
 import { FREE_DELIVERY_MILES, INSTAGRAM, SAUNA_CAPACITY, SERVICE_AREA_COPY } from "@/lib/site-contact";
+
+const HERO_PHOTOS: HeroPhoto[] = [
+  { src: "/images/sauna-hero-full.webp", alt: "Ember's wood-fired sauna on its trailer on a sunny backyard lawn, glass door and cedar interior in view." },
+  { src: "/images/interior-benches.webp", alt: "Warm cedar benches inside the sauna." },
+  { src: "/images/exterior-pets.webp", alt: "The sauna trailer parked on a lawn with a dog beside it." },
+  { src: "/images/interior-heater.webp", alt: "Wood-fired Harvia stove with sauna stones, a bucket and a ladle." },
+  { src: "/images/exterior-side.webp", alt: "Side view of the sauna trailer with its ramp and chimney." },
+  { src: "/images/interior-corner-light.webp", alt: "Corner benches lit by a warm glow inside the sauna." },
+  { src: "/images/hero-clean.webp", alt: "Ember Sauna Co. wood-fired sauna at sunset." },
+];
 
 export default function Home() {
   return (
@@ -38,16 +49,9 @@ export default function Home() {
               </a>
             </div>
           </div>
-          <figure className="home-hero-visual">
-            <Image
-              src="/images/sauna-on-wheels.webp"
-              alt="Ember's wood-fired sauna mounted on its trailer, parked on a backyard lawn."
-              fill
-              preload
-              sizes="(max-width: 760px) 100vw, 52vw"
-            />
-            <figcaption>Ember No. 01 · Wood-fired in Maryland</figcaption>
-          </figure>
+          <div className="home-hero-visual">
+            <HeroCarousel photos={HERO_PHOTOS} />
+          </div>
         </section>
 
         <DailyPricing />
