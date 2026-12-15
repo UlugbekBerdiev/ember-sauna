@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/admin/print-button";
@@ -8,6 +9,7 @@ export default async function AdminAcceptedAgreementPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   const { id } = await params;
   const booking = await prisma.booking.findUnique({
     where: { id },

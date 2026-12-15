@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-session";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import {
@@ -11,6 +12,7 @@ import {
 export const metadata = { title: "Admin dashboard" };
 
 export default async function AdminDashboardPage() {
+  await requireAdmin();
   const now = new Date();
   const bookings = await prisma.booking.findMany({
     orderBy: { checkInAt: "asc" },

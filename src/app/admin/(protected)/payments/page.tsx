@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-session";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import {
@@ -14,6 +15,7 @@ import {
 export const metadata = { title: "Payments" };
 
 export default async function AdminPaymentsPage() {
+  await requireAdmin();
   const settings = await getAppPaymentSettings();
   const bookings = await prisma.booking.findMany({
     where: {

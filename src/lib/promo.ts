@@ -379,6 +379,17 @@ export async function rememberCheckout(
   });
 }
 
+/** The saved checkout for a card payment, or null when this payment has none. */
+export async function readCheckoutDraft(paymentIntentId: string) {
+  return withClient(async (client) => {
+    const result = await client.query<{ payload: RedeemInput; amountCents: number }>(
+      `select payload, "amountCents" from "CheckoutDraft" where "paymentIntentId" = $1`,
+      [paymentIntentId],
+    );
+    return result.rows[0] ?? null;
+  });
+}
+
 export async function finalizePaidCheckout(paymentIntentId: string, chargedCents: number) {
   if (!/^pi_[A-Za-z0-9_]+$/.test(paymentIntentId)) {
     throw new PromoError("invalid", "This payment could not be confirmed.");

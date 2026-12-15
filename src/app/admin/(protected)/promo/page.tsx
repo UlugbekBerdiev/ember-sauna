@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-session";
 import { listPromoCodes } from "@/lib/promo";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export default async function PromoCodesPage({
 }: {
   searchParams: Promise<{ created?: string; error?: string; retired?: string }>;
 }) {
+  await requireAdmin();
   const params = await searchParams;
   const codes = await listPromoCodes();
   const created = params.created?.slice(0, 32) ?? "";

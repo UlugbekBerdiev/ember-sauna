@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-session";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import {
@@ -13,6 +14,7 @@ export default async function AdminCustomersPage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
+  await requireAdmin();
   const query = (await searchParams).q?.trim() ?? "";
   const bookings = await prisma.booking.findMany({
     select: {
