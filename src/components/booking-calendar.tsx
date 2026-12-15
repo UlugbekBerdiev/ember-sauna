@@ -296,7 +296,7 @@ export function BookingCalendar() {
           {pricing.total > 0 ? (
             <>
               <div className="due-today">
-                <div className="summary-line"><p>Due today<span className="due-today-note">{depositPercent}% deposit</span></p><p>{formatCurrency(depositCents)}</p></div>
+                <div className="summary-line"><p>Due today<span className="due-today-note">Just the {depositPercent}% deposit. No need to pay in full.</span></p><p>{formatCurrency(depositCents)}</p></div>
               </div>
               {remainingCents > 0 && <div className="summary-line"><p>Due after delivery and setup</p><p>{formatCurrency(remainingCents)}</p></div>}
             </>
