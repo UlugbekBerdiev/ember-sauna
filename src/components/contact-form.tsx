@@ -2,9 +2,10 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { trackLead } from "@/lib/tracking";
 
 /**
- * Public Contact form. Optional `?subject=` from special-package CTAs seeds the message
+ * Public Contact form. Optional `?subject=` seeds the message
  * (no public mailto inbox is published on the site).
  */
 export function ContactForm() {
@@ -40,6 +41,7 @@ export function ContactForm() {
         throw new Error(result.message || "Your message could not be sent.");
       }
       setStatus("Thanks — your message was sent. We will get back to you soon.");
+      trackLead();
       setName("");
       setEmail("");
       setPhone("");

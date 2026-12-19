@@ -39,7 +39,7 @@ describe("booking emails", () => {
     const text = bookingEmailText("customer_acknowledgment", payload);
     expect(text).toContain("pending review");
     expect(text).toContain("ES106EDD");
-    expect(text).toContain("$350");
+    expect(text).toContain("$350.00");
     expect(text).toContain("26100 Ridge Rd");
     expect(text).toContain("Customer Agreement, Safety Rules & Liability Waiver");
     expect(text).toContain("https://www.mobilesaunarent.com/agreement");

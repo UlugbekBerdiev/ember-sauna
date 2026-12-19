@@ -9,6 +9,7 @@ export function promoResponse(error: unknown) {
   if (error instanceof PromoError) {
     return NextResponse.json({ error: error.code, message: error.message }, { status: 400 });
   }
+  console.error("checkout database/unavailable response", error);
   return NextResponse.json(
     { error: "database", message: "The booking database is unavailable. Try again." },
     { status: 503 },

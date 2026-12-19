@@ -21,6 +21,7 @@ import {
 } from "@/lib/booking-email";
 import { requireAdmin } from "@/lib/admin-session";
 import { prisma } from "@/lib/db";
+import { bookingIsDelivered, summarizePayments } from "@/lib/payment-ledger";
 
 export async function updateBookingStatusAction(
   bookingId: string,
@@ -30,12 +31,23 @@ export async function updateBookingStatusAction(
   const notified = await prisma.$transaction(async (transaction) => {
     const booking = await transaction.booking.findUnique({
       where: { id: bookingId },
+      include: { payments: true },
     });
     if (!booking) notFound();
     const nextStatus = transitionBookingStatus(booking.status, action);
+    let nextPaymentStatus = booking.paymentStatus;
+    if (bookingIsDelivered(nextStatus) && !bookingIsDelivered(booking.status)) {
+      nextPaymentStatus = summarizePayments({
+        totalCents: booking.totalCents,
+        depositCents: booking.depositCents,
+        records: booking.payments,
+        bookingStatus: nextStatus,
+        legacyPaymentStatus: booking.paymentStatus,
+      }).paymentStatus;
+    }
     const updated = await transaction.booking.updateMany({
       where: { id: bookingId, status: booking.status },
-      data: { status: nextStatus },
+      data: { status: nextStatus, paymentStatus: nextPaymentStatus },
     });
     if (updated.count !== 1) {
       throw new Error("Booking status changed in another session. Refresh and try again.");
@@ -53,6 +65,7 @@ export async function updateBookingStatusAction(
       booking: {
         ...booking,
         status: nextStatus,
+        paymentStatus: nextPaymentStatus,
       },
     };
   });

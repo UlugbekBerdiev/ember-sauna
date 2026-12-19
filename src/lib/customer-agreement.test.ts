@@ -48,7 +48,10 @@ describe("customer agreement v1.0", () => {
 
   it("treats a booking as ready only when paid and accepted", () => {
     expect(bookingReadyForUse({ paymentStatus: "PAID", agreementAccepted: true })).toBe(true);
+    expect(bookingReadyForUse({ paymentStatus: "DEPOSIT_PAID", agreementAccepted: true })).toBe(true);
+    expect(bookingReadyForUse({ paymentStatus: "FULLY_PAID", agreementAccepted: true })).toBe(true);
     expect(bookingReadyForUse({ paymentStatus: "PENDING", agreementAccepted: true })).toBe(false);
+    expect(bookingReadyForUse({ paymentStatus: "PENDING_DEPOSIT", agreementAccepted: true })).toBe(false);
     expect(bookingReadyForUse({ paymentStatus: "PAID", agreementAccepted: false })).toBe(false);
   });
 });

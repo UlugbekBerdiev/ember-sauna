@@ -1,8 +1,9 @@
+import { requireAdmin } from "@/lib/admin-session";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import {
   AdminMonthCalendar,
-  BookingPrice,
+  AdminPaymentMoney,
   PaymentBadge,
   StatusBadge,
   formatAdminDateTime,
@@ -11,6 +12,7 @@ import {
 export const metadata = { title: "Admin dashboard" };
 
 export default async function AdminDashboardPage() {
+  await requireAdmin();
   const now = new Date();
   const bookings = await prisma.booking.findMany({
     orderBy: { checkInAt: "asc" },
@@ -53,7 +55,7 @@ export default async function AdminDashboardPage() {
           {recent.length ? (
             <div className="admin-booking-table" role="table" aria-label="Bookings">
               <div className="admin-table-head" role="row">
-                {["Start", "End", "Duration", "Customer", "Phone", "Location", "Status", "Paid"].map((heading) => <span role="columnheader" key={heading}>{heading}</span>)}
+                {["Start", "End", "Duration", "Customer", "Phone", "Location", "Status", "Payment"].map((heading) => <span role="columnheader" key={heading}>{heading}</span>)}
               </div>
               {recent.map((booking) => (
                 <div className="admin-booking-row" role="row" key={booking.id}>
@@ -65,7 +67,15 @@ export default async function AdminDashboardPage() {
                   <span data-label="Phone"><a className="admin-phone" href={`tel:${booking.phone.replace(/\D/g, "")}`}>{booking.phone}</a></span>
                   <span data-label="Location">{booking.city} · {booking.deliveryAddress}</span>
                   <span data-label="Status"><StatusBadge status={booking.status} /></span>
-                  <span data-label="Paid"><PaymentBadge status={booking.paymentStatus} /> <BookingPrice cents={booking.totalCents} /></span>
+                  <span data-label="Payment">
+                    <PaymentBadge status={booking.paymentStatus} />{" "}
+                    <AdminPaymentMoney
+                      paymentStatus={booking.paymentStatus}
+                      totalCents={booking.totalCents}
+                      depositCents={booking.depositCents}
+                      compact
+                    />
+                  </span>
                 </div>
               ))}
             </div>

@@ -82,12 +82,15 @@ export function fromDateKey(key: string) {
   return new Date(year, month - 1, day);
 }
 
+/** Format integer cents as USD with cents visible (e.g. 450 → "$4.50"). */
 export function formatCurrency(cents: number) {
+  const amount = Number.isFinite(cents) ? cents / 100 : 0;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(cents / 100);
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -1,8 +1,13 @@
+import { requireAdmin } from "@/lib/admin-session";
 import Link from "next/link";
 import type { BookingStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
-import { StatusBadge, PaymentBadge, formatAdminDateTime } from "@/components/admin/admin-ui";
-import { formatCurrency } from "@/lib/pricing";
+import {
+  AdminPaymentMoney,
+  StatusBadge,
+  PaymentBadge,
+  formatAdminDateTime,
+} from "@/components/admin/admin-ui";
 
 const filters: Array<{ label: string; value: BookingStatus | "ALL" }> = [
   { label: "All", value: "ALL" },
@@ -21,6 +26,7 @@ export default async function AdminBookingsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await requireAdmin();
   const requested = (await searchParams).status ?? "ALL";
   const filter = filters.some((item) => item.value === requested) ? requested : "ALL";
   const statuses =
@@ -50,7 +56,15 @@ export default async function AdminBookingsPage({
             <div><small>Schedule</small><span>{formatAdminDateTime(booking.checkInAt)} → {formatAdminDateTime(booking.checkOutAt)}</span></div>
             <div><small>Location</small><span>{booking.city}, MD</span></div>
             <StatusBadge status={booking.status} />
-            <span><PaymentBadge status={booking.paymentStatus} /> {formatCurrency(booking.totalCents)}</span>
+            <span>
+              <PaymentBadge status={booking.paymentStatus} />{" "}
+              <AdminPaymentMoney
+                paymentStatus={booking.paymentStatus}
+                totalCents={booking.totalCents}
+                depositCents={booking.depositCents}
+                compact
+              />
+            </span>
             <span aria-hidden="true">›</span>
           </Link>
         ))}

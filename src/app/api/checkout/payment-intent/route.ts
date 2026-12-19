@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { policyAcceptanceResponse, promoResponse, readBody, readDates } from "@/lib/checkout-body";
 import { stampAgreementAcceptance } from "@/lib/customer-agreement";
 import { rejectsCrossSitePost } from "@/lib/form-post";
+import { calculateDepositCents } from "@/lib/payment-math";
+import { getAppPaymentSettings } from "@/lib/payment-settings";
 import { PromoError, previewCheckout, rememberCheckout, type RedeemInput } from "@/lib/promo";
 import { getStripe } from "@/lib/stripe-server";
 
@@ -18,18 +20,27 @@ export async function POST(request: Request) {
   const input = readCheckout(body);
   try {
     const preview = await previewCheckout(input);
-    if (preview.amountDue === 0) {
+    const settings = await getAppPaymentSettings();
+    const depositPercent = settings.depositPercent;
+    const totalCents = preview.amountDue;
+    if (totalCents === 0) {
       return NextResponse.json({ free: true });
     }
-    if (preview.amountDue < 50) {
-      throw new PromoError("balance", "The remaining balance is below the card minimum.");
+    const depositCents = calculateDepositCents(totalCents, depositPercent);
+    if (depositCents < 50) {
+      throw new PromoError("balance", "The deposit is below the card minimum.");
     }
-    const intent = await getStripe().paymentIntents.create({
-      amount: preview.amountDue,
+    const stripe = await getStripe();
+    const intent = await stripe.paymentIntents.create({
+      amount: depositCents,
       currency: "usd",
       automatic_payment_methods: { enabled: true },
       receipt_email: input.email.trim().toLowerCase(),
       metadata: {
+        purpose: "deposit",
+        depositPercent: String(depositPercent),
+        totalCents: String(totalCents),
+        depositCents: String(depositCents),
         promoCode: preview.promo?.code ?? "",
         agreementVersion: input.agreement?.agreementVersion ?? "",
       },
@@ -37,8 +48,19 @@ export async function POST(request: Request) {
     if (!intent.client_secret) {
       throw new PromoError("stripe", "Card payment could not be started.");
     }
-    await rememberCheckout(intent.id, input, preview.amountDue, preview.promo?.code ?? null);
-    return NextResponse.json({ clientSecret: intent.client_secret });
+    await rememberCheckout(intent.id, input, {
+      depositCents,
+      totalCents,
+      depositPercent,
+      promoCode: preview.promo?.code ?? null,
+    });
+    return NextResponse.json({
+      clientSecret: intent.client_secret,
+      depositCents,
+      totalCents,
+      depositPercent,
+      remainingCents: totalCents - depositCents,
+    });
   } catch (error) {
     return promoResponse(error);
   }

@@ -1,40 +1,92 @@
+import { requireAdmin } from "@/lib/admin-session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { bookingReadyForUse } from "@/lib/customer-agreement";
 import { formatCurrency } from "@/lib/pricing";
 import {
+  AdminPaymentMoney,
   PaymentBadge,
   StatusBadge,
   formatAdminDate,
   formatAdminDateTime,
 } from "@/components/admin/admin-ui";
+import { BookingPaymentPanel } from "@/components/admin/booking-payment-panel";
 import { StatusActionForm } from "@/components/admin/status-action-form";
 import {
   sendAgreementInviteAction,
   updateBookingStatusAction,
 } from "@/app/admin/(protected)/bookings/actions";
+import { deliveryWorkflowSteps } from "@/lib/booking-status";
+import {
+  formatAdminPriceSnapshotDate,
+  normalizeAdminPriceSnapshot,
+} from "@/lib/admin-price-snapshot";
+import { summarizePaymentState } from "@/lib/payment-math";
+import { ensureDatabase } from "@/lib/ensure-database";
+import { getAppPaymentSettings } from "@/lib/payment-settings";
 
-type PriceSnapshot = Array<{ date: string; amountCents: number }>;
+export const dynamic = "force-dynamic";
 
 export default async function AdminBookingDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   const { id } = await params;
-  const booking = await prisma.booking.findUnique({
+
+  // Prefer schema repairs before PaymentRecord include; never blank the page if
+  // ensureDatabase fails (layout/session path usually already ran it).
+  try {
+    await ensureDatabase();
+  } catch (error) {
+    console.error("[admin-booking-detail] ensureDatabase failed", error);
+  }
+
+  let booking = await prisma.booking.findUnique({
     where: { id },
     include: {
       auditLogs: {
         orderBy: { createdAt: "desc" },
         include: { adminUser: { select: { username: true } } },
       },
+      payments: {
+        orderBy: { createdAt: "asc" },
+        include: { recordedByAdmin: { select: { username: true } } },
+      },
     },
+  }).catch(async (error: unknown) => {
+    console.error("[admin-booking-detail] payments include failed; retrying without ledger", error);
+    return prisma.booking.findUnique({
+      where: { id },
+      include: {
+        auditLogs: {
+          orderBy: { createdAt: "desc" },
+          include: { adminUser: { select: { username: true } } },
+        },
+      },
+    }).then((row) => (row ? { ...row, payments: [] } : null));
   });
   if (!booking) notFound();
 
-  const priceSnapshot = booking.perDayPriceSnapshot as PriceSnapshot;
+  let paymentMode: "test" | "live" | null = null;
+  try {
+    const settings = await getAppPaymentSettings();
+    paymentMode = settings.paymentMode;
+  } catch (error) {
+    console.error("[admin-booking-detail] payment settings unavailable", error);
+  }
+
+  const paymentSummary = summarizePaymentState({
+    totalCents: booking.totalCents,
+    depositCents: booking.depositCents,
+    records: booking.payments ?? [],
+    bookingStatus: booking.status,
+    legacyPaymentStatus: booking.paymentStatus,
+  });
+
+  const priceSnapshot = normalizeAdminPriceSnapshot(booking.perDayPriceSnapshot);
   const selectedRange = booking.selectedDates
     .map(formatAdminDate)
     .join(booking.selectedDates.length > 1 ? " – " : "");
@@ -43,6 +95,8 @@ export default async function AdminBookingDetailPage({
   );
   const approve = updateBookingStatusAction.bind(null, booking.id, "APPROVE");
   const reject = updateBookingStatusAction.bind(null, booking.id, "REJECT");
+  const scheduleDelivery = updateBookingStatusAction.bind(null, booking.id, "SCHEDULE_DELIVERY");
+  const markOut = updateBookingStatusAction.bind(null, booking.id, "MARK_OUT_FOR_DELIVERY");
   const markDelivered = updateBookingStatusAction.bind(null, booking.id, "MARK_DELIVERED");
   const markPickedUp = updateBookingStatusAction.bind(null, booking.id, "MARK_PICKED_UP");
   const cancel = updateBookingStatusAction.bind(null, booking.id, "CANCEL");
@@ -52,6 +106,8 @@ export default async function AdminBookingDetailPage({
     paymentStatus: booking.paymentStatus,
     agreementAccepted: booking.agreementAccepted,
   });
+  const workflow = deliveryWorkflowSteps(booking.status);
+  const depositCents = booking.depositCents || paymentSummary.paidCents;
 
   return (
     <>
@@ -59,6 +115,7 @@ export default async function AdminBookingDetailPage({
         <Link href="/admin/bookings" aria-label="Back to bookings">‹</Link>
         <h1>Booking #{booking.reference}</h1>
         <StatusBadge status={booking.status} />
+        {paymentMode === "test" && <span className="admin-payment payment-pending">TEST MODE</span>}
       </div>
 
       <div className="admin-detail-grid">
@@ -85,11 +142,36 @@ export default async function AdminBookingDetailPage({
         </div>
         <p className="placeholder-note">The customer chooses both times. A one-day rental checks out the next day. A longer rental checks out on the last selected day.</p>
         <div className="admin-price-lines">
-          {priceSnapshot.map((line) => <span key={line.date}>{formatAdminDate(new Date(`${line.date}T12:00:00-05:00`))} {formatCurrency(line.amountCents)}</span>)}
+          {priceSnapshot.map((line) => (
+            <span key={line.date}>
+              {formatAdminPriceSnapshotDate(line.date)} {formatCurrency(line.amountCents)}
+            </span>
+          ))}
         </div>
         <p><strong>Subtotal {formatCurrency(booking.subtotalCents)}</strong> · Multi-day discount −{formatCurrency(booking.discountCents)}{booking.promoCode ? <> · Promo {booking.promoCode} −{formatCurrency(booking.promoDiscountCents)}</> : null} · <strong>Total {formatCurrency(booking.totalCents)}</strong></p>
-        <p><span className="admin-label">Stripe</span> <PaymentBadge status={booking.paymentStatus} /> {booking.stripeReference && <> · <code>{booking.stripeReference}</code></>}</p>
+        <p>
+          <span className="admin-label">Payment</span> <PaymentBadge status={booking.paymentStatus} />{" "}
+          <AdminPaymentMoney
+            paymentStatus={booking.paymentStatus}
+            totalCents={booking.totalCents}
+            depositCents={depositCents}
+            netPaidCents={paymentSummary.netPaidCents}
+            remainingCents={paymentSummary.remainingCents}
+          />
+        </p>
       </section>
+
+      <BookingPaymentPanel
+        bookingId={booking.id}
+        paymentStatus={booking.paymentStatus}
+        totalCents={booking.totalCents}
+        depositCents={depositCents}
+        depositPercent={booking.depositPercentSnapshot}
+        paidCents={paymentSummary.netPaidCents}
+        remainingCents={paymentSummary.remainingCents}
+        payments={booking.payments ?? []}
+        stripeReference={booking.stripeReference}
+      />
 
       <section className="admin-panel">
         <h2>Agreement Acceptance</h2>
@@ -99,7 +181,7 @@ export default async function AdminBookingDetailPage({
         </p>
         <p>
           <span className="admin-label">Ready for use</span>{" "}
-          {readyForUse ? "Yes — payment and agreement on file" : "No — needs payment and/or agreement"}
+          {readyForUse ? "Yes — deposit/payment and agreement on file" : "No — needs payment and/or agreement"}
         </p>
         {booking.agreementAccepted ? (
           <>
@@ -137,19 +219,35 @@ export default async function AdminBookingDetailPage({
       </section>
 
       <section className="admin-panel admin-status-panel">
-        <h2>Status &amp; actions</h2>
+        <h2>Delivery workflow</h2>
         <ol className="admin-status-path">
-          <li className={booking.status === "PENDING_REVIEW" ? "current" : booking.status !== "REJECTED" && booking.status !== "CANCELED" ? "done" : ""}>Pending review</li>
-          <li className={["CONFIRMED", "AWAITING_DELIVERY"].includes(booking.status) ? "current" : ["ACTIVE_ON_SITE", "COMPLETED"].includes(booking.status) ? "done" : ""}>Confirmed</li>
-          <li className={booking.status === "ACTIVE_ON_SITE" ? "current" : booking.status === "COMPLETED" ? "done" : ""}>Active on site</li>
-          <li className={booking.status === "COMPLETED" ? "current" : ""}>Mark picked up</li>
+          {workflow.map((step) => (
+            <li key={step.id} className={step.current ? "current" : step.done ? "done" : ""}>
+              {step.label}
+            </li>
+          ))}
         </ol>
+        {paymentSummary.remainingCents > 0 && ["DELIVERED_SETUP_COMPLETED", "ACTIVE_ON_SITE"].includes(booking.status) && (
+          <p className="placeholder-note">
+            Balance due {formatCurrency(paymentSummary.remainingCents)} — delivery does not mark the booking paid.
+          </p>
+        )}
         <div className="admin-action-row">
           <a className="button" href={`mailto:${booking.email}`}>Message customer</a>
           {booking.status === "PENDING_REVIEW" && <StatusActionForm action={approve} label="Approve" />}
           {booking.status === "PENDING_REVIEW" && <StatusActionForm action={reject} label="Reject" destructive confirmMessage="Reject this booking request? The customer will be emailed." />}
-          {["CONFIRMED", "AWAITING_DELIVERY"].includes(booking.status) && <StatusActionForm action={markDelivered} label="Mark delivered" />}
-          {booking.status === "ACTIVE_ON_SITE" && <StatusActionForm action={markPickedUp} label="Mark picked up" />}
+          {["CONFIRMED", "AWAITING_DELIVERY"].includes(booking.status) && (
+            <StatusActionForm action={scheduleDelivery} label="Schedule delivery" />
+          )}
+          {["CONFIRMED", "AWAITING_DELIVERY", "SCHEDULED_FOR_DELIVERY"].includes(booking.status) && (
+            <StatusActionForm action={markOut} label="Out for delivery" />
+          )}
+          {["CONFIRMED", "AWAITING_DELIVERY", "SCHEDULED_FOR_DELIVERY", "OUT_FOR_DELIVERY"].includes(booking.status) && (
+            <StatusActionForm action={markDelivered} label="Mark delivered/setup" />
+          )}
+          {["DELIVERED_SETUP_COMPLETED", "ACTIVE_ON_SITE"].includes(booking.status) && (
+            <StatusActionForm action={markPickedUp} label="Mark rental completed" />
+          )}
           {!closed && <StatusActionForm action={cancel} label="Cancel" destructive />}
         </div>
       </section>
@@ -157,7 +255,11 @@ export default async function AdminBookingDetailPage({
       <section className="admin-panel admin-audit">
         <h2>Audit log</h2>
         {booking.auditLogs.length ? booking.auditLogs.map((entry) => (
-          <p key={entry.id}>{formatAdminDateTime(entry.createdAt)} · {entry.adminUser.username} changed {entry.previousStatus.toLowerCase().replaceAll("_", " ")} to {entry.newStatus.toLowerCase().replaceAll("_", " ")}.</p>
+          <p key={entry.id}>
+            {formatAdminDateTime(entry.createdAt)} · {entry.adminUser?.username ?? "admin"} changed{" "}
+            {entry.previousStatus.toLowerCase().replaceAll("_", " ")} to{" "}
+            {entry.newStatus.toLowerCase().replaceAll("_", " ")}.
+          </p>
         )) : <p className="admin-empty">No status changes recorded yet.</p>}
       </section>
     </>

@@ -3,6 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
+import { splitSqlStatements } from "@/lib/split-sql-statements";
 
 let pending: Promise<void> | undefined;
 
@@ -104,10 +105,38 @@ async function applyMigrations() {
     if (promoReusable.rowCount === 0) {
       await applyMigrationFile(client, "20261203010000_promo_reusable_ember20");
     }
+
+    // Rename legacy session-secret KV "AppSetting" before deposit SQL, otherwise
+    // CREATE TABLE IF NOT EXISTS is a no-op and payment settings upserts fail.
+    await repairAppSettingKvClash(client);
+
+    const depositColumn = await client.query(
+      `select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'Booking'
+         and column_name = 'depositCents'`,
+    );
+    const paymentRecord = await client.query<{ name: string | null }>(
+      `select to_regclass('public."PaymentRecord"') as name`,
+    );
+    if (depositColumn.rowCount === 0 || !paymentRecord.rows[0]?.name) {
+      // Prefer the fixed v2 migration (enum casts). The 180000 file is a no-op supersession.
+      await applyMigrationFile(client, "20261212193000_deposit_payment_system_v2");
+    }
+
+    // Always re-check: v2 may have been skipped after a partial apply left PaymentRecord
+    // in place while AppSetting was still the KV table.
+    await repairAppSettingKvClash(client);
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
     await client.end().catch(() => undefined);
   }
+}
+
+/** Move session-secret KV off AppSetting and ensure payment settings singleton exists. */
+async function repairAppSettingKvClash(client: pg.Client) {
+  await applyMigrationFile(client, "20261213023000_fix_app_setting_kv_clash");
 }
 
 async function applyMigrationFile(client: pg.Client, directory: string) {
@@ -115,11 +144,7 @@ async function applyMigrationFile(client: pg.Client, directory: string) {
     path.join(process.cwd(), "prisma", "migrations", directory, "migration.sql"),
     "utf8",
   );
-  const statements = sql
-    .split(/;\s*(?:\r?\n|$)/)
-    .map((statement) => statement.trim())
-    .filter((statement) => statement.replace(/--.*$/gm, "").trim().length > 0);
-  for (const statement of statements) {
+  for (const statement of splitSqlStatements(sql)) {
     await client.query(statement);
   }
 }

@@ -21,10 +21,10 @@ function mockAvailability(stays: Array<{ checkInAt: string; checkOutAt: string }
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/api/availability")) {
-        return new Response(JSON.stringify({ stays }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
+        return new Response(JSON.stringify({ stays }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      if (url.includes("/api/checkout/config")) {
+        return new Response(JSON.stringify({ depositPercent: 30 }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
       return new Response("not found", { status: 404 });
     }),
@@ -39,7 +39,7 @@ function renderCalendar() {
   );
 }
 
-describe("BookingCalendar closed-day overlap", () => {
+describe("BookingCalendar 24-hour days", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date("2026-12-15T15:00:00Z"));
@@ -49,109 +49,66 @@ describe("BookingCalendar closed-day overlap", () => {
     vi.useRealTimers();
   });
 
-  it("does not let Dec 30–31 be selected when Jan 1–2 are held", async () => {
-    mockAvailability([
-      {
-        checkInAt: "2027-01-01T13:00:00.000Z",
-        checkOutAt: "2027-01-03T12:00:00.000Z",
-      },
-    ]);
+  it("shows booked days red and the day before a booking as check-out only", async () => {
+    mockAvailability([{ checkInAt: "2026-12-22T13:00:00.000Z", checkOutAt: "2026-12-24T12:00:00.000Z" }]);
     renderCalendar();
 
     await waitFor(() => {
-      const dec31 = screen.getByRole("gridcell", { name: /december 31/i });
-      expect(dec31).toHaveProperty("disabled", true);
-      expect(within(dec31).getByText(/closed/i)).toBeTruthy();
-    });
-
-    const dec30 = screen.getByRole("gridcell", { name: /december 30/i });
-    expect(dec30).toHaveProperty("disabled", false);
-    fireEvent.click(dec30);
-    expect(dec30.getAttribute("aria-selected")).toBe("true");
-
-    const dec31 = screen.getByRole("gridcell", { name: /december 31/i });
-    fireEvent.click(dec31);
-    expect(dec31.getAttribute("aria-selected")).toBe("false");
-    expect(dec30.getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByLabelText(/check-out time/i)).toBeTruthy();
-  });
-
-  it("defaults one-day check-in to 5 PM and checkout two hours earlier", async () => {
-    mockAvailability([]);
-    renderCalendar();
-
-    await waitFor(() => {
-      expect(screen.getByRole("gridcell", { name: /december 20/i })).toHaveProperty("disabled", false);
-    });
-
-    fireEvent.click(screen.getByRole("gridcell", { name: /december 20/i }));
-
-    const checkIn = screen.getByLabelText(/check-in time/i) as HTMLSelectElement;
-    const checkOut = screen.getByLabelText(/check-out time/i) as HTMLSelectElement;
-    expect(checkIn.value).toBe("17:00");
-    expect(checkOut.value).toBe("15:00");
-    expect([...checkOut.options].map((option) => option.value).filter(Boolean)).toEqual([
-      "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00",
-    ]);
-
-    fireEvent.change(checkIn, { target: { value: "16:00" } });
-    expect((screen.getByLabelText(/check-out time/i) as HTMLSelectElement).value).toBe("14:00");
-    expect(screen.getByRole("button", { name: /continue/i })).toHaveProperty("disabled", false);
-  });
-
-  it("still allows an open multi-day range with times and pricing", async () => {
-    mockAvailability([]);
-    renderCalendar();
-
-    await waitFor(() => {
-      expect(vi.mocked(fetch)).toHaveBeenCalled();
-      expect(screen.getByRole("gridcell", { name: /december 20/i })).toHaveProperty("disabled", false);
-    });
-
-    const dec20 = screen.getByRole("gridcell", { name: /december 20/i });
-    const dec21 = screen.getByRole("gridcell", { name: /december 21/i });
-    fireEvent.click(dec20);
-    fireEvent.click(dec21);
-
-    expect(dec20.getAttribute("aria-selected")).toBe("true");
-    expect(dec21.getAttribute("aria-selected")).toBe("true");
-    expect((screen.getByLabelText(/check-in time/i) as HTMLSelectElement).value).toBe("17:00");
-    expect((screen.getByLabelText(/check-out time/i) as HTMLSelectElement).value).toBe("16:00");
-
-    fireEvent.change(screen.getByLabelText(/check-in time/i), { target: { value: "08:00" } });
-    fireEvent.change(screen.getByLabelText(/check-out time/i), { target: { value: "17:00" } });
-
-    // Elapsed stay > 24h bills both selected days.
-    expect(screen.getAllByText(/^Sun, Dec 20$/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/^Mon, Dec 21$/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/2-day 20% off/i)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /continue/i })).toHaveProperty("disabled", false);
-  });
-
-  it("blocks dragging a range through a booked day", async () => {
-    mockAvailability([
-      {
-        checkInAt: "2026-12-18T13:00:00.000Z",
-        checkOutAt: "2026-12-19T12:00:00.000Z",
-      },
-    ]);
-    renderCalendar();
-
-    await waitFor(() => {
-      const booked = screen.getByRole("gridcell", { name: /december 18/i });
+      const booked = screen.getByRole("gridcell", { name: /december 22/i });
       expect(booked).toHaveProperty("disabled", true);
       expect(within(booked).getByText(/booked/i)).toBeTruthy();
     });
+    const before = screen.getByRole("gridcell", { name: /december 21/i });
+    expect(before).toHaveProperty("disabled", true);
+    expect(within(before).getByText(/out only/i)).toBeTruthy();
+    const after = screen.getByRole("gridcell", { name: /december 24/i });
+    expect(after).toHaveProperty("disabled", false);
+    expect(within(after).getByText(/from 11am/i)).toBeTruthy();
+  });
 
-    const start = screen.getByRole("gridcell", { name: /december 16/i });
-    expect(start).toHaveProperty("disabled", false);
-    fireEvent.click(start);
-    expect(start.getAttribute("aria-selected")).toBe("true");
+  it("books one day with a 4 PM check-in, a noon check-out and the deposit", async () => {
+    mockAvailability([]);
+    renderCalendar();
 
+    await waitFor(() => {
+      expect(screen.getByRole("gridcell", { name: /december 20/i })).toHaveProperty("disabled", false);
+    });
     fireEvent.click(screen.getByRole("gridcell", { name: /december 20/i }));
 
-    expect(screen.getByRole("gridcell", { name: /december 18/i }).getAttribute("aria-selected")).toBe("false");
-    expect(screen.getByRole("gridcell", { name: /december 20/i }).getAttribute("aria-selected")).toBe("false");
-    expect(start.getAttribute("aria-selected")).toBe("true");
+    const start = screen.getByLabelText(/check-in time/i) as HTMLSelectElement;
+    expect(start.value).toBe("16:00");
+    expect(screen.getByText(/1 day · 20 hours/i)).toBeTruthy();
+    expect(screen.getByText(/^Due today$/i)).toBeTruthy();
+    expect(screen.getByText("$135.00")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /continue/i })).toHaveProperty("disabled", false);
+  });
+
+  it("extends to a later check-out day and prices each 24 hours", async () => {
+    mockAvailability([]);
+    renderCalendar();
+
+    await waitFor(() => {
+      expect(screen.getByRole("gridcell", { name: /december 20/i })).toHaveProperty("disabled", false);
+    });
+    fireEvent.click(screen.getByRole("gridcell", { name: /december 20/i }));
+    fireEvent.click(screen.getByRole("gridcell", { name: /december 22/i }));
+
+    expect(screen.getByText(/2 days · 44 hours/i)).toBeTruthy();
+    expect(screen.getByText(/2-day 20% off/i)).toBeTruthy();
+    expect(screen.getByRole("gridcell", { name: /december 22/i }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("will not extend a stay into the next booking", async () => {
+    mockAvailability([{ checkInAt: "2026-12-23T13:00:00.000Z", checkOutAt: "2026-12-24T12:00:00.000Z" }]);
+    renderCalendar();
+
+    await waitFor(() => {
+      expect(screen.getByRole("gridcell", { name: /december 22/i })).toHaveProperty("disabled", true);
+    });
+    fireEvent.click(screen.getByRole("gridcell", { name: /december 20/i }));
+    // A 3-day stay from the 20th would end on the 23rd at the same hour, inside the booking.
+    fireEvent.click(screen.getByRole("gridcell", { name: /december 23/i }));
+    expect(screen.getByRole("gridcell", { name: /december 21/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("gridcell", { name: /december 23/i }).getAttribute("aria-selected")).toBe("false");
   });
 });

@@ -93,10 +93,14 @@ export function Footer() {
         <nav aria-label="Footer">
           {navigation.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
           <InstagramHandleLink />
+          <Link href="/privacy">Privacy policy</Link>
         </nav>
         <div>
           <p className="eyebrow">Flexible check-in</p>
-          <p>Hourly from 8:00 AM–10:00 PM</p>
+          <p>Any time from 8:00 AM–10:00 PM</p>
+          <p>
+            <Link href="/book">Book online anytime</Link>
+          </p>
           <p>
             <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>
           </p>
