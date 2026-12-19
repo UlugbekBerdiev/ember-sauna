@@ -233,7 +233,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 .booking-time-select-control {
   color: var(--cream);
   border-color: #6a5638;
-  background: rgba(16, 17, 15, 0.38);
+  background: rgba(16, 17, 15, 0.52);
   backdrop-filter: blur(14px) saturate(1.15);
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
   color-scheme: dark;
@@ -243,7 +243,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 .booking-time-select.is-open .booking-time-select-control,
 .booking-time-select-control:focus {
   border-color: var(--gold);
-  background: rgba(24, 20, 14, 0.48);
+  background: rgba(24, 20, 14, 0.62);
 }
 .booking-time-select-control:disabled {
   cursor: not-allowed;
@@ -268,11 +268,11 @@ textarea.input { min-height: 120px; resize: vertical; }
   max-height: min(280px, 46vh);
   overflow: auto;
   border: 1px solid rgba(195, 138, 75, 0.55);
-  /* Frosted charcoal glass: alpha keeps it translucent; blur softens content behind */
-  background: rgba(14, 14, 12, 0.58);
-  backdrop-filter: blur(20px) saturate(1.25);
-  -webkit-backdrop-filter: blur(20px) saturate(1.25);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+  /* Frosted charcoal glass: enough alpha for readable options, still not a solid slab */
+  background: rgba(14, 14, 12, 0.78);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
 }
 .booking-time-select-option {
   display: block;
