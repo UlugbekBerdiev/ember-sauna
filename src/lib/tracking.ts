@@ -1,7 +1,8 @@
 /**
- * Ad measurement with the Google tag and the Meta Pixel.
+ * Ad measurement with Google Tag Manager, the Google tag and the Meta Pixel.
  *
- * Off unless an ID is set when the site is built (see .env.example).
+ * Tag Manager starts from the page <head> on the live site (see src/lib/tag-manager.ts).
+ * The Google tag and the Meta Pixel are off unless an ID is set when the site is built (see .env.example).
  * Nothing here sends names, emails, phone numbers or addresses.
  */
 type Fbq = {
@@ -19,6 +20,8 @@ declare global {
     gtag?: (...args: unknown[]) => void;
     fbq?: Fbq;
     _fbq?: Fbq;
+    /** Set by the Tag Manager script in the page <head>: starts Tag Manager if this page allows it. */
+    emberStartTagManager?: () => boolean;
   }
 }
 
@@ -39,9 +42,16 @@ function settings() {
 }
 
 /** Private pages, and addresses carrying payment secrets or tokens, are never shared. */
+export const PRIVATE_PATH = /^\/(admin|agreement\/invite)(\/|$)/;
+export const SECRET_QUERY = /client_secret|token=/i;
+
 export function isTrackableUrl(pathname: string, search: string) {
-  if (/^\/(admin|agreement\/invite)(\/|$)/.test(pathname)) return false;
-  return !/client_secret|token=/i.test(search);
+  return !PRIVATE_PATH.test(pathname) && !SECRET_QUERY.test(search);
+}
+
+/** True when Tag Manager runs on this page; starts it if it was held back until now. */
+function tagManagerRunning() {
+  return window.emberStartTagManager?.() === true;
 }
 
 function addScript(src: string) {
@@ -57,14 +67,17 @@ let started = false;
 export function startTracking() {
   if (typeof window === "undefined") return false;
   const { google, meta } = settings();
-  if (!google && !meta) return false;
+  const tagManager = tagManagerRunning();
+  if (!google && !meta && !tagManager) return false;
   // Visitors whose browser asks not to be tracked for ads are left alone.
+  // (Tag Manager checks this, and the page address, itself before it starts.)
   if ((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) return false;
   if (!isTrackableUrl(window.location.pathname, window.location.search)) return false;
   if (started) return true;
   started = true;
 
-  if (google) {
+  // With Tag Manager, Google tags are set up inside its container, so the Google tag is not loaded as well.
+  if (google && !tagManager) {
     window.dataLayer = window.dataLayer ?? [];
     window.gtag = function gtag() {
       // The Google tag expects the arguments object itself, not an array.
@@ -96,9 +109,27 @@ export function startTracking() {
   return true;
 }
 
+/** Sends a Google event: to Tag Manager's data layer when Tag Manager runs, otherwise to the Google tag. */
+function googleEvent(name: string, params: Record<string, unknown> = {}) {
+  if (tagManagerRunning()) window.dataLayer?.push({ event: name, ...params });
+  else window.gtag?.("event", name, params);
+}
+
+/** Booking value events. Tag Manager gets them in Google's ecommerce data layer format. */
+function googleEcommerceEvent(name: string, details: Record<string, unknown>) {
+  if (tagManagerRunning()) {
+    // Clears the previous ecommerce object so no value carries over into this event.
+    window.dataLayer?.push({ ecommerce: null });
+    window.dataLayer?.push({ event: name, ecommerce: details });
+  } else {
+    window.gtag?.("event", name, details);
+  }
+}
+
+/** Google Ads conversions sent with the Google tag. With Tag Manager they are set up in its container instead. */
 function adsConversion(label: string, details: Record<string, unknown> = {}) {
   const { google } = settings();
-  if (label && google.startsWith("AW-")) {
+  if (label && google.startsWith("AW-") && !tagManagerRunning()) {
     window.gtag?.("event", "conversion", { send_to: `${google}/${label}`, ...details });
   }
 }
@@ -106,7 +137,7 @@ function adsConversion(label: string, details: Record<string, unknown> = {}) {
 export function trackBookingStarted(totalCents: number) {
   if (!startTracking()) return;
   const details = { value: totalCents / 100, currency: "USD" };
-  window.gtag?.("event", "begin_checkout", details);
+  googleEcommerceEvent("begin_checkout", details);
   window.fbq?.("track", "InitiateCheckout", details);
 }
 
@@ -121,21 +152,21 @@ export function trackBooking(reference: string, totalCents: number) {
     // Storage can be unavailable; the reference still lets the ad tools drop repeats.
   }
   const details = { value: totalCents / 100, currency: "USD" };
-  window.gtag?.("event", "purchase", { transaction_id: reference, ...details });
+  googleEcommerceEvent("purchase", { transaction_id: reference, ...details });
   adsConversion(settings().labels.booking, { transaction_id: reference, ...details });
   window.fbq?.("track", "Purchase", details, { eventID: reference });
 }
 
 export function trackContact(method: "call" | "text") {
   if (!startTracking()) return;
-  window.gtag?.("event", "contact", { method });
+  googleEvent("contact", { method });
   adsConversion(settings().labels.call);
   window.fbq?.("track", "Contact");
 }
 
 export function trackLead() {
   if (!startTracking()) return;
-  window.gtag?.("event", "generate_lead");
+  googleEvent("generate_lead");
   adsConversion(settings().labels.lead);
   window.fbq?.("track", "Lead");
 }
