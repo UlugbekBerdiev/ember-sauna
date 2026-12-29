@@ -17,7 +17,7 @@ const navigation = [
 export function Logo() {
   return (
     <Link className="logo" href="/" aria-label="Ember Sauna Co. home">
-      <Image className="logo-mark" src="/images/logo.webp" alt="" width={638} height={640} />
+      <Image className="logo-mark" src="/images/logo.webp" alt="" width={638} height={640} sizes="76px" />
     </Link>
   );
 }

@@ -29,14 +29,17 @@ export function HeroCarousel({ photos }: { photos: HeroPhoto[] }) {
       <div className="hero-track" ref={scrollerRef} onScroll={onScroll}>
         {photos.map((photo, photoIndex) => (
           <div className="hero-slide" key={`${photo.src}-${photoIndex}`} aria-hidden={photoIndex !== index}>
-            <Image className="hero-slide-backdrop" src={photo.src} alt="" fill sizes="20vw" aria-hidden="true" />
+            {/* Blurred 26px, so a small file looks the same as a large one. */}
+            <Image className="hero-slide-backdrop" src={photo.src} alt="" fill sizes="10vw" aria-hidden="true" />
             <Image
               className="hero-slide-photo"
               src={photo.src}
               alt={photo.alt}
               fill
-              preload={photoIndex === 0}
-              sizes="(max-width: 760px) 100vw, 52vw"
+              loading={photoIndex === 0 ? "eager" : "lazy"}
+              fetchPriority={photoIndex === 0 ? "high" : undefined}
+              // Phones: each photo is fitted into a box at most 410px tall, so none is wider than 365px.
+              sizes="(max-width: 760px) 365px, 52vw"
             />
           </div>
         ))}

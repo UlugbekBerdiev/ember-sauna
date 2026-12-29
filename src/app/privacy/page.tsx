@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           <p>We share what is needed with the companies that run parts of this service: Stripe (payments), Vercel (website hosting), our database provider, and our email and text message providers. We may also disclose information when the law requires it.</p>
 
           <h2>Advertising and cookies</h2>
-          <p>We may use the Google tag and the Meta Pixel to measure ads on Google, Facebook and Instagram. These tools set cookies or similar identifiers and receive the pages you view and actions such as starting or completing a booking, the booking amount, or tapping our phone number. We do not send them your name, email, phone number or address.</p>
+          <p>We may use Google Tag Manager, the Google tag and the Meta Pixel to measure ads on Google, Facebook and Instagram. These tools set cookies or similar identifiers and receive the pages you view and actions such as starting or completing a booking, the booking amount, or tapping our phone number. We do not send them your name, email, phone number or address.</p>
           <p>
             You can limit this in your browser&apos;s cookie settings, in{" "}
             <a href="https://myadcenter.google.com" rel="noopener noreferrer" target="_blank">Google My Ad Center</a>{" "}
