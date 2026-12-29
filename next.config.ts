@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
+import { NOINDEX_PATHS } from "./src/lib/site-map";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // Keep private routes (admin, API, checkout steps, agreement invites) out of
+  // search results. Authentication still guards them; this only stops indexing.
+  async headers() {
+    return NOINDEX_PATHS.map((source) => ({
+      source,
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    }));
+  },
   serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg", "stripe"],
   outputFileTracingIncludes: {
     "/admin/**": ["./prisma/migrations/**/*"],

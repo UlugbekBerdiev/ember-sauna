@@ -4,8 +4,18 @@ import { HeroCarousel, type HeroPhoto } from "@/components/hero-carousel";
 import { DailyPricing, LOWEST_DAILY_PRICE } from "@/components/daily-pricing";
 import { ServiceAreaLinks } from "@/components/service-area-links";
 import { Footer, Header } from "@/components/site-shell";
+import { JsonLd } from "@/components/json-ld";
+import { LOWEST_DAY_RATE, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
 import { FREE_DELIVERY_MILES, INSTAGRAM, SAUNA_CAPACITY, SERVICE_AREA_COPY } from "@/lib/site-contact";
+
+export const metadata = pageMetadata({
+  title: "Mobile Sauna Rental in Maryland | Ember Sauna Co.",
+  description:
+    `Rent a private wood-fired sauna trailer delivered to your home in Damascus, Montgomery County, and nearby Maryland and DMV communities. From ${LOWEST_DAY_RATE} a day, with free delivery within ${FREE_DELIVERY_MILES} miles.`,
+  path: "/",
+  absoluteTitle: true,
+});
 
 const HERO_PHOTOS: HeroPhoto[] = [
   { src: "/images/sauna-hero-full.webp", alt: "Ember's wood-fired sauna on its trailer on a sunny backyard lawn, glass door and cedar interior in view." },
@@ -23,6 +33,7 @@ export default function Home() {
   return (
     <>
       <Header />
+      <JsonLd data={serviceJsonLd("/")} />
       <main className="home">
         <section className="home-hero">
           <div className="home-hero-copy">
@@ -64,7 +75,11 @@ export default function Home() {
             <h2>Step out of the day.<br />Step into the heat.</h2>
             <div>
               <p>Ember is a private, wood-fired sauna built into a beautifully finished trailer. We bring it to backyards, cabins, retreats, and gatherings across Montgomery County and nearby communities.</p>
-              <Link className="home-text-link dark" href="/sauna">See what’s inside <span aria-hidden="true">↗</span></Link>
+              <div className="home-intro-links">
+                <Link className="home-text-link dark" href="/sauna">See what’s inside <span aria-hidden="true">↗</span></Link>
+                <Link className="home-text-link dark" href="/sauna-rental-montgomery-county">Montgomery County <span aria-hidden="true">↗</span></Link>
+                <Link className="home-text-link dark" href="/sauna-rental-events">Sauna for events <span aria-hidden="true">↗</span></Link>
+              </div>
             </div>
           </div>
         </section>

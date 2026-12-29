@@ -1,10 +1,12 @@
 import { PageFrame } from "@/components/page-frame";
 import { COMPANY_ADDRESS, PUBLIC_PHONE } from "@/lib/site-contact";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Privacy policy",
   description: "What Ember Sauna Co. collects when you book or contact us, and how it is used.",
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

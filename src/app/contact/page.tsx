@@ -2,13 +2,19 @@ import { Suspense } from "react";
 import { ContactForm } from "@/components/contact-form";
 import { InstagramHandleLink } from "@/components/instagram-icon";
 import { PageFrame } from "@/components/page-frame";
+import { pageMetadata } from "@/lib/seo";
 import {
   COMPANY_ADDRESS,
   PUBLIC_PHONE,
   SERVICE_AREA_COPY,
 } from "@/lib/site-contact";
 
-export const metadata = { title: "Contact" };
+export const metadata = pageMetadata({
+  title: "Contact",
+  description:
+    "Call (443) 537-0266 or send a message about renting Ember's wood-fired mobile sauna in Damascus, MD and nearby communities.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

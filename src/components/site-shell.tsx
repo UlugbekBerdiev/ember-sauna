@@ -92,6 +92,8 @@ export function Footer() {
         </div>
         <nav aria-label="Footer">
           {navigation.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+          <Link href="/sauna-rental-montgomery-county">Montgomery County</Link>
+          <Link href="/sauna-rental-events">Events</Link>
           <InstagramHandleLink />
           <Link href="/privacy">Privacy policy</Link>
         </nav>

@@ -1,9 +1,19 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DISALLOWED_PATHS, PUBLIC_PAGES, SITE_URL, buildRobots, buildSitemap } from "./site-map";
+import {
+  AI_TRAINING_CRAWLERS,
+  NOINDEX_PATHS,
+  PUBLIC_PAGES,
+  ROBOTS_DISALLOWED_PATHS,
+  SEARCH_CRAWLERS,
+  SITE_URL,
+  buildRobots,
+  buildSitemap,
+} from "./site-map";
 
 const appDir = path.resolve(__dirname, "../app");
+const asPrefix = (pattern: string) => pattern.replace(/\/?:path\*$/, "");
 
 describe("sitemap", () => {
   it("lists only pages that exist in the app", () => {
@@ -23,29 +33,60 @@ describe("sitemap", () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 
-  it("includes the key public pages", () => {
+  it("includes the key public pages and the landing pages", () => {
     const paths = PUBLIC_PAGES.map((page) => page.path);
-    expect(paths).toEqual(expect.arrayContaining(["/", "/pricing", "/book", "/service-area"]));
+    expect(paths).toEqual(expect.arrayContaining([
+      "/",
+      "/pricing",
+      "/book",
+      "/service-area",
+      "/sauna-rental-montgomery-county",
+      "/sauna-rental-events",
+    ]));
   });
 
   it("never lists private, checkout, redirect, or API routes", () => {
     for (const page of PUBLIC_PAGES) {
       expect(page.path).not.toMatch(/^\/(admin|api)(\/|$)|^\/book\/|^\/agreement\/invite|^\/policy$/);
-      for (const blocked of DISALLOWED_PATHS) {
-        expect(page.path.startsWith(blocked)).toBe(false);
+      for (const pattern of NOINDEX_PATHS) {
+        expect(page.path.startsWith(asPrefix(pattern))).toBe(false);
       }
     }
   });
 });
 
 describe("robots", () => {
-  it("points crawlers to the sitemap and blocks private areas", () => {
-    const robots = buildRobots();
-    expect(robots.sitemap).toBe("https://www.mobilesaunarent.com/sitemap.xml");
-    expect(robots.rules).toMatchObject({
-      userAgent: "*",
-      allow: "/",
-      disallow: expect.arrayContaining(["/admin/", "/api/"]),
-    });
+  it("points crawlers to the sitemap", () => {
+    expect(buildRobots().sitemap).toBe("https://www.mobilesaunarent.com/sitemap.xml");
+  });
+
+  it("welcomes search and AI-answer crawlers with the same rules as everyone", () => {
+    const [main] = [buildRobots().rules].flat();
+    expect(main.userAgent).toEqual(expect.arrayContaining(["*", "Googlebot", "Bingbot", "OAI-SearchBot", "PerplexityBot", "Claude-SearchBot"]));
+    expect(main.allow).toBe("/");
+    expect(main.disallow).toEqual(["/admin/", "/api/"]);
+    expect(SEARCH_CRAWLERS).not.toContain("GPTBot");
+  });
+
+  it("does not block CSS, JavaScript, or images", () => {
+    for (const blocked of ROBOTS_DISALLOWED_PATHS) {
+      expect(["/_next/", "/images/", "/opengraph-image.png"].some((p) => p.startsWith(blocked))).toBe(false);
+    }
+  });
+
+  it("leaves noindex pages crawlable so search engines can see the noindex header", () => {
+    for (const pattern of ["/book/details", "/book/payment", "/book/confirmation", "/agreement/invite/:path*"]) {
+      expect(NOINDEX_PATHS).toContain(pattern);
+      expect(ROBOTS_DISALLOWED_PATHS.some((blocked) => asPrefix(pattern).startsWith(blocked))).toBe(false);
+    }
+  });
+
+  it("can block AI training crawlers without touching search crawlers", () => {
+    const rules = [buildRobots(true).rules].flat();
+    expect(rules).toHaveLength(2);
+    expect(rules[1]).toEqual({ userAgent: [...AI_TRAINING_CRAWLERS], disallow: "/" });
+    expect(rules[1].userAgent).toContain("GPTBot");
+    expect(rules[0].userAgent).toContain("OAI-SearchBot");
+    expect([buildRobots(false).rules].flat()).toHaveLength(1);
   });
 });

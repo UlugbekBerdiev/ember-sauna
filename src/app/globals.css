@@ -653,6 +653,8 @@ textarea.input { min-height: 120px; resize: vertical; }
 .home-intro-copy { display: grid; grid-template-columns: 1.25fr .65fr; gap: 9vw; align-items: end; padding-top: 52px; }
 .home-intro h2 { font-size: clamp(44px, 5.3vw, 78px); }
 .home-intro-copy p { margin: 0 0 26px; color: #5c5a52; font-size: 17px; line-height: 1.75; }
+/* Keeps each intro link whole (with its underline) when the row wraps on phones. */
+.home-intro-links { display: flex; flex-wrap: wrap; gap: 6px 28px; }
 .home-gallery { display: grid; grid-template: "heading main secondary" auto "detail main fourth" 1fr / minmax(220px, .78fr) minmax(360px, 1.3fr) minmax(220px, .76fr); gap: 34px; padding: 108px max(24px, calc((100vw - 1240px) / 2)); background: #181916; }
 .home-gallery-heading { grid-area: heading; align-self: end; padding-bottom: 20px; }
 .home-gallery h2 { font-size: clamp(48px, 5vw, 76px); color: var(--home-ivory); }
@@ -829,6 +831,8 @@ textarea.input { min-height: 120px; resize: vertical; }
   color: var(--muted);
   font-size: 14px;
 }
+/* Inline links in landing-page copy: same gold underline as FAQ and legal links. */
+.landing-page p a { color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; }
 .service-area-hub-meta a {
   color: var(--gold-light);
   text-decoration: underline;
