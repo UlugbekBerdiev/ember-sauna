@@ -31,22 +31,24 @@ export async function POST(request: Request) {
   }
   if (result.skipped === "unconfigured" || result.skipped === "missing_recipient") {
     const reason = result.skipped === "unconfigured" ? "unconfigured" : "missing_recipient";
-    console.error(`[contact] Resend is not ready for contact form delivery (${reason}). Set RESEND_API_KEY, RESEND_FROM_EMAIL on a verified domain, and BOOKING_NOTIFY_EMAIL on Vercel Production.`);
+    console.error(`[contact] Resend is not ready for contact form delivery (${reason}). Set RESEND_API_KEY, RESEND_FROM_EMAIL on a verified domain, and BOOKING_NOTIFY_EMAIL on Vercel Production. fromDomain=${result.fromDomain ?? "unset"}`);
     return NextResponse.json(
       {
         error: "unavailable",
         reason,
+        fromDomain: result.fromDomain ?? null,
         message: "Messaging is temporarily unavailable. Please call us.",
       },
       { status: 503 },
     );
   }
   if (!result.sent) {
-    console.error(`[contact] Resend send failed reason=${result.reason ?? "send_failed"}`);
+    console.error(`[contact] Resend send failed reason=${result.reason ?? "send_failed"} fromDomain=${result.fromDomain ?? "unset"}`);
     return NextResponse.json(
       {
         error: "send",
         reason: result.reason ?? "send_failed",
+        fromDomain: result.fromDomain ?? null,
         message: "Your message could not be sent. Please try again or call us.",
       },
       { status: 502 },
