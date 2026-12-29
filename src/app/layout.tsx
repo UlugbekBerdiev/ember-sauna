@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { JsonLd } from "@/components/json-ld";
 import { Tracking } from "@/components/tracking";
+import { siteJsonLd } from "@/lib/seo";
 import { BookingProvider } from "@/lib/booking-store";
 
 export const metadata: Metadata = {
@@ -19,6 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body>
+        <JsonLd data={siteJsonLd()} />
         <BookingProvider>{children}</BookingProvider>
         <Tracking />
       </body>

@@ -6,12 +6,14 @@ import {
   AGREEMENT_VERSION,
 } from "@/lib/customer-agreement";
 import { PUBLIC_PHONE } from "@/lib/site-contact";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Customer Agreement",
   description:
     "Mobile Sauna Rental Customer Agreement, Safety Rules & Liability Waiver for Ember Sauna Co.",
-};
+  path: "/agreement",
+});
 
 export default function AgreementPage() {
   return (

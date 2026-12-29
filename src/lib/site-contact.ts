@@ -105,3 +105,26 @@ export function serviceAreaHref(regionId?: ServiceAreaRegionId) {
 }
 
 export const SAUNA_CAPACITY = "Up to 6 people";
+
+/** Brand and legal names, as published on the site. */
+export const BUSINESS_NAME = "Ember Sauna Co.";
+export const BUSINESS_LEGAL_NAME = "BekaSolutions LLC";
+
+/**
+ * Communities the owner confirmed we deliver to. Delivery pricing still follows
+ * FREE_DELIVERY_COPY: free within the radius, per-mile fee beyond it.
+ */
+export const MONTGOMERY_COUNTY_COMMUNITIES = [
+  "Damascus",
+  "Germantown",
+  "Clarksburg",
+  "Gaithersburg",
+  "Rockville",
+  "Bethesda",
+  "Silver Spring",
+] as const;
+
+export const SERVED_COMMUNITIES = [...MONTGOMERY_COUNTY_COMMUNITIES, "Frederick"] as const;
+
+export const SERVED_COMMUNITIES_COPY =
+  `${SERVED_COMMUNITIES.slice(0, -1).join(", ")}, and ${SERVED_COMMUNITIES.at(-1)}`;

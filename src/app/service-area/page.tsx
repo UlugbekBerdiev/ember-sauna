@@ -2,6 +2,8 @@ import Link from "next/link";
 import { PageFrame } from "@/components/page-frame";
 import { ServiceAreaMap } from "@/components/service-area-map";
 import { ServiceAreaRegions } from "@/components/service-area-regions";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import {
   FREE_DELIVERY_COPY,
   FREE_DELIVERY_MILES,
@@ -9,13 +11,15 @@ import {
   PUBLIC_PHONE,
   SERVICE_AREA_HUB,
   SERVICE_AREA_STATES,
+  SERVED_COMMUNITIES_COPY,
 } from "@/lib/site-contact";
 
-export const metadata = {
-  title: "Service area",
+export const metadata = pageMetadata({
+  title: "Mobile Sauna Rental Service Area: MD, DC, VA & WV",
   description:
     `Ember Sauna Co. delivers across ${SERVICE_AREA_STATES}. Free delivery up to ${FREE_DELIVERY_MILES} miles from Damascus, MD; $${OVER_RADIUS_FEE_PER_MILE_USD} per mile one-way beyond that.`,
-};
+  path: "/service-area",
+});
 
 const deliverySteps = [
   {
@@ -44,6 +48,7 @@ export default function ServiceAreaPage() {
       title="Service area"
       intro={`Wood-fired mobile sauna delivery across ${SERVICE_AREA_STATES}. Hub in ${SERVICE_AREA_HUB.label}—free within ${FREE_DELIVERY_MILES} miles, then $${OVER_RADIUS_FEE_PER_MILE_USD} per mile one-way.`}
     >
+      <JsonLd data={breadcrumbJsonLd("Service area", "/service-area")} />
       <section className="section section-dark" aria-labelledby="regions-heading">
         <div className="container">
           <div className="section-header">
@@ -69,6 +74,13 @@ export default function ServiceAreaPage() {
             </p>
           </div>
           <ServiceAreaMap />
+          <p className="service-area-hub-meta">
+            Communities we deliver to include {SERVED_COMMUNITIES_COPY}, plus surrounding Maryland and DMV
+            neighborhoods. See{" "}
+            <Link href="/sauna-rental-montgomery-county">sauna rental in Montgomery County</Link> for local
+            details, or{" "}
+            <Link href="/sauna-rental-events">sauna rental for events</Link> if you are planning a gathering.
+          </p>
           <p className="service-area-hub-meta">
             BekaSolutions LLC · {SERVICE_AREA_HUB.address} ·{" "}
             <a href={PUBLIC_PHONE.href}>{PUBLIC_PHONE.display}</a>
