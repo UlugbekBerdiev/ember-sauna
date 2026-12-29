@@ -94,7 +94,7 @@ export default function Home() {
             <figcaption>Two-tier seating</figcaption>
           </figure>
           <figure className="home-gallery-secondary">
-            <Image src="/images/sauna-backyard-ramp.webp" alt="The sauna trailer with its ramp down in a sunny backyard." fill sizes="(max-width: 760px) 58vw, 26vw" />
+            <Image src="/images/sauna-backyard-ramp.webp" alt="The sauna trailer with its ramp down in a sunny backyard." fill sizes="(max-width: 760px) 53vw, 26vw" />
             <figcaption>Delivered to your setting</figcaption>
           </figure>
           <figure className="home-gallery-detail">
