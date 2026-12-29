@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
+import { BookingTimeSelect } from "@/components/booking-time-select";
 import { calculateRentalPrice, formatCurrency, fromDateKey, getDailyRate, toDateKey } from "@/lib/pricing";
 import { useBooking } from "@/lib/booking-store";
 import { calculateDepositCents, DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
@@ -271,10 +272,13 @@ export function BookingCalendar() {
             <>
               <div className="field booking-time-field">
                 <label htmlFor="check-in-time">Check-in time{checkoutLabel && checkInTime ? ` · check-out ${checkoutLabel} at ${formatClock(checkOutTimeFor(checkInTime))}` : ""}</label>
-                <select className="input" id="check-in-time" value={checkInTime} required onChange={(event) => changeStartTime(event.target.value)}>
-                  <option value="">Select a time</option>
-                  {timeOptions.map((time) => <option value={time} key={time}>{formatClock(time)}</option>)}
-                </select>
+                <BookingTimeSelect
+                  id="check-in-time"
+                  value={checkInTime}
+                  options={timeOptions}
+                  required
+                  onChange={changeStartTime}
+                />
               </div>
               {schedule && <BookingScheduleSummary checkInAt={schedule.checkInAt} checkOutAt={schedule.checkOutAt} />}
               {schedule && <p className="placeholder-note">{days} {days === 1 ? "day" : "days"} · {stayHours(schedule.checkInAt, schedule.checkOutAt)} hours</p>}
