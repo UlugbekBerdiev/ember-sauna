@@ -64,7 +64,7 @@ export function DailyPricing() {
         </ul>
         <p className="pricing-small">4 days or more save 40%. Discounts apply automatically.</p>
 
-        <Link className="home-button home-button-light pricing-book" href="/book">
+        <Link className="home-button home-button-green pricing-book" href="/book">
           Check dates &amp; book
         </Link>
         <p className="pricing-small">A deposit reserves your date; the balance is due after delivery. {FREE_DELIVERY_COPY}</p>

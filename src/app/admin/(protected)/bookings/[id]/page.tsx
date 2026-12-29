@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -32,6 +33,7 @@ export default async function AdminBookingDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   const { id } = await params;
 
   // Prefer schema repairs before PaymentRecord include; never blank the page if

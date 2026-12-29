@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-session";
 import Link from "next/link";
 import type { BookingStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
@@ -25,6 +26,7 @@ export default async function AdminBookingsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await requireAdmin();
   const requested = (await searchParams).status ?? "ALL";
   const filter = filters.some((item) => item.value === requested) ? requested : "ALL";
   const statuses =

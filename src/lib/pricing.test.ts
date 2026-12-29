@@ -103,8 +103,8 @@ describe("daily pricing", () => {
   it("prices one highlighted calendar day as one rental day", () => {
     const preview = defaultStaySchedule(["2026-12-04"]);
     expect(preview).toEqual({
-      checkInAt: "2026-12-04T17:00:00",
-      checkOutAt: "2026-12-05T15:00:00",
+      checkInAt: "2026-12-04T16:00:00",
+      checkOutAt: "2026-12-05T12:00:00",
     });
     const { dates, quote } = quoteStay(["2026-12-04"], preview!.checkInAt, preview!.checkOutAt);
     expect(dates).toEqual(["2026-12-04"]);
@@ -114,23 +114,19 @@ describe("daily pricing", () => {
     expect(quote.total).toBe(40000);
   });
 
-  it("prices two highlighted days within 24 hours as the check-in day only", () => {
+  it("prices two selected days as two 24-hour rental days", () => {
     const selected = ["2026-12-04", "2026-12-05"];
     const preview = defaultStaySchedule(selected);
     expect(preview).toEqual({
-      checkInAt: "2026-12-04T17:00:00",
-      checkOutAt: "2026-12-05T16:00:00",
+      checkInAt: "2026-12-04T16:00:00",
+      checkOutAt: "2026-12-06T12:00:00",
     });
-    const unsetTimes = quoteStay(selected, preview!.checkInAt, preview!.checkOutAt);
-    expect(unsetTimes.dates).toEqual(["2026-12-04"]);
-    expect(unsetTimes.quote.subtotal).toBe(40000);
-    expect(unsetTimes.quote.discountRate).toBe(0);
-    expect(unsetTimes.quote.total).toBe(40000);
+    const { dates, quote } = quoteStay(selected, preview!.checkInAt, preview!.checkOutAt);
+    expect(dates).toEqual(["2026-12-04", "2026-12-05"]);
+    expect(quote.subtotal).toBe(85000);
+    expect(quote.discountRate).toBe(0.2);
+    expect(quote.total).toBe(68000);
     expect(stayLengthNote(2, 1)).toMatch(/1-day rental/);
-
-    const chosenTimes = quoteStay(selected, "2026-12-04T17:00:00", "2026-12-05T11:00:00");
-    expect(chosenTimes.dates).toEqual(["2026-12-04"]);
-    expect(chosenTimes.quote.total).toBe(40000);
   });
 
   it("prices two highlighted days past 24 hours as two rental days", () => {
@@ -145,17 +141,15 @@ describe("daily pricing", () => {
     expect(quote.total).toBe(68000);
   });
 
-  it("prices three highlighted days with a +23h checkout as two rental days", () => {
+  it("prices three selected days as three 24-hour rental days", () => {
     const selected = ["2026-11-20", "2026-11-21", "2026-11-22"];
     const preview = defaultStaySchedule(selected, "17:00");
     expect(preview).toEqual({
       checkInAt: "2026-11-20T17:00:00",
-      checkOutAt: "2026-11-22T16:00:00",
+      checkOutAt: "2026-11-23T13:00:00",
     });
     const { dates, quote } = quoteStay(selected, preview!.checkInAt, preview!.checkOutAt);
-    expect(dates).toEqual(["2026-11-20", "2026-11-21"]);
-    expect(quote.subtotal).toBe(85000);
-    expect(quote.discountRate).toBe(0.2);
-    expect(quote.total).toBe(68000);
+    expect(dates).toEqual(["2026-11-20", "2026-11-21", "2026-11-22"]);
+    expect(quote.discountRate).toBe(0.3);
   });
 });

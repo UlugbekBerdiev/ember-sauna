@@ -3,35 +3,26 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookingScheduleSummary } from "@/components/booking-schedule-summary";
-import { billableDateKeys, calculateRentalPrice, formatCurrency, fromDateKey, getDailyRate, stayLengthNote, toDateKey } from "@/lib/pricing";
+import { calculateRentalPrice, formatCurrency, fromDateKey, getDailyRate, toDateKey } from "@/lib/pricing";
 import { useBooking } from "@/lib/booking-store";
 import { calculateDepositCents, DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-math";
 import {
+  addDays,
   businessDateKey,
   calculateBookingSchedule,
-  checkoutDateKey,
-  checkInOptionsForSelection,
-  checkOutOptionsForSelection,
-  DEFAULT_CHECK_IN_TIME,
-  defaultCheckOutTime,
-  defaultStaySchedule,
+  dayStatus,
+  daysBetween,
+  DEFAULT_START_TIME,
   formatClock,
-  isBookingDateSelectable,
-  isDateOccupied,
+  MAX_RENTAL_DAYS,
+  rentalDateKeys,
+  START_TIME_OPTIONS,
+  startTimesFor,
+  stayHours,
+  checkOutTimeFor,
+  type DayStatus,
   type StayWindow,
 } from "@/lib/booking-time";
-
-function pickDefaultCheckIn(options: string[]) {
-  if (options.includes(DEFAULT_CHECK_IN_TIME)) return DEFAULT_CHECK_IN_TIME;
-  return "";
-}
-
-function pickDefaultCheckOut(dateKeys: string[], checkInTime: string, options: string[]) {
-  if (!checkInTime || !options.length) return "";
-  const preferred = defaultCheckOutTime(checkInTime, dateKeys.length);
-  if (options.includes(preferred)) return preferred;
-  return options.at(-1) ?? "";
-}
 
 const weekdays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
@@ -41,16 +32,13 @@ function buildMonth(year: number, month: number) {
   return [...Array(leading).fill(null), ...Array.from({ length: count }, (_, index) => new Date(year, month, index + 1))];
 }
 
-function datesBetween(start: Date, end: Date) {
-  const first = start < end ? start : end;
-  const last = start < end ? end : start;
-  const dates: Date[] = [];
-  const cursor = new Date(first);
-  while (cursor <= last) {
-    dates.push(new Date(cursor));
-    cursor.setDate(cursor.getDate() + 1);
+function dayNote(status: DayStatus) {
+  if (status.kind === "booked") return "Booked";
+  if (status.canStart && status.startFrom && (status.kind === "partial" || status.startFrom !== START_TIME_OPTIONS[0])) {
+    return `from ${formatClock(status.startFrom).replace(":00", "").replace(" ", "").toLowerCase()}`;
   }
-  return dates;
+  if (status.kind === "partial" && !status.canStart) return "out only";
+  return "";
 }
 
 export function BookingCalendar() {
@@ -58,18 +46,18 @@ export function BookingCalendar() {
   const searchParams = useSearchParams();
   const { booking, updateBooking } = useBooking();
   const now = useMemo(() => new Date(), []);
+  const today = businessDateKey(now);
   const [stays, setStays] = useState<StayWindow[]>([]);
   const [availabilityReady, setAvailabilityReady] = useState(false);
   const [depositPercent, setDepositPercent] = useState(DEFAULT_DEPOSIT_PERCENT);
   const initial = searchParams.get("date");
-  const hasValidInitial = Boolean(
-    initial &&
-    /^\d{4}-\d{2}-\d{2}$/.test(initial) &&
-    isBookingDateSelectable(initial, now, stays),
-  );
-  const initialDate = hasValidInitial ? fromDateKey(initial!) : now;
-  const [view, setView] = useState(() => new Date(initialDate.getFullYear(), initialDate.getMonth(), 1));
-  const [selected, setSelected] = useState<Date[]>(() => hasValidInitial ? [initialDate] : []);
+  const initialKey = initial && /^\d{4}-\d{2}-\d{2}$/.test(initial) && initial >= today ? initial : "";
+  const [start, setStart] = useState(initialKey);
+  const [end, setEnd] = useState(initialKey ? addDays(initialKey, 1) : "");
+  const [view, setView] = useState(() => {
+    const base = fromDateKey(initialKey || today);
+    return new Date(base.getFullYear(), base.getMonth(), 1);
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -107,129 +95,104 @@ export function BookingCalendar() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!booking.dates.length || selected.length) return;
-    const validDates = booking.dates.filter((dateKey) => isBookingDateSelectable(dateKey, now, stays));
-    if (!validDates.length) return;
-    const timer = window.setTimeout(() => setSelected(validDates.map(fromDateKey)), 0);
-    return () => window.clearTimeout(timer);
-  }, [booking.dates, now, selected.length, stays]);
+  function clearSelection() {
+    setStart("");
+    setEnd("");
+    updateBooking({ dates: [], checkInTime: "", checkOutTime: "", checkInAt: "", checkOutAt: "" });
+  }
 
+  function applySelection(startKey: string, endKey: string, preferredTime: string) {
+    const days = daysBetween(startKey, endKey);
+    const options = startTimesFor(startKey, days, now, stays);
+    const time = options.includes(preferredTime)
+      ? preferredTime
+      : options.includes(DEFAULT_START_TIME) ? DEFAULT_START_TIME : options[0] ?? "";
+    const dates = rentalDateKeys(startKey, days);
+    const schedule = time ? calculateBookingSchedule(dates, time, "", now, stays) : null;
+    setStart(startKey);
+    setEnd(endKey);
+    updateBooking({
+      dates,
+      checkInTime: time,
+      checkOutTime: time ? checkOutTimeFor(time) : "",
+      checkInAt: schedule?.checkInAt ?? "",
+      checkOutAt: schedule?.checkOutAt ?? "",
+    });
+  }
+
+  // Once real availability is known, restore a saved choice or drop one that no longer fits.
   useEffect(() => {
     if (!availabilityReady) return;
     const timer = window.setTimeout(() => {
-      setSelected((current) => current.filter((date) => isBookingDateSelectable(toDateKey(date), now, stays)));
+      let startKey = start;
+      let endKey = end;
+      if (!startKey && booking.dates.length) {
+        startKey = booking.dates[0];
+        endKey = addDays(booking.dates[booking.dates.length - 1], 1);
+      }
+      if (!startKey) return;
+      const days = daysBetween(startKey, endKey);
+      if (days < 1 || !startTimesFor(startKey, days, now, stays).length) {
+        clearSelection();
+        return;
+      }
+      applySelection(startKey, endKey, booking.checkInTime);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [availabilityReady, now, stays]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availabilityReady]);
 
   const cells = useMemo(() => buildMonth(view.getFullYear(), view.getMonth()), [view]);
-  const dayFlags = useMemo(() => {
-    const flags = new Map<string, { occupied: boolean; canStart: boolean; canExtend: boolean }>();
-    const anchor = selected.length === 1 ? selected[0] : null;
-    const anchorKey = anchor ? toDateKey(anchor) : "";
+  const statuses = useMemo(() => {
+    const map = new Map<string, DayStatus & { validEnd: boolean }>();
     for (const date of cells) {
       if (!date) continue;
-      const dateKey = toDateKey(date);
-      const canExtend = Boolean(
-        anchor
-        && dateKey !== anchorKey
-        && checkInOptionsForSelection(datesBetween(anchor, date).map(toDateKey), now, stays).length > 0,
+      const key = toDateKey(date);
+      const days = start ? daysBetween(start, key) : 0;
+      const validEnd = Boolean(
+        start && days >= 1 && days <= MAX_RENTAL_DAYS && startTimesFor(start, days, now, stays).length > 0,
       );
-      flags.set(dateKey, {
-        occupied: isDateOccupied(dateKey, stays),
-        canStart: checkInOptionsForSelection([dateKey], now, stays).length > 0,
-        canExtend,
-      });
+      map.set(key, { ...dayStatus(key, now, stays), validEnd });
     }
-    return flags;
-  }, [cells, now, selected, stays]);
-  const selectedKeys = new Set(selected.map(toDateKey));
-  const selectedDateKeys = selected.map(toDateKey);
-  const availableCheckInOptions = selectedDateKeys.length
-    ? checkInOptionsForSelection(selectedDateKeys, now, stays)
-    : [];
-  const checkInTime = availableCheckInOptions.includes(booking.checkInTime) ? booking.checkInTime : "";
-  const availableCheckOutOptions = checkInTime
-    ? checkOutOptionsForSelection(selectedDateKeys, checkInTime, now, stays)
-    : [];
-  const checkOutTime = availableCheckOutOptions.includes(booking.checkOutTime) ? booking.checkOutTime : "";
-  const schedule = checkInTime && checkOutTime
-    ? calculateBookingSchedule(selectedDateKeys, checkInTime, checkOutTime, now, stays)
-    : null;
-  const pricedSchedule = schedule ?? defaultStaySchedule(selectedDateKeys, checkInTime);
-  const billedKeys = pricedSchedule
-    ? billableDateKeys(selectedDateKeys, pricedSchedule.checkInAt, pricedSchedule.checkOutAt)
-    : [];
-  const pricing = calculateRentalPrice(billedKeys.map(fromDateKey));
-  const lengthNote = stayLengthNote(selected.length, billedKeys.length);
+    return map;
+  }, [cells, now, stays, start]);
+
+  const days = start && end ? daysBetween(start, end) : 0;
+  const dateKeys = start && days > 0 ? rentalDateKeys(start, days) : [];
+  const timeOptions = start && days > 0 ? startTimesFor(start, days, now, stays) : [];
+  const checkInTime = timeOptions.includes(booking.checkInTime) ? booking.checkInTime : "";
+  const schedule = checkInTime ? calculateBookingSchedule(dateKeys, checkInTime, "", now, stays) : null;
+  const pricing = calculateRentalPrice(dateKeys.map(fromDateKey));
   const depositCents = calculateDepositCents(pricing.total, depositPercent);
   const remainingCents = Math.max(0, pricing.total - depositCents);
-  const checkoutKey = checkoutDateKey(selectedDateKeys);
-  const checkoutLabel = checkoutKey
-    ? fromDateKey(checkoutKey).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+  const checkoutLabel = end
+    ? fromDateKey(end).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
     : "";
 
   function selectDate(date: Date) {
-    let next: Date[];
-    if (selected.length === 0 || selected.length > 1) next = [date];
-    else if (toDateKey(selected[0]) === toDateKey(date)) next = [];
-    else next = datesBetween(selected[0], date);
-    const nextDateKeys = next.map(toDateKey);
-    const nextOptions = nextDateKeys.length
-      ? checkInOptionsForSelection(nextDateKeys, now, stays)
-      : [];
-    if (nextDateKeys.length && !nextOptions.length) return;
-    setSelected(next);
-    const nextCheckIn = pickDefaultCheckIn(nextOptions);
-    const nextCheckOutOptions = nextCheckIn
-      ? checkOutOptionsForSelection(nextDateKeys, nextCheckIn, now, stays)
-      : [];
-    const nextCheckOut = pickDefaultCheckOut(nextDateKeys, nextCheckIn, nextCheckOutOptions);
-    const nextSchedule = nextCheckIn && nextCheckOut
-      ? calculateBookingSchedule(nextDateKeys, nextCheckIn, nextCheckOut, now, stays)
-      : null;
-    updateBooking({
-      dates: nextDateKeys,
-      checkInTime: nextCheckIn,
-      checkOutTime: nextCheckOut,
-      checkInAt: nextSchedule?.checkInAt ?? "",
-      checkOutAt: nextSchedule?.checkOutAt ?? "",
-    });
+    const key = toDateKey(date);
+    const status = statuses.get(key);
+    if (!status) return;
+    if (start && key === start) {
+      clearSelection();
+      return;
+    }
+    if (start && status.validEnd) {
+      applySelection(start, key, booking.checkInTime);
+      return;
+    }
+    if (status.canStart) applySelection(key, addDays(key, 1), booking.checkInTime);
   }
 
   function changeMonth(offset: number) {
     setView((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
   }
 
-  function changeCheckInTime(value: string) {
-    const options = value ? checkOutOptionsForSelection(selectedDateKeys, value, now, stays) : [];
-    const oneDay = selectedDateKeys.length === 1;
-    const nextCheckOut = !value
-      ? ""
-      : oneDay
-        ? pickDefaultCheckOut(selectedDateKeys, value, options)
-        : options.includes(checkOutTime)
-          ? checkOutTime
-          : pickDefaultCheckOut(selectedDateKeys, value, options);
-    const nextSchedule = value && nextCheckOut
-      ? calculateBookingSchedule(selectedDateKeys, value, nextCheckOut, now, stays)
-      : null;
+  function changeStartTime(value: string) {
+    const nextSchedule = value ? calculateBookingSchedule(dateKeys, value, "", now, stays) : null;
     updateBooking({
       checkInTime: value,
-      checkOutTime: nextCheckOut,
-      checkInAt: nextSchedule?.checkInAt ?? "",
-      checkOutAt: nextSchedule?.checkOutAt ?? "",
-    });
-  }
-
-  function changeCheckOutTime(value: string) {
-    const nextSchedule = checkInTime && value
-      ? calculateBookingSchedule(selectedDateKeys, checkInTime, value, now, stays)
-      : null;
-    updateBooking({
-      checkInTime,
-      checkOutTime: value,
+      checkOutTime: value ? checkOutTimeFor(value) : "",
       checkInAt: nextSchedule?.checkInAt ?? "",
       checkOutAt: nextSchedule?.checkOutAt ?? "",
     });
@@ -238,82 +201,84 @@ export function BookingCalendar() {
   function continueBooking() {
     if (!schedule) return;
     updateBooking({
-      dates: selectedDateKeys,
+      dates: dateKeys,
       checkInTime,
-      checkOutTime,
+      checkOutTime: checkOutTimeFor(checkInTime),
       checkInAt: schedule.checkInAt,
       checkOutAt: schedule.checkOutAt,
     });
     router.push("/book/details");
   }
 
+  const monthLabel = view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
   return (
     <div className="container booking-layout">
       <section aria-labelledby="calendar-heading">
         <div className="calendar-head">
           <button className="icon-button" type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">‹</button>
-          <h1 id="calendar-heading">{view.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h1>
+          <h1 id="calendar-heading">{monthLabel}</h1>
           <button className="icon-button" type="button" onClick={() => changeMonth(1)} aria-label="Next month">›</button>
         </div>
-        <p className="placeholder-note">Select a start and end date. Booked days are closed. A day is also closed when the sauna would still be out the next morning.</p>
-        <div className="calendar-grid" role="grid" aria-label={`${view.toLocaleDateString("en-US", { month: "long", year: "numeric" })} rental calendar`}>
+        <p className="placeholder-note">Pick your check-in day, then tap a later day to book more than one day. Check-out is 4 hours earlier than your check-in time on the last day, and never before 8 AM.</p>
+        <div className="calendar-grid" role="grid" aria-label={`${monthLabel} rental calendar`}>
           {weekdays.map((day) => <div className="weekday" role="columnheader" key={day}>{day}</div>)}
           {cells.map((date, index) => {
             if (!date) return <div className="day-cell" role="gridcell" aria-disabled="true" key={`blank-${index}`} />;
-            const dateKey = toDateKey(date);
-            const flags = dayFlags.get(dateKey);
-            const occupied = flags?.occupied ?? false;
-            const canStart = flags?.canStart ?? false;
-            const canExtend = flags?.canExtend ?? false;
-            const selectable = availabilityReady && !occupied && (selectedKeys.has(dateKey) || canStart || canExtend);
-            const closed = availabilityReady && !occupied && dateKey >= businessDateKey(now) && !canStart && !selectedKeys.has(dateKey);
-            const priceLabel = occupied ? "Booked" : closed ? "Closed" : formatCurrency(getDailyRate(date));
+            const key = toDateKey(date);
+            const status = statuses.get(key)!;
+            const inRange = Boolean(start && end && key >= start && key <= end);
+            const isEnd = Boolean(end && key === end);
+            const enabled = availabilityReady && (status.canStart || status.validEnd || key === start);
+            const note = dayNote(status);
+            const priceLabel = isEnd ? "Check-out" : status.kind === "booked" ? "Booked" : `$${getDailyRate(date) / 100}`;
+            const classes = [
+              "day-cell",
+              `day-${status.kind}`,
+              status.kind === "partial" && status.freeLater ? "day-late" : "",
+              inRange ? "selected" : "",
+              isEnd ? "day-checkout" : "",
+            ].filter(Boolean).join(" ");
             return (
               <button
-                className={`day-cell ${selectedKeys.has(dateKey) ? "selected" : ""} ${occupied || closed ? "booked" : ""}`}
+                className={classes}
                 type="button"
                 role="gridcell"
-                aria-selected={selectedKeys.has(dateKey)}
-                aria-label={`${date.toLocaleDateString("en-US", { month: "long", day: "numeric" })}, ${priceLabel}${selectable ? "" : ", unavailable"}`}
+                aria-selected={inRange}
+                aria-label={`${date.toLocaleDateString("en-US", { month: "long", day: "numeric" })}, ${priceLabel}${note && !isEnd && status.kind !== "booked" ? `, ${note}` : ""}${enabled ? "" : ", unavailable"}`}
                 onClick={() => selectDate(date)}
-                disabled={!selectable}
-                key={dateKey}
+                disabled={!enabled}
+                key={key}
               >
                 <span className="day-number">{date.getDate()}</span>
                 <span className="day-price">{priceLabel}</span>
+                {note && !isEnd && status.kind !== "booked" && <span className="day-note">{note}</span>}
               </button>
             );
           })}
         </div>
+        <ul className="calendar-legend" aria-label="Calendar colours">
+          <li><span className="legend-swatch legend-free" />Available</li>
+          <li><span className="legend-swatch legend-partial" />Partly available (shows the time)</li>
+          <li><span className="legend-swatch legend-booked" />Booked</li>
+        </ul>
+        <p className="placeholder-note">We keep 4 hours between rentals for cleaning and service.</p>
       </section>
 
       <aside className="summary-card" aria-live="polite">
         <div className="summary-content">
-          {selected.length > 0 && (
+          {start && (
             <>
               <div className="field booking-time-field">
-                <label htmlFor="check-in-time">Check-in time</label>
-                <select className="input" id="check-in-time" value={checkInTime} required onChange={(event) => changeCheckInTime(event.target.value)}>
+                <label htmlFor="check-in-time">Check-in time{checkoutLabel && checkInTime ? ` · check-out ${checkoutLabel} at ${formatClock(checkOutTimeFor(checkInTime))}` : ""}</label>
+                <select className="input" id="check-in-time" value={checkInTime} required onChange={(event) => changeStartTime(event.target.value)}>
                   <option value="">Select a time</option>
-                  {availableCheckInOptions.map((time) => <option value={time} key={time}>{formatClock(time)}</option>)}
+                  {timeOptions.map((time) => <option value={time} key={time}>{formatClock(time)}</option>)}
                 </select>
               </div>
-              <div className="field booking-time-field">
-                <label htmlFor="check-out-time">Check-out time{checkoutLabel ? ` · ${checkoutLabel}` : ""}</label>
-                <select className="input" id="check-out-time" value={checkOutTime} required disabled={!checkInTime} onChange={(event) => changeCheckOutTime(event.target.value)}>
-                  <option value="">Select a time</option>
-                  {availableCheckOutOptions.map((time) => <option value={time} key={time}>{formatClock(time)}</option>)}
-                </select>
-              </div>
-              {schedule && (
-                <BookingScheduleSummary checkInAt={schedule.checkInAt} checkOutAt={schedule.checkOutAt} />
-              )}
-              {availableCheckInOptions.length > 0 && !schedule && (
-                <p className="placeholder-note">Choose a check-in time and a check-out time.</p>
-              )}
-              {!availableCheckInOptions.length && (
-                <p className="placeholder-note">That check-in is too close to another pickup. Choose another day.</p>
-              )}
+              {schedule && <BookingScheduleSummary checkInAt={schedule.checkInAt} checkOutAt={schedule.checkOutAt} />}
+              {schedule && <p className="placeholder-note">{days} {days === 1 ? "day" : "days"} · {stayHours(schedule.checkInAt, schedule.checkOutAt)} hours</p>}
+              {!timeOptions.length && <p className="placeholder-note">No start time fits those dates. Choose different dates.</p>}
               <hr className="gold-rule" />
             </>
           )}
@@ -322,8 +287,7 @@ export function BookingCalendar() {
               <p>{date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</p>
               <p>{formatCurrency(amount)}</p>
             </div>
-          )) : <p>Select your rental date{selected.length === 0 ? "s" : ""} to see a total.</p>}
-          {lengthNote && <p className="placeholder-note">{lengthNote}</p>}
+          )) : <p>Select your rental date{start ? "" : "s"} to see a total.</p>}
           <hr className="gold-rule" />
           <div className="summary-line"><p>Subtotal</p><p>{formatCurrency(pricing.subtotal)}</p></div>
           {pricing.discount > 0 && <div className="summary-line"><p>{pricing.lineItems.length}-day {pricing.discountRate * 100}% off</p><p>−{formatCurrency(pricing.discount)}</p></div>}
@@ -332,7 +296,7 @@ export function BookingCalendar() {
           {pricing.total > 0 ? (
             <>
               <div className="due-today">
-                <div className="summary-line"><p>Due today<span className="due-today-note">{depositPercent}% deposit</span></p><p>{formatCurrency(depositCents)}</p></div>
+                <div className="summary-line"><p>Due today<span className="due-today-note">Just the {depositPercent}% deposit. No need to pay in full.</span></p><p>{formatCurrency(depositCents)}</p></div>
               </div>
               {remainingCents > 0 && <div className="summary-line"><p>Due after delivery and setup</p><p>{formatCurrency(remainingCents)}</p></div>}
             </>
