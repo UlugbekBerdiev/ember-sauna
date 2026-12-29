@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 /** Canonical production origin used in sitemap.xml and robots.txt. No trailing slash. */
-export const SITE_URL = "https://mobilesaunarent.com";
+export const SITE_URL = "https://www.mobilesaunarent.com";
 
 type PublicPage = {
   path: string;

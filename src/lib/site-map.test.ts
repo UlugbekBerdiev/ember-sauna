@@ -15,7 +15,7 @@ describe("sitemap", () => {
 
   it("uses the canonical domain for every URL", () => {
     const urls = buildSitemap().map((entry) => entry.url);
-    expect(urls[0]).toBe("https://mobilesaunarent.com");
+    expect(urls[0]).toBe("https://www.mobilesaunarent.com");
     for (const url of urls) {
       expect(url.startsWith(SITE_URL)).toBe(true);
       expect(url).not.toMatch(/\/$/);
@@ -41,7 +41,7 @@ describe("sitemap", () => {
 describe("robots", () => {
   it("points crawlers to the sitemap and blocks private areas", () => {
     const robots = buildRobots();
-    expect(robots.sitemap).toBe("https://mobilesaunarent.com/sitemap.xml");
+    expect(robots.sitemap).toBe("https://www.mobilesaunarent.com/sitemap.xml");
     expect(robots.rules).toMatchObject({
       userAgent: "*",
       allow: "/",
